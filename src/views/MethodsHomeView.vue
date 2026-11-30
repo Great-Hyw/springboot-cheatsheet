@@ -40,7 +40,12 @@ const grouped = computed(() =>
         <h2 class="section-title">七个分组 <small>先想清楚是写接口、查库，还是测试</small></h2>
       </div>
       <div class="cmd-mod-grid">
-        <a v-for="g in grouped" :key="g.id" class="cmd-mod-card" :href="`#group-${g.id}`">
+        <RouterLink
+          v-for="g in grouped"
+          :key="g.id"
+          class="cmd-mod-card"
+          :to="{ path: '/methods', hash: `#group-${g.id}` }"
+        >
           <div class="cmd-mod-card__top">
             <strong>
               <span class="cmd-tool-badge cmd-tool-badge--sm" :style="{ background: g.color }">{{ g.icon }}</span>
@@ -49,7 +54,7 @@ const grouped = computed(() =>
             <span>{{ g.count }} 个类</span>
           </div>
           <p>{{ g.desc }}</p>
-        </a>
+        </RouterLink>
       </div>
     </section>
 

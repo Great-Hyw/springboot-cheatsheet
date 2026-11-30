@@ -1,11 +1,13 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { copyText } from '../utils/clipboard'
 import { useRoute } from 'vue-router'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import TocPanel from '../components/TocPanel.vue'
 import { getTopic, getTopicArticle, getTopicArticles } from '../data/topics'
 import { highlightElement } from '../utils/highlight'
+import BackButton from '../components/BackButton.vue'
 
 const route = useRoute()
 
@@ -59,13 +61,9 @@ function enhance() {
     btn.className = 'code-copy'
     btn.textContent = '复制'
     btn.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(pre.querySelector('code')?.innerText || '')
-        btn.textContent = '已复制 ✓'
-        setTimeout(() => (btn.textContent = '复制'), 1500)
-      } catch {
-        btn.textContent = '复制失败'
-      }
+      const ok = await copyText(pre.querySelector('code')?.innerText || '')
+      btn.textContent = ok ? '已复制 ✓' : '复制失败'
+      setTimeout(() => (btn.textContent = '复制'), 1500)
     })
     pre.appendChild(btn)
   })
@@ -95,6 +93,7 @@ function coordVersion(c) {
 
 <template>
   <div v-if="article && topic" class="main-inner main-inner--wide">
+    <BackButton fallback="/topics" />
     <nav class="breadcrumb" aria-label="面包屑">
       <RouterLink to="/topics">实战专题</RouterLink>
       <span class="sep">/</span>

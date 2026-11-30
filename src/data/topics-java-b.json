@@ -1,0 +1,187 @@
+{
+  "topic": "java",
+  "generatedBy": "java-writer-b",
+  "items": [
+    {
+      "id": "java-threadpool",
+      "title": "线程池的核心参数与执行流程？",
+      "level": "进阶",
+      "readingMinutes": 5,
+      "summary": "七个核心参数决定排队、扩容与拒绝；提交时先建核心线程，再入队，队列满才扩容。",
+      "tags": [
+        "线程池",
+        "并发编程",
+        "拒绝策略"
+      ],
+      "content": "## 一句话答案\n线程池用七个参数描述线程数量、排队方式、空闲回收、线程工厂和拒绝策略。提交任务时按固定顺序判断：核心线程没满就新建线程；核心线程满了先入队；队列也满才扩容到最大线程数；还满就拒绝。队列类型选错，最大线程数往往永远用不上。\n\n## 展开讲\n线程池不是 JLS/JVMS 规定的内容，它的行为契约写在 JDK 的 API 文档里。下面先按文档讲约定，再说明实现里对应的结构。\n\n七个参数：corePoolSize 核心线程数、maximumPoolSize 最大线程数、keepAliveTime 加 unit 空闲存活时间、workQueue 工作队列、threadFactory 线程工厂、handler 拒绝策略。核心线程默认按需创建；keepAlive 默认只作用于超过核心数的线程，想让核心线程也超时回收要显式开启。\n\n提交顺序（ThreadPoolExecutor 文档原文的语义）：一、运行线程数小于 corePoolSize，就新建一个线程执行，即使其他线程空闲；二、否则尝试入队；三、入队失败（队列满）且线程数小于 maximumPoolSize，才新建线程；四、仍失败就交给拒绝策略。所以「先入队、再扩容」是文档写死的顺序，不是实现随意决定的。\n\n队列决定行为：SynchronousQueue 不存任务，直接把任务交给空闲线程，没有空闲线程就入队失败，于是立刻扩容，需要把 maximumPoolSize 设大并配好拒绝策略；无界队列（没有容量上限的 LinkedBlockingQueue）让任务无限排队，maximumPoolSize 形同虚设，线程数最多停在核心数；有界队列（ArrayBlockingQueue）能把压力暴露出来，但队列容量和最大线程数要一起调。\n\n拒绝策略四种：AbortPolicy 抛 RejectedExecutionException（默认）；CallerRunsPolicy 让提交任务的线程自己执行，形成反压；DiscardPolicy 静默丢弃；DiscardOldestPolicy 丢掉队头再重试。\n\n工厂方法的差异也有文档依据：newFixedThreadPool 文档写明用共享的无界队列，newCachedThreadPool 文档写明空闲六十秒的线程会被终止移除；newScheduledThreadPool 返回可延迟或周期调度的线程池，newSingleThreadExecutor 是单 worker 线程加无界队列，任务串行执行。生产上更常见的是直接 new ThreadPoolExecutor，把七个参数写清楚。\n\n实现层面：ThreadPoolExecutor 内部用工作线程集合和队列配合，execute 按上面的顺序判断；线程数、队列长度都是运行时状态，具体字段和锁策略属于实现细节，面试点到为止即可。\n\n```java\nimport java.util.concurrent.ArrayBlockingQueue;\nimport java.util.concurrent.ThreadPoolExecutor;\nimport java.util.concurrent.TimeUnit;\n\npublic class PoolConfigDemo {\n    public static void main(String[] args) {\n        // 有界队列配有限最大线程数：队列满才扩容，再满就由提交任务的线程自己执行\n        ThreadPoolExecutor pool = new ThreadPoolExecutor(\n                2, 4, 30L, TimeUnit.SECONDS,\n                new ArrayBlockingQueue<>(4),\n                r -> new Thread(r, \"demo-worker\"),\n                new ThreadPoolExecutor.CallerRunsPolicy());\n        for (int i = 0; i < 20; i++) {\n            int taskId = i;\n            pool.execute(() -> System.out.println(\n                    \"任务 \" + taskId + \" 在 \" + Thread.currentThread().getName() + \" 执行\"));\n        }\n        pool.shutdown(); // 不再接新任务，等待已提交的任务跑完\n    }\n}\n```\n\n## 追问与加分点\n- 为什么先入队再扩容：复用已有线程比新建线程便宜，能避免线程数来回抖动；代价是队列没满时新任务要等，延迟变高。\n- 线程数怎么估：CPU 密集型接近核数，I/O 密集型可以更多；这是经验方法不是规范，回答时要说清取决于阻塞比例和下游能承受的并发。\n- 无界队列的风险：maximumPoolSize 失效、任务无限堆积，最后是内存和延迟问题；用有界队列加明确的拒绝策略，让压力在入口暴露。\n- 关闭线程池：shutdown 不再接受新任务、等已提交任务跑完；shutdownNow 尝试中断并返回没跑的任务；awaitTermination 等结束。生产上关闭后要留出等待时间。\n- 自定义 ThreadFactory 的价值：给线程起可识别的名字、设置 daemon 状态和未捕获异常处理器，排查问题时能直接看出是哪个池。\n\n## 别踩的坑\n- 以为核心线程满了就扩容：错，先入队，队列满才扩容。\n- 用 newFixedThreadPool 接无界任务又不控队列：无界队列加上默认拒绝策略，压力全变成内存增长。\n- 提交任务后不 get Future：任务抛的异常被 Future 包起来，不 get 就永远看不到。\n- 任务里调用 shutdown 或改核心线程数：运行中改配置容易造成行为不可预期；配置应在启动阶段定好。\n- 忘了 shutdown：默认线程工厂创建的是非 daemon 线程，池不关闭 JVM 可能一直不退出。",
+      "sources": [
+        {
+          "label": "Java SE 17 API：ThreadPoolExecutor",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html"
+        },
+        {
+          "label": "Java SE 17 API：Executors",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/Executors.html"
+        }
+      ]
+    },
+    {
+      "id": "java-synchronized-volatile",
+      "title": "synchronized 和 volatile 分别保证什么？",
+      "level": "进阶",
+      "readingMinutes": 5,
+      "summary": "synchronized 提供互斥，并靠锁的释放与获取建立 happens-before；volatile 只保证可见性和有序性，不保证原子性。",
+      "tags": [
+        "synchronized",
+        "volatile",
+        "JMM"
+      ],
+      "content": "## 一句话答案\nsynchronized 用对象监视器提供互斥：同一时刻只有一个线程能持有锁，进入前加锁、退出时解锁，所以临界区既有原子性，又通过解锁与后续加锁的 happens-before 关系保证可见性和有序性。volatile 不加锁，保证该字段读写的可见性：写 volatile 之前的普通写，会经 happens-before 的传递对读到该值的线程同样可见；但它不保证 i++ 这类复合操作的原子性，也不建立跨字段的不变式。\n\n## 展开讲\n先看规范。JLS §17.1 规定每个对象关联一个 monitor，同一时刻只有一个线程能持有它的锁；synchronized 语句对引用求值后执行 lock，正常退出或抛异常都会 unlock，所以不会因为异常漏解锁；synchronized 实例方法锁的是 this，static 方法锁的是当前类的 Class 对象。同一个线程可以多次 lock 同一个 monitor，每次 unlock 抵消一次，这就是可重入。\n\n可见性来自 happens-before（JLS §17.4.5）：如果操作 x happens-before 操作 y，x 的结果对 y 可见，且 x 在 y 之前。文档给出的几条关键规则是：同一线程内按程序顺序；对 monitor 的 unlock happens-before 后续对同一 monitor 的 lock；对 volatile 字段的写 happens-before 后续对它的读；Thread.start 调用 happens-before 新线程里的动作；join 返回 happens-before 被 join 线程的全部动作。两个冲突访问之间没有 hb 关系，就是数据竞争。\n\nvolatile 的规范定义在 JLS §8.3.1.4：JMM 保证所有线程看到该字段的一致值，volatile 字段不能同时是 final。可见性不只作用于这一个字段：JLS §17.4.5 规定对 volatile 字段的写 happens-before 后续对它的读，而 happens-before 可以传递，所以写 volatile 之前的普通写，对读到该值的线程同样可见——这正是双重检查锁定（DCL）里 instance 必须声明为 volatile 的原因。它仍然不提供 i++ 这类读改写复合操作的原子性，也不建立多个字段之间的不变式。\n\n再看 HotSpot 实现：synchronized 编译后对应 monitorenter/monitorexit 指令，JVM 在执行时获取和释放 monitor；HotSpot 会做锁消除、锁粗化等优化，并按竞争情况调整锁的实现，这些是运行时优化，语义仍由 JMM 保证。volatile 在实现上通过带内存语义的原子指令和屏障来保证可见性与禁止重排，不同 CPU 架构指令不同——这属于实现，不是规范。\n\n关于「volatile 能替代锁吗」：只适合一个线程写、其他线程读的状态标志；只要涉及复合操作（读改写）或多个字段之间的不变式，就必须用锁或原子类。\n\n```java\npublic class VisibilityDemo {\n    private static volatile boolean running = true; // 用 volatile 保证循环能看见主线程的修改\n    private int count;\n\n    public synchronized void increment() {\n        count++; // 复合操作放临界区，靠锁保证原子性\n    }\n\n    public synchronized int getCount() {\n        return count; // 与 increment 用同一把锁，读取时也建立 happens-before\n    }\n\n    public static void main(String[] args) throws InterruptedException {\n        VisibilityDemo demo = new VisibilityDemo();\n        Thread worker = new Thread(() -> {\n            while (running) {\n                demo.increment();\n            }\n            System.out.println(\"停止时计数 \" + demo.getCount());\n        });\n        worker.start();\n        Thread.sleep(50);\n        running = false; // 写 volatile，工作线程在下一轮循环一定能看到\n        worker.join();\n    }\n}\n```\n\n## 追问与加分点\n- 锁的到底是什么：synchronized(obj) 锁 obj 的 monitor；实例方法锁 this；static 方法锁 Class 对象。锁不同对象互不影响，别把「锁方法」理解成「锁类」。\n- 可重入的价值：递归调用或一个同步方法调用另一个同步方法时不会自己把自己锁死；JLS 明确同一线程可多次 lock 同一 monitor。\n- happens-before 不等于时间先后：它是可见性契约，满足 hb 的操作在实现上仍可重排，只要结果对程序一致。\n- 双重检查锁的单例：实例字段要声明 volatile，否则别的线程可能看到「引用已赋值但构造还没完成」的对象；DCL 能成立，靠的正是 volatile 写读之间那条可传递的 happens-before。\n- synchronized 一定慢吗：JMM 只规定语义，HotSpot 有优化；要不要用锁看竞争程度和临界区大小，别用一句「重量级」下结论。\n\n## 别踩的坑\n- 认为 volatile 能保证 i++ 线程安全：它只保证单次读写的可见性，读改写三步仍会丢更新。\n- 认为 synchronized 只保证原子性：解锁与后续加锁建立 hb，可见性和有序性同样有保证。\n- 把 synchronized 加在实例方法上就以为锁住了整个类：锁的是当前实例，不同实例之间不互斥。\n- 构造器里让 this 提前逸出，再指望 volatile 补救：安全发布要从源头做，别让未构造完的对象被别的线程看到。\n- 把「禁止重排序」理解成让代码串行执行：volatile 只约束相关访问的顺序，无关指令仍可并行重排。",
+      "sources": [
+        {
+          "label": "JLS SE 17 §17.1：同步与监视器",
+          "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-17.html#jls-17.1"
+        },
+        {
+          "label": "JLS SE 17 §17.4.5：happens-before",
+          "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-17.html#jls-17.4.5"
+        },
+        {
+          "label": "JLS SE 17 §8.3.1.4：volatile 字段",
+          "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.3.1.4"
+        }
+      ]
+    },
+    {
+      "id": "java-cas-aqs",
+      "title": "CAS、AQS 与 ReentrantLock 是怎么回事？",
+      "level": "进阶",
+      "readingMinutes": 6,
+      "summary": "CAS 用比较并交换做原子更新；AQS 用 CAS 管一个 int 状态并维护 FIFO 等待队列；ReentrantLock 基于 AQS 实现可重入锁。",
+      "tags": [
+        "CAS",
+        "AQS",
+        "可重入锁"
+      ],
+      "content": "## 一句话答案\nCAS 是「当前值等于预期值就原子更新，否则失败」的原子操作，不加锁也能安全地改共享变量。AQS 是 java.util.concurrent 的同步器框架：用一个 int 表示同步状态，用 CAS 改状态，抢不到就把线程放进 FIFO 等待队列阻塞。ReentrantLock 基于 AQS 实现可重入互斥锁，state 记录重入次数。\n\n## 展开讲\nCAS 的语义有明确文档：AtomicInteger.compareAndSet(expected, newValue) 原子地「当前值等于 expected 时设为 newValue」，内存语义与 VarHandle.compareAndSet 一致，可以理解为一次带 volatile 语义的读加一次带 volatile 语义的写。失败返回 false，调用方通常循环重读、重算、再试，这就是乐观锁。\n\nABA 问题：值从 A 变成 B 又变回 A，CAS 只看当前值，会以为没变过；需要版本号或 AtomicStampedReference 这类带标记的方案。自旋的代价也要说：竞争激烈时循环空转消耗 CPU，必要时退回锁。\n\nAQS 的框架约定来自类文档：它为实现阻塞锁和依赖 FIFO 等待队列的同步器提供基础，子类用一个原子的 int 状态表示同步状态，通过 getState、setState、compareAndSetState 读写；支持独占和共享两种模式；ConditionObject 提供条件队列。AQS 本身不是锁，它把「怎么抢、抢不到怎么排队、怎么唤醒」的骨架写好；子类定义钩子：独占模式实现 tryAcquire、tryRelease，共享模式实现 tryAcquireShared、tryReleaseShared，另有 tryAcquireNanos 这类带超时的获取方法。\n\nReentrantLock 的文档说它与 synchronized 的基本行为和语义相同：可重入的互斥锁，但扩展了能力——可选公平性、lockInterruptibly 可中断、tryLock 带超时、Condition 条件变量。公平锁倾向把锁给等待最久的线程，吞吐通常更低；文档还明确公平锁不保证线程调度公平，无参 tryLock() 也不遵守公平设置。\n\n实现层面：ReentrantLock 内部有一个继承 AQS 的同步器，非公平版先尝试直接 CAS 抢锁，抢不到再走 AQS 排队；公平版先检查有没有前驱在等。AQS 用 LockSupport 的 park/unpark 阻塞和唤醒线程，等待队列的节点结构、自旋次数是 JDK 实现细节，不是规范，别当结论背。\n\n```java\nimport java.util.concurrent.atomic.AtomicInteger;\nimport java.util.concurrent.locks.ReentrantLock;\n\npublic class CasLockDemo {\n    private final AtomicInteger counter = new AtomicInteger();\n    private final ReentrantLock lock = new ReentrantLock();\n\n    public void incrementByCas() {\n        int old;\n        do {\n            old = counter.get();\n        } while (!counter.compareAndSet(old, old + 1)); // 失败说明被别人改过，重读再试\n    }\n\n    public void incrementByLock() {\n        lock.lock();\n        try {\n            counter.incrementAndGet();\n        } finally {\n            lock.unlock(); // 必须放 finally，业务异常时也要释放\n        }\n    }\n\n    public int get() {\n        return counter.get();\n    }\n\n    public static void main(String[] args) {\n        CasLockDemo demo = new CasLockDemo();\n        demo.incrementByCas();\n        demo.incrementByLock();\n        System.out.println(demo.get());\n    }\n}\n```\n\n## 追问与加分点\n- 为什么用 CAS 不只靠锁：无竞争时没有线程阻塞和上下文切换，开销小；竞争激烈时自旋浪费 CPU，锁反而更稳。\n- AQS 的 state 是什么：只是一个 int，含义由子类定义；ReentrantLock 用它记重入次数，Semaphore 用它记许可数，CountDownLatch 用它记计数。\n- 公平与非公平怎么选：非公平允许插队，减少切换、吞吐高，但可能饥饿；公平按 FIFO，延迟更可预测但慢。默认是非公平。\n- ReentrantLock 和 synchronized 怎么选：需要可中断、超时、公平、多个条件队列时用 Lock；否则 synchronized 更简单，JVM 保证异常时自动释放。\n- unlock 为什么必须放 finally：Lock 不会自动释放，业务抛异常漏掉 unlock 就永久占锁。\n\n## 别踩的坑\n- 把 CAS 当万能：高竞争下 CPU 飙高，ABA 问题不处理会改错数据。\n- 以为 AQS 自己就是锁：它是框架，子类必须定义获取和释放的语义。\n- 用 ReentrantLock 忘了 finally unlock：最常见的死锁来源之一。\n- 认为公平锁等于线程调度公平：文档明确说公平锁不保证线程调度公平。\n- 把 CAS 失败重试写成递归：竞争激烈时可能栈溢出，循环才是常规写法。",
+      "sources": [
+        {
+          "label": "Java SE 17 API：AtomicInteger",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/atomic/AtomicInteger.html"
+        },
+        {
+          "label": "Java SE 17 API：AbstractQueuedSynchronizer",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/locks/AbstractQueuedSynchronizer.html"
+        },
+        {
+          "label": "Java SE 17 API：ReentrantLock",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html"
+        }
+      ]
+    },
+    {
+      "id": "java-threadlocal",
+      "title": "ThreadLocal 的原理与内存泄漏？",
+      "level": "进阶",
+      "readingMinutes": 5,
+      "summary": "每个线程持有自己的副本，数据存在线程里；线程池线程长期存活，用完不 remove 就会占着内存并串数据。",
+      "tags": [
+        "ThreadLocal",
+        "内存泄漏",
+        "线程池"
+      ],
+      "content": "## 一句话答案\nThreadLocal 给每个线程一份独立副本：同一个 ThreadLocal 对象，不同线程 get 到的是各自的值，互不干扰。副本不存放在 ThreadLocal 里，而是存在线程自己身上；线程活得越久副本活得越久。线程池复用线程，用完不 remove，值和它引用的对象就会一直留在内存里，还会让下一个任务读到脏值。\n\n## 展开讲\nAPI 文档层面的约定：ThreadLocal 提供线程局部变量，每个访问它的线程有自己独立初始化的副本；典型声明是 private static 字段；initialValue 在每个线程第一次 get 时调用（除非之前 set 过），remove 之后再次 get 会重新初始化；withInitial 可以传一个 Supplier 作为初始值。\n\n生命周期是理解泄漏的关键。文档原文：只要线程活着且 ThreadLocal 实例可访问，线程就持有它副本的隐式引用；线程结束后，这些副本才可被回收（除非还有其他引用）。也就是说，副本的归属是线程，不是 ThreadLocal，也不是任务。\n\n实现上，JDK 让每个线程维护一张线程本地表，以 ThreadLocal 实例为键、副本为值；get/set/remove 操作的都是当前线程的那张表。所以 ThreadLocal 对象更像钥匙，数据住在 Thread 对象里。这个结构不是 JLS/JVMS 的规定，是实现方式，但决定了泄漏的形状。\n\n泄漏链条：线程池的 worker 线程长期存活，线程对象一直可达，线程本地表一直可达，表里的值一直可达，值引用的连接、大对象、用户上下文就都不能回收。任务早就结束了，线程还在，链就不断。把 ThreadLocal 变量置 null 并不能断链，因为数据不在那个变量里；可靠的断链方式是 remove()。\n\n正确用法：静态常量声明 ThreadLocal；set 之后用 try/finally 保证 remove；需要初始值用 withInitial；线程池场景把清理当成任务边界的一部分。\n\n```java\npublic class RequestContextDemo {\n    private static final ThreadLocal<String> TRACE_ID = new ThreadLocal<>();\n\n    static void handle(String traceId) {\n        TRACE_ID.set(traceId);\n        try {\n            System.out.println(\"处理中：\" + TRACE_ID.get());\n        } finally {\n            TRACE_ID.remove(); // 线程池会复用线程，不清理会带脏值到下一个任务\n        }\n    }\n\n    public static void main(String[] args) {\n        Thread t = new Thread(() -> handle(\"trace-1\"), \"worker-1\");\n        t.start();\n        try {\n            t.join();\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt(); // 恢复中断标记，交给上层处理\n        }\n    }\n}\n```\n\n## 追问与加分点\n- ThreadLocal 和 synchronized 的区别：前者空间换隔离，每个线程一份；后者时间换互斥，共享一份排队访问。它们解决的不是同一类问题。\n- 父子线程传递：InheritableThreadLocal 会在创建子线程时把父线程的值复制过去；线程池的线程是复用的、创建时机不确定，所以它不适合线程池传上下文，通常改成显式参数或任务包装。\n- 为什么推荐 static final：一个 ThreadLocal 实例对应线程本地表里的一个键，反复 new 会让表项越积越多，静态常量保证全局只有一个键。\n- remove 之后再 get 会怎样：重新走 initialValue 或 withInitial 的初始化逻辑，文档明确会重新初始化。\n- ThreadLocal 能存大对象吗：不建议，副本数量等于线程数，线程池几十上百个线程时内存会被放大。\n\n## 别踩的坑\n- 只 set 不 remove：线程池复用时下一个任务可能读到上一个任务留下的值。\n- 把 ThreadLocal 当全局缓存：它的作用域是线程，不同线程互相看不见。\n- 以为 ThreadLocal 里的变量是共享变量：它恰恰是每线程一份，要共享就别用它。\n- 在异步任务里用 InheritableThreadLocal 传上下文：线程复用导致继承时机错乱，拿到旧值。\n- 清理只写在正常路径：业务抛异常时也必须执行 remove，所以放 finally。",
+      "sources": [
+        {
+          "label": "Java SE 17 API：ThreadLocal",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/ThreadLocal.html"
+        },
+        {
+          "label": "Java SE 17 API：InheritableThreadLocal",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/InheritableThreadLocal.html"
+        }
+      ]
+    },
+    {
+      "id": "java-jvm-memory",
+      "title": "JVM 运行时内存区域怎么划分？",
+      "level": "入门",
+      "readingMinutes": 5,
+      "summary": "规范规定六块运行时数据区，线程私有与共享要分清；方法区是规范概念，元空间是 HotSpot 的实现。",
+      "tags": [
+        "JVM",
+        "运行时数据区",
+        "内存区域"
+      ],
+      "content": "## 一句话答案\nJVMS 规定运行时数据区有六块：程序计数器、Java 虚拟机栈、堆、方法区、运行时常量池、本地方法栈。程序计数器、虚拟机栈、本地方法栈是线程私有的；堆和方法区（运行时常量池逻辑上属于方法区）是所有线程共享的。HotSpot 再在规范之上做实现：JDK 8 起移除永久代，类元数据放本地内存。\n\n## 展开讲\nJVMS §2.5 把区域分成两类：随 JVM 启动创建、随 JVM 退出销毁的（堆、方法区），和每个线程创建时创建、线程结束时销毁的（程序计数器、虚拟机栈、本地方法栈）。\n\n程序计数器：线程私有，记录当前线程正在执行的字节码指令地址；执行 native 方法时它的值是未定义的，它也不会抛 OutOfMemoryError。\n\n虚拟机栈：线程私有，存栈帧。每次方法调用创建一个栈帧，包含局部变量表、操作数栈、指向当前类运行时常量池的引用等；方法返回时栈帧销毁。栈深度超过限制抛 StackOverflowError，申请扩展失败抛 OutOfMemoryError。\n\n堆：所有线程共享，所有类实例和数组都在这里分配；JVM 启动时创建；由自动存储管理系统回收，对象从不显式释放。规范明确不假定具体的回收技术，也不规定堆的内部布局，所以「堆一定分新生代老年代」不是 JVMS 的要求，是 HotSpot 的选择。\n\n方法区：所有线程共享，存每个类的结构，包括运行时常量池、字段和方法数据、方法和构造器代码。规范说它逻辑上属于堆，但简单实现可以不回收、不压缩，也不规定它放在哪里——这句话给实现留下了空间，元空间就是 HotSpot 对这个空间的实现。\n\n运行时常量池：每个类或接口一份，是 class 文件 constant_pool 的运行时表示，从方法区分配，类创建时构造。\n\n本地方法栈：为 native 方法服务；规范允许有些实现不提供它（不能加载 native 方法、自身也不依赖传统栈的实现可以不给），实现也可以用传统 C 栈支持 native。\n\n实现层面的差异（JVMS 之外）：JDK 7 起 interned String 就已从永久代移到 Java 堆（JDK 7 的 VM 增强说明）；JDK 8 再由 JEP 122 移除永久代，类元数据移到本地内存（元空间），类静态变量也归到 Java 堆。所以现在受可用本地内存限制的是类元数据，而不是固定的永久代大小。答题时先讲规范六块，再补这段实现变化，层次就清楚了。\n\n```java\npublic class MemoryAreasDemo {\n    private static final int[] SHARED = new int[4]; // 静态字段属于类，被所有实例共享\n    private int instanceField = 1;                  // 实例字段跟着对象走，对象分配在堆\n\n    public static void main(String[] args) {\n        MemoryAreasDemo demo = new MemoryAreasDemo(); // 引用在栈帧的局部变量表里\n        int sum = demo.instanceField + SHARED.length; // 运算的中间值在操作数栈上\n        System.out.println(sum);\n    }\n}\n```\n\n## 追问与加分点\n- 哪些区域会 OOM：堆、方法区/元空间、虚拟机栈和本地方法栈（扩展失败）、运行时常量池；程序计数器不会。\n- 哪些私有、哪些共享：程序计数器、虚拟机栈、本地方法栈私有；堆、方法区共享；运行时常量池逻辑上属于方法区。\n- 栈帧里有什么：局部变量表、操作数栈、动态链接、方法返回地址等；局部变量表存基本类型和对象引用，对象本体在堆上。\n- 永久代和元空间的区别：JDK 8 之前 HotSpot 用永久代实现方法区，大小受 -XX:MaxPermSize 限制；JEP 122 之后类元数据放本地内存，受可用本地内存限制。规范概念「方法区」没变，实现换了。\n- 为什么方法区说逻辑上属于堆：它同样被所有线程共享、由自动存储管理管理；但规范不要求它的物理位置，所以实现可以放到本地内存。\n\n## 别踩的坑\n- 把方法区直接说成永久代：JDK 8 起 HotSpot 已移除永久代（JEP 122），元空间在本地内存。\n- 说字符串常量池在方法区：JDK 7 起 interned String 就已经在 Java 堆，不是 JDK 8 才搬的；JDK 8 移除的是永久代本身（JEP 122）。\n- 把直接内存算进运行时数据区：JVMS 的六块里没有它，它是 NIO 在堆外申请的内存，属于库和实现层面。\n- 认为栈是所有线程共享的：每个线程一条虚拟机栈，方法调用就是栈帧入栈出栈。\n- 把所有 OOM 都归给堆：栈、元空间、常量池都可能 OOM，要看错误信息定位区域。",
+      "sources": [
+        {
+          "label": "JVMS SE 17 §2.5：运行时数据区",
+          "url": "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-2.html#jvms-2.5"
+        },
+        {
+          "label": "JDK 7 VM 增强：interned String 移入 Java 堆",
+          "url": "https://docs.oracle.com/javase/7/docs/technotes/guides/vm/enhancements-7.html"
+        },
+        {
+          "label": "JEP 122：移除永久代",
+          "url": "https://openjdk.org/jeps/122"
+        }
+      ]
+    },
+    {
+      "id": "java-classloading",
+      "title": "类加载过程与双亲委派模型？",
+      "level": "进阶",
+      "readingMinutes": 6,
+      "summary": "加载、链接、初始化三个阶段，链接再分验证、准备、解析；双亲委派让子类加载器先委派父加载器。",
+      "tags": [
+        "类加载",
+        "双亲委派",
+        "ClassLoader"
+      ],
+      "content": "## 一句话答案\n类加载分三大阶段：加载、链接、初始化；链接里再分验证、准备、解析。加载是把二进制表示读进来、在方法区建出类；链接把类并入 JVM 的运行时状态；初始化才执行 <clinit>。双亲委派是 ClassLoader 的默认查找策略：先看自己加载过没有，再交给父加载器，父加载器找不到才自己 findClass，目的是让核心类优先由上层加载器定义，避免被同名类替换。\n\n## 展开讲\nJVMS §5 规定 JVM 动态地加载、链接和初始化类与接口，顺序是加载必须在链接之前，链接必须在初始化之前。\n\n加载：JVM 通过类加载器定位类的二进制表示，在方法区创建对应的类。规范区分 defining loader（真正定义类的加载器）和 initiating loader（发起加载的加载器）；数组类没有外部二进制表示，由 JVM 直接创建。\n\n链接分三步。验证：检查二进制表示结构正确、符合约束；准备：创建静态字段并初始化为默认值，不执行任何 Java 代码，静态字段的显式初始化器留到初始化阶段；解析：把符号引用变成直接引用，时机可以懒也可以急，解析失败通常在真正用到时才抛错。\n\n初始化：执行类或接口的 <clinit>。触发条件包括 new、访问或修改静态字段、调用静态方法、反射、初始化子类、作为启动类等；初始化前必须已经完成链接。注意例外：引用编译期常量变量（constant variable，如 static final 基本类型或 String）不触发初始化，因为常量在编译期已经内联（JLS §12.4.1）。多线程同时初始化同一个类时，JVM 需要同步，保证只初始化一次，其他线程等待。\n\n双亲委派的 API 依据：ClassLoader 文档说明它使用委派模型，每个实例有一个父加载器；收到加载请求时通常先委派给父加载器，再自己查找。loadClass 的默认顺序是：findLoadedClass 看自己是否已加载，然后调父加载器的 loadClass（父为 null 时用 bootstrap），最后才 findClass。所以自定义加载器应该重写 findClass，而不是 loadClass。\n\nJDK 17 内置三种加载器：bootstrap（实现上通常用 null 表示，没有父加载器）、platform class loader、system/application class loader；system 的父是 platform，platform 的父是 bootstrap。Java 8 的 Extension ClassLoader 在 17 里已经不存在，别混用。\n\n打破双亲委派的场景：SPI 的接口在上层加载器、实现由下层加载器提供，父加载器看不到子加载器的类，于是用线程上下文类加载器反向委派；应用服务器做类隔离时也会重写 loadClass，先自己找再委派。这说明双亲委派是默认实现策略，不是 JVM 强制规定。\n\n```java\npublic class LoadOrderDemo {\n    static {\n        System.out.println(\"LoadOrderDemo 初始化\"); // 主动使用触发 <clinit>，且只执行一次\n    }\n\n    public static void main(String[] args) {\n        System.out.println(\"main 开始\");\n        new Child(); // 初始化子类前，JVM 会先初始化它的父类\n    }\n}\n\nclass Parent {\n    static {\n        System.out.println(\"Parent 初始化\");\n    }\n}\n\nclass Child extends Parent {\n    static {\n        System.out.println(\"Child 初始化\");\n    }\n}\n```\n\n## 追问与加分点\n- 加载和初始化的区别：加载只创建类，准备阶段给静态字段默认值；初始化才执行 static 代码块和静态字段的显式赋值。\n- 准备阶段赋什么值：静态字段的默认值（0、false、null），不执行代码；final 常量的细节要看编译期常量，答「准备阶段不做显式初始化」即可。\n- 双亲委派解决什么：核心类不会被应用自定义的同名类覆盖，类加载有层次、可复用。\n- 同一个 class 文件被两个加载器加载，是不是同一个类：不是，类的唯一性由类名加定义它的加载器共同决定。\n- Class.forName 会初始化吗：单参数版本默认初始化；三参数版本传 false 就只加载不初始化。\n\n## 别踩的坑\n- 把「加载」当成「初始化」：加载完还没执行 static 代码。\n- 说双亲委派是强制规定：它是 ClassLoader 的默认实现策略，可以重写 loadClass 打破。\n- 把 Java 8 的 Extension ClassLoader 套到 Java 17：17 是 platform class loader。\n- 认为父加载器一定先加载：默认是先查自己已加载的，再委派父，父找不到才自己 findClass。\n- 认为自定义加载器重写 findClass 就能打破双亲委派：要打破得重写 loadClass，findClass 只是父加载器找不到后的兜底。",
+      "sources": [
+        {
+          "label": "JVMS SE 17 §5：加载、链接与初始化",
+          "url": "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-5.html#jvms-5"
+        },
+        {
+          "label": "JLS SE 17 §12.4.1：初始化触发条件",
+          "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-12.html#jls-12.4.1"
+        },
+        {
+          "label": "Java SE 17 API：ClassLoader",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/ClassLoader.html"
+        }
+      ]
+    },
+    {
+      "id": "java-jvm-gc",
+      "title": "垃圾回收怎么判断对象可回收？分代与收集器怎么答？",
+      "level": "进阶",
+      "readingMinutes": 6,
+      "summary": "可回收性看可达性，不是引用计数；强软弱虚引用对应不同回收时机；分代与收集器属于实现选择，不是规范。",
+      "tags": [
+        "GC",
+        "可达性分析",
+        "分代收集"
+      ],
+      "content": "## 一句话答案\n判断对象能不能回收，规范层面的标准是可达性：从活线程能访问到的对象是 reachable，访问不到且没有其他引用路径的是 unreachable，可以被回收。JVM 不规定用引用计数还是可达性分析，HotSpot 用可达性分析遍历对象图。分代和具体收集器都是实现选择，不是 JLS/JVMS 的强制要求，答的时候先把这条边界说清。\n\n## 展开讲\nJLS §12.6.1 的定义：reachable 是「能被任何活线程的潜在后续计算访问到」的对象；finalizer-reachable 是只能从某个可终结对象沿引用链到达；unreachable 是两者都到不了。所以可达性是语言层面的语义标准，不是某个收集器的实现细节。\n\njava.lang.ref 包把可达性分了更细的层级：强可达（不经过引用对象就能到）、软可达（只能经软引用到）、弱可达（只能经弱引用到，弱引用清除后对象可进入终结）、虚可达（已经终结且只能经虚引用到）、不可达（可回收）。软引用适合内存敏感的缓存，弱引用适合不阻止回收的映射（WeakHashMap 就是这么工作的），虚引用用于对象被回收后的清理通知。\n\nJVMS 对堆只说由自动存储管理系统回收、对象从不显式释放，并不假定具体的自动存储管理技术。所以「分代」「复制算法」「标记整理」都是实现层的选择，规范不强制。\n\nHotSpot 的常见实现：用可达性分析，从一组根引用出发遍历对象图，遍历不到的对象判定为可回收；根的具体集合和遍历算法属于实现细节。分代是 HotSpot 的选择，依据是大多数对象朝生夕灭、越老越难死这种经验规律；新生代和老年代用不同算法；JDK 17 的服务端配置默认 G1（JEP 248），常见还有 Serial、Parallel、ZGC、Shenandoah，CMS 已在 JDK 14 移除（JEP 363），参数随版本和部署变化，不要背死默认值。\n\nfinalize 要单独说：JLS §12.6 明确不规定 finalizer 何时被调用、由哪个线程调用、以什么顺序调用，只保证对象存储被重用之前会调用。而且 Object.finalize 自 Java 9 起就标记了 @Deprecated，JEP 421 在 JDK 18 把它 deprecate for removal，但 17 里仍默认启用、没有移除。所以它不能用来及时释放资源；需要确定性释放用 try-with-resources 或 Cleaner。\n\n引用计数为什么不够：循环引用的对象互相持有，计数永远不为零；可达性分析能处理环。规范不规定算法，这是选择问题。\n\n```java\nimport java.lang.ref.WeakReference;\n\npublic class ReachabilityDemo {\n    public static void main(String[] args) throws InterruptedException {\n        Object strong = new Object();\n        WeakReference<Object> weak = new WeakReference<>(strong);\n        strong = null; // 去掉强引用后，对象只剩弱可达\n        System.gc();   // 只是建议 JVM 回收，不保证一定执行\n        Thread.sleep(100);\n        System.out.println(weak.get() == null ? \"弱引用已被清除\" : \"对象仍可达\");\n    }\n}\n```\n\n## 追问与加分点\n- 不可达就立刻回收吗：不一定，规范允许延迟，还可能经过终结或引用队列阶段；System.gc() 只是建议，JVM 可以不执行。\n- 软引用和弱引用的区别：软引用在内存不足时清除，弱引用只要发生 GC 就可能清除，更弱；虚引用不能拿到有效对象，主要用于回收后的通知。\n- 分代为什么有效：基于弱分代假说，大多数对象很快死亡，只扫描可能存活的对象能减少工作量；但这是启发式，不是规范。\n- 收集器怎么答：先给 JDK 17 服务端配置的默认值是 G1，再说还有 Serial、Parallel、ZGC、Shenandoah，CMS 已在 14 移除；然后按吞吐、停顿、堆大小、CPU 核数讲选择依据，参数以对应版本文档为准。\n- 怎么定位 GC 问题：先看停顿和吞吐指标、GC 日志，判断是延迟问题还是吞吐问题，再谈参数和收集器选择。\n\n## 别踩的坑\n- 说 JVM 用引用计数：HotSpot 用可达性分析，引用计数只是某些实现或教学模型。\n- 把 System.gc() 当强制回收：它只是建议，JVM 可以忽略。\n- 认为 finalize 一定执行、及时执行：规范不保证时机和顺序，且它自 Java 9 起已弃用，资源释放不要靠它。\n- 把「分代」当规范：JVMS 明确不假定回收技术，分代是 HotSpot 的实现选择。\n- 背「某版本默认收集器」当答案：默认值随版本和发行版变化，要讲选择依据。\n- 认为弱引用对象一定在下次 GC 被回收：它只是不阻止回收，时机不保证。",
+      "sources": [
+        {
+          "label": "JLS SE 17 §12.6.1：可达性",
+          "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-12.html#jls-12.6.1"
+        },
+        {
+          "label": "Java SE 17 API：java.lang.ref 包",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/ref/package-summary.html"
+        },
+        {
+          "label": "JEP 248：G1 成为默认垃圾收集器",
+          "url": "https://openjdk.org/jeps/248"
+        }
+      ]
+    }
+  ]
+}

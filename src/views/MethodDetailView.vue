@@ -1,8 +1,10 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { copyText } from '../utils/clipboard'
 import { useRoute } from 'vue-router'
 import CodeBlock from '../components/CodeBlock.vue'
 import { getMethod, methodNeighbors, methodsOfGroup } from '../data/methods'
+import BackButton from '../components/BackButton.vue'
 
 const route = useRoute()
 const methodId = computed(() => String(route.params.id || ''))
@@ -25,20 +27,19 @@ const pitfalls = computed(() => {
 })
 
 const copied = ref(false)
+const failed = ref(false)
 async function copyFqcn() {
-  try {
-    await navigator.clipboard.writeText(method.value.fqcn)
-    copied.value = true
-    setTimeout(() => (copied.value = false), 1500)
-  } catch {
-    copied.value = false
-  }
+  const ok = await copyText(method.value.fqcn)
+  copied.value = ok
+  failed.value = !ok
+  setTimeout(() => { copied.value = false; failed.value = false }, 1600)
 }
 </script>
 
 <template>
   <div class="main-inner">
     <template v-if="method">
+      <BackButton fallback="/methods" />
       <nav class="crumb" aria-label="面包屑">
         <RouterLink to="/methods">常用类与方法</RouterLink>
         <span>/</span>
@@ -63,7 +64,7 @@ async function copyFqcn() {
             </div>
           </div>
         </div>
-        <button class="fav-btn" type="button" @click="copyFqcn">{{ copied ? '已复制 ✓' : '复制全限定名' }}</button>
+        <button class="fav-btn" type="button" @click="copyFqcn">{{ failed ? '复制失败' : copied ? '已复制 ✓' : '复制全限定名' }}</button>
       </header>
 
       <section class="plain-box">

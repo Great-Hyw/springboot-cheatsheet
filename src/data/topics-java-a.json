@@ -1,0 +1,197 @@
+{
+  "topic": "java",
+  "generatedBy": "java-writer-a",
+  "items": [
+    {
+      "id": "java-overload-override",
+      "title": "重载与重写的区别？各自在编译期还是运行期绑定？",
+      "level": "入门",
+      "readingMinutes": 5,
+      "summary": "重载在编译期按静态类型选方法，重写在运行期按接收者实际类型选方法；规范依据分别是 JLS 与 JVMS 的方法选择规则。",
+      "tags": [
+        "方法调用",
+        "编译期绑定",
+        "运行期绑定",
+        "JVM"
+      ],
+      "sources": [
+        {
+          "label": "JLS §8.4.8.1 重写（Method Overriding）",
+          "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.4.8.1"
+        },
+        {
+          "label": "JLS §8.4.9 重载（Method Overloading）",
+          "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.4.9"
+        },
+        {
+          "label": "JVMS §5.4.6 方法选择（Method Selection）",
+          "url": "https://docs.oracle.com/javase/specs/jvms/se17/html/jvms-5.html#jvms-5.4.6"
+        }
+      ],
+      "content": "## 一句话答案\n\n重载发生在同一个类（或继承链）里：方法名相同、参数列表不同，编译器在编译期按实参的静态类型选出调用哪个方法。重写发生在子类与父类之间：方法签名相同，编译期只检查合法性，真正调用哪个实现由运行时对象的实际类型决定，也就是动态分派。\n\n## 展开讲\n\n规范层面先分清两件事。JLS §8.4.9 说，同一个类里两个方法同名但签名不 override-equivalent，就叫重载；重载方法之间不要求返回值或 throws 有任何关系。JLS §8.4.8.1 说，子类实例方法要重写父类方法，需要子类是父类的子类、签名是父类签名的 subsignature、访问权限不能被收窄等条件；被重写的方法不能是 static。\n\n绑定时机是这道题的核心。JLS §15.12.2 规定：方法调用在编译期根据实参个数、显式类型参数和实参的编译期类型，先确定要调用哪个方法的签名，这一步就是重载决议。如果选中的是实例方法，JLS §8.4.9 接着说，真正执行哪个方法在运行期由动态方法查找（§15.12.4）决定。JVMS 层面对应的是 invokevirtual / invokeinterface：指令里记录的是编译期已经解析好的方法符号引用，执行时 JVMS §5.4.6 再按操作数栈上对象的运行时类型做方法选择（method selection），§5.4.5 定义了 JVM 眼里什么样的方法算 override。\n\n这条链路解释了两个常见现象。第一，把子类对象赋给父类引用后，调用重写方法仍然走子类实现，因为选择看的是运行时类型。第二，如果按父类引用去调一个只在子类里重载的方法，编译期就已经选不出子类那个重载，直接编译失败或选中父类版本。还要注意静态方法：子类写同名同参的静态方法只是隐藏（hide），不是重写，调用哪一个由引用类型在编译期决定。\n\n```java\nclass Shape {\n    String name() { return \"shape\"; }\n}\n\nclass Circle extends Shape {\n    @Override\n    String name() { return \"circle\"; }   // 重写：签名相同，运行期按实际类型选\n}\n\npublic class OverloadOverrideDemo {\n    static String describe(Shape s) { return \"shape 参数\"; }\n    static String describe(Circle c) { return \"circle 参数\"; }  // 重载：参数列表不同\n\n    public static void main(String[] args) {\n        Shape s = new Circle();\n        // 重载看静态类型：s 声明为 Shape，所以选中 describe(Shape)\n        System.out.println(describe(s));\n        // 重写看运行时类型：对象实际是 Circle，所以选中 Circle.name()\n        System.out.println(s.name());\n    }\n}\n```\n\nHotSpot 层面不用展开太细，抓住一点就够：虚方法调用最终要落到运行时类型上查表，而不是编译期写死。注意这里说的是“方法选择”，不是“每次调用都重新做重载决议”，重载决议在编译期就结束了。\n\n## 追问与加分点\n\n- 为什么重载不能只靠返回值区分：调用表达式只根据名字和实参选方法，返回值类型不参与重载决议，两个只有返回类型不同的方法会直接编译报错。\n- 协变返回类型：重写允许子类返回更具体的类型（比如父类返回 Number、子类返回 Integer），JLS §8.4.5 有规定；重载则没有这种“放宽”概念。\n- 访问权限与异常：重写不能把访问权限收窄（public 不能改成 protected），也不能抛出比父类更宽的受检异常；重载方法各管各的，没有这个限制。\n- 静态、private、final 方法：静态方法只能被隐藏，private 方法不参与重写，final 方法不能被重写。三者都容易和“重写”混为一谈。\n- 泛型与桥方法：擦除后父子类方法描述符可能对不上，编译器会生成桥方法来维持多态，这是实现层的事，面试点到即可。\n\n## 别踩的坑\n\n- 说“重载是运行期多态”。错，重载在编译期就定死了；运行期多态说的是重写。\n- 用父类引用去调子类特有的重载，然后疑惑为什么没进子类版本。编译期按静态类型选，选不到就是选不到。\n- 重写时参数类型写错（比如父类 equals(Object) 写成 equals(MyType)），结果变成重载；加上 @Override 能让编译器直接报错。\n- 把静态方法当重写。静态方法属于类，子类同名同参只是隐藏，具体调哪个看引用类型。\n- 认为重写是“查一次就完了”。JVM 每次虚调用都要按接收者类型做方法选择，方法表只是让这件事变快。"
+    },
+    {
+      "id": "java-equals-hashcode",
+      "title": "==、equals、hashCode 到底怎么配合？",
+      "level": "入门",
+      "readingMinutes": 5,
+      "summary": "== 比较引用身份，equals 按契约比较逻辑相等，hashCode 决定散列位置；重写 equals 必须同时重写 hashCode，否则散列表里会找不到键。",
+      "tags": [
+        "equals",
+        "hashCode",
+        "对象相等",
+        "散列"
+      ],
+      "sources": [
+        {
+          "label": "JLS §15.21.3 引用相等运算符 ==",
+          "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-15.html#jls-15.21.3"
+        },
+        {
+          "label": "java.lang.Object 的 equals 与 hashCode 契约",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html"
+        },
+        {
+          "label": "JEP 395 record 自动生成 equals/hashCode",
+          "url": "https://openjdk.org/jeps/395"
+        }
+      ],
+      "content": "## 一句话答案\n\n`==` 对基本类型比值，对引用类型比“是不是同一个对象”；`equals` 默认实现就是 `==`，重写后可以表达逻辑相等；`hashCode` 是给哈希容器用的散列值，契约要求“equals 为 true 的两个对象，hashCode 必须相等”，反过来不要求。三者要一起看：哈希容器先用 hashCode 找桶，再用 equals 在桶内确认。\n\n## 展开讲\n\n规范先看 JLS 和 Javadoc。JLS §15.21.3 规定：两个引用用 `==` 比较，运行时结果为 true 当且仅当两个值都指向同一个对象或数组（或都为 null）；两个内容相同的不同 String 对象，`==` 仍然是 false，判断内容要用 equals。`Object.equals` 的 Javadoc 给出等价关系五条：自反、对称、传递、一致、对 null 返回 false；并明确 Object 的默认实现是“最严格的等价关系”，即 `x == y` 才为 true。`Object.hashCode` 的 Javadoc 给出三条契约：同一对象在未修改时多次调用结果一致；equals 相等的对象 hashCode 必须相等；equals 不等的对象 hashCode 不要求不同，但不同能提升哈希表性能。\n\n配合的关键在哈希容器。HashMap、HashSet 先用 hashCode 定位桶，再用 equals 比较桶里的候选键；如果两个逻辑相等的对象 hashCode 不同，它们会被分到不同桶，容器根本不会拿它们做 equals，于是表现为“明明相等却 get 不到、Set 里出现重复”。所以重写 equals 必须同时重写 hashCode，并且两者用同一组参与相等判断的字段。\n\n实现层面可以提一句：String、Integer 这些常用类都按内容重写了 equals 和 hashCode；自己写的值对象如果字段多，可以用 `Objects.equals` 和 `Objects.hash` 减少样板代码。JDK 16 起 record（JEP 395）会自动生成符合契约的 equals/hashCode，字段就是 record 组件，这也是一个“语言帮你保证一致性”的例子。\n\n```java\nimport java.util.HashSet;\nimport java.util.Objects;\nimport java.util.Set;\n\nfinal class Point {\n    private final int x;\n    private final int y;\n\n    Point(int x, int y) {\n        this.x = x;\n        this.y = y;\n    }\n\n    @Override\n    public boolean equals(Object o) {\n        if (this == o) return true;                 // 同一引用直接判等，省掉类型检查\n        if (!(o instanceof Point)) return false;    // 类型不同不可能逻辑相等\n        Point p = (Point) o;\n        return x == p.x && y == p.y;\n    }\n\n    @Override\n    public int hashCode() {\n        return Objects.hash(x, y);                  // 与 equals 使用同一组字段\n    }\n}\n\npublic class EqualsHashCodeDemo {\n    public static void main(String[] args) {\n        Set<Point> set = new HashSet<>();\n        set.add(new Point(1, 2));\n        // 两个不同对象逻辑相等：hashCode 相同才能落进同一个桶\n        System.out.println(set.contains(new Point(1, 2)));\n\n        String a = new String(\"hi\");\n        String b = new String(\"hi\");\n        System.out.println(a == b);        // false：两个不同对象\n        System.out.println(a.equals(b));   // true：String 按内容比较\n    }\n}\n```\n\n## 追问与加分点\n\n- 为什么 equals 相等要求 hashCode 相等，反过来不要求：哈希表只承诺“相等的键落在同一个桶”，桶内再用 equals 精确匹配；允许不同对象 hash 相同（碰撞），只是会多一点比较成本。\n- 只重写 equals 不重写 hashCode 会怎样：HashSet 的去重失效，逻辑相等的两个对象会被当成不同元素加进去，Set 里出现重复；HashMap 用相等的键 get 不到。根因是两者的 hashCode 不同、落在不同桶，容器不会在桶之间再做 equals 比较。\n- 可变对象当 key 的风险：对象作为 key 后又修改了影响 equals 比较的字段，hashCode 跟着变，原来的桶就再也找不到它了；Map 的 Javadoc 明确说这种情况行为不受保证。\n- 包装类型的 `==`：包装类型是对象，`==` 比较的是引用，两个“内容相同”的 Integer 用 `==` 也可能为 false；所以包装类型比较内容一律用 equals。\n- record 与 IDE 生成：record 自动生成的 equals/hashCode 满足契约；普通类可以用 IDE 或 `Objects` 工具生成，别手写漏字段。\n\n## 别踩的坑\n\n- 在 equals 里用 `==` 比较 String 字段。两个内容相同的字符串未必是同一对象，应改用 `Objects.equals` 或字段的 equals。\n- equals 参数写成具体类型，比如 `equals(Point p)`。这没有重写 Object.equals，只是重载；调用方走 Object 版本仍然比引用。\n- 认为 hashCode 相同就代表 equals 相等。哈希碰撞完全合法，必须再用 equals 确认。\n- 把可变字段放进 equals/hashCode，然后拿对象当 HashMap 的 key，修改字段后容器里就“找不到”了。\n- 用 `==` 判断两个对象“内容一样”。引用比较只认对象身份，和内容无关。"
+    },
+    {
+      "id": "java-string-pool",
+      "title": "String 为什么不可变？字符串常量池与 intern 怎么回事？",
+      "level": "入门",
+      "readingMinutes": 5,
+      "summary": "String 不可变所以线程安全、可共享、适合做常量池；字面量和常量表达式会 intern，运行期可用 intern() 把字符串放进池里复用。",
+      "tags": [
+        "String",
+        "不可变",
+        "字符串池",
+        "intern"
+      ],
+      "sources": [
+        {
+          "label": "JLS §3.10.5 字符串字面量",
+          "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-3.html#jls-3.10.5"
+        },
+        {
+          "label": "java.lang.String 与 intern()",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/String.html"
+        },
+        {
+          "label": "JEP 280 字符串拼接改用 invokedynamic",
+          "url": "https://openjdk.org/jeps/280"
+        }
+      ],
+      "content": "## 一句话答案\n\nString 是 final 类，创建后字符内容不可变，所有看似修改的方法（substring、concat、replace 等）都返回（可能是新的）String，原对象不变；是否复用 this 依实现，不要依赖对象身份。不可变让字符串可以安全共享和缓存，也让字面量与编译期常量表达式能被 intern 到字符串池；`new String(...)` 不走池，运行期拼接产生的对象也不在池里，需要 `intern()` 才会去池里取规范实例。\n\n## 展开讲\n\n先看规范怎么定义。JLS §3.10.5 明确：字符串字面量在运行时是对 String 实例的引用，而且“字面量总是指向同一个 String 实例”，原因是字面量和常量表达式的值会被 intern，效果等同于执行 `String.intern`。JLS §15.21.3 又提醒：两个 String 用 `==` 比较的是不是同一个对象，即使内容相同也可能是 false。String 类的 Javadoc 写得很直接：“Strings are constant; their values cannot be changed after they are created”，并且因为不可变，String 对象可以被共享（“Because String objects are immutable they can be shared”）。\n\n`intern` 的契约在 String Javadoc 里：String 类私下维护一个字符串池，初始为空；调用 intern 时，如果池里已经有 equals 相等的字符串，就返回池里的那个；否则把当前对象加入池并返回它。由此得到一条可背的等价关系：`s.intern() == t.intern()` 为 true 当且仅当 `s.equals(t)` 为 true。\n\n为什么要设计成不可变：第一，安全共享，字面量、常量拼接可以复用同一个实例，省内存；第二，内容不变，hash 结果稳定，适合做 HashMap 的键；第三，线程安全，不可变对象被多个线程读取时不需要额外同步；第四，作为参数传给 API（类名、URL、文件路径）时，不会在调用过程中被偷偷改掉。这些理由在 Javadoc 的“不可变所以可共享”之外属于设计动机，答题时说明是推论即可。\n\n池在 JVM 里具体放在哪、用什么结构，属于实现细节，规范只规定 intern 的语义，不要把某版本的分区（永久代、元空间之类）当成规范背。另外要区分两个概念：class 文件常量池是每个类各自的常量表，字符串池是 String.intern 维护的全局池，二者不是一回事。\n\n```java\npublic class StringPoolDemo {\n    public static void main(String[] args) {\n        String a = \"java\";\n        String b = \"java\";\n        // 同一个字面量在编译期被 intern，指向池中的同一个实例\n        System.out.println(a == b);              // true\n\n        String c = new String(\"java\");\n        // new 一定创建新对象，即使内容与池中实例相同\n        System.out.println(a == c);              // false\n        System.out.println(a.equals(c));         // true\n\n        String d = c.intern();\n        // intern 返回池里的规范实例，而不是复制一份\n        System.out.println(a == d);              // true\n\n        String e = \"ja\" + \"va\";                  // 编译期常量表达式，折叠后仍是池中实例\n        String f = \"ja\" + a.substring(2);        // 运行期拼接，得到新对象，未入池\n        System.out.println(a == e);              // true\n        System.out.println(a == f);              // false\n    }\n}\n```\n\n## 追问与加分点\n\n- 编译期常量与运行期拼接：`\"ja\" + \"va\"` 是常量表达式，编译期就折叠成 `\"java\"` 并 intern；`\"ja\" + 变量` 在运行期生成新对象，除非再调用 intern。\n- `new String(\"x\")` 创建几个对象：可以回答“至少一个新的 String 对象；字面量本身在编译期已经进池”。不要背“两个对象”这种依赖实现细节的数字。\n- intern 的代价：池查找有开销，大量动态字符串都 intern 会增加内存占用和查找成本，只有确实需要“同一内容同一实例”时才用。\n- 字符串拼接的性能：循环里 `s += x` 会不断产生新对象，应该用 StringBuilder。Java 9 起（含 17）javac 把字符串 `+` 编译成 `invokedynamic` 调用 `StringConcatFactory`（JEP 280），不再固定生成 StringBuilder；但循环里仍应显式用 StringBuilder，避免每轮创建新对象。\n- 不可变与 final 的区别：String 是 final 类，防止子类破坏不可变性；字段不可变是另一层保证。答题时不要把“类 final”和“对象不可变”混成一句。\n\n## 别踩的坑\n\n- 用 `==` 比较字符串内容。字面量之间可能碰巧为 true，一旦遇到 new 或运行期拼接就变成 false。\n- 认为 `new String(\"x\")` 会复用池里的实例。new 一定创建新对象，只是里面的字面量参数来自池。\n- 认为 `intern()` 会复制字符串或者总是新建对象。池里已有相等字符串时，它返回的是池里的那个。\n- 把字符串池和 class 文件常量池混为一谈，或者把某个 JDK 版本的具体存放位置当成语言规范。\n- 在循环里用 `+=` 拼字符串，还安慰自己“String 不可变所以安全”。安全不等于高效。"
+    },
+    {
+      "id": "java-generics-erasure",
+      "title": "泛型擦除是什么？会带来哪些限制？",
+      "level": "进阶",
+      "readingMinutes": 6,
+      "summary": "泛型实参在编译后被擦除成原始类型或最左边界，运行期无法获取；这保证了二进制兼容，却带来泛型数组、instanceof 和重载等限制。",
+      "tags": [
+        "泛型",
+        "类型擦除",
+        "编译期检查",
+        "二进制兼容"
+      ],
+      "sources": [
+        {
+          "label": "JLS §4.6 类型擦除（Type Erasure）",
+          "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.6"
+        },
+        {
+          "label": "JLS §4.7 可具体化类型与迁移兼容性",
+          "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-4.html#jls-4.7"
+        },
+        {
+          "label": "JLS §8.4.8.3 同名、非 subsignature、同擦除的方法不能共存",
+          "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-8.html#jls-8.4.8.3"
+        }
+      ],
+      "content": "## 一句话答案\n\n泛型是编译期概念：编译器做完类型检查后，按 JLS §4.6 把类型实参「擦除」成原始类型或最左边界，运行期看不到 `List<String>` 和 `List<Integer>` 的区别。擦除换来了与旧 class 文件的二进制兼容，代价是运行期拿不到类型实参，于是不能 `new T[]`、不能 `instanceof` 具体参数化类型、擦除后签名相同的两个同名方法也无法共存。\n\n## 展开讲\n\n先看规范怎么规定。JLS §4.6 给出的映射是：参数化类型 `G<T1,…,Tn>` 擦除为 `|G|`；嵌套类型递归擦除；类型变量擦除到最左边界（无界就是 `Object`）；数组类型 `T[]` 擦除为「擦除(T)[]」；泛型方法的签名同样擦除。所以 `List<String>` 与 `List<Integer>` 在运行期都只剩 `List`，两个 `new ArrayList<...>()` 的 `getClass()` 结果相等。\n\nJLS §4.7 定义了「可具体化类型」：原始类型、非泛型类或接口、所有类型实参都是无界通配符的参数化类型、以及元素类型可具体化的数组。具体参数化类型（如 `List<String>`）不可具体化，而运行期类型检查只允许可具体化类型，于是 `x instanceof List<String>` 编译报错，`new List<String>[10]` 也编译报错——数组在运行期要做元素类型检查，擦除后它无法知道该检查成什么。\n\n那为什么还要擦除？JLS §4.7 在讲迁移兼容性时说明，泛型是通过擦除实现的，目的之一是让泛型代码与大量已有的、非泛型的已编译代码互相兼容：擦除后的签名必须和旧 class 文件里的描述符对得上。这是工程折中，不是语言理论上的最优解。\n\n由此带出一串限制：不能 `new T()`，因为运行期不知道 T 是什么；静态成员和静态方法不能引用类的类型参数，静态上下文里根本没有实例的类型实参；泛型类不能是 `Throwable` 的子类（JLS §8.1.2），否则 catch 子句无法按类型精确匹配；`void f(List<String>)` 和 `void f(List<Integer>)` 擦除后签名相同（same erasure），它们并不互为 override-equivalent，按 JLS §8.4.9 属于重载；但 JLS §8.4.8.3 规定同名、不互为 subsignature、且擦除后相同的方法不能共存，所以编译报错。还有一种运行期补救机制：子类泛型重写时编译器会生成 bridge method，这个属于 JVMS 层面的实现，面试提到即可。\n\n```java\nimport java.util.ArrayList;\nimport java.util.List;\n\npublic class ErasureDemo {\n    // 类型参数擦除到最左边界 Number，所以方法体里可以调用 longValue()\n    static <T extends Number> long sum(List<T> values) {\n        long total = 0;\n        for (T value : values) {\n            total += value.longValue();\n        }\n        return total;\n    }\n\n    public static void main(String[] args) {\n        List<Integer> ints = new ArrayList<>();\n        List<String> strings = new ArrayList<>();\n\n        // 类型实参只存在于编译期：运行期两个对象的类完全一样\n        System.out.println(ints.getClass() == strings.getClass());\n\n        // instanceof 只能接可具体化类型：List<?> 合法，List<String> 非法\n        System.out.println(ints instanceof List<?>);\n\n        System.out.println(sum(List.of(1, 2, 3)));\n    }\n}\n```\n\n## 追问与加分点\n\n- 擦除后为什么有时在 get 时才抛 `ClassCastException`：编译器在需要具体类型的地方插入了 checked cast，并向泛型类/方法的使用点插入 bridge method；错误可能延迟到取值赋值那一刻才暴露。\n- 泛型签名其实没完全丢：类型实参的签名会写进 class 文件的 `Signature` 属性，反射的 `getGenericSuperclass()`、`getGenericParameterTypes()` 能读出来，所以框架能做泛型推断。\n- 通配符 `? extends T` 和 `? super T` 擦除后都落到边界类型上；读写限制（PECS）是编译期检查的产物，运行期没有区别。\n- 需要运行期类型时，惯用做法是显式传 `Class<T>` token，或者用 `TypeToken` 一类技巧从父类签名里反推。\n- 原始类型 `List` 不是「擦除后的泛型」，它是关闭泛型检查的逃生舱：赋值会产生 unchecked 警告，并可能把错误类型的元素放进容器（堆污染）。\n\n## 别踩的坑\n\n- 说「泛型在运行期完全消失了」。准确说法是类型实参被擦除、检查在编译期做；泛型签名仍留在 class 文件的 `Signature` 属性里。\n- 以为 `(List<String>) obj` 在运行期会检查元素类型。它只检查到 `List`，元素类型是编译器的事。\n- 在静态上下文里使用类的类型参数，编译不过，却以为是编译器 bug。\n- 用 `new T[10]` 或 `new List<String>[10]` 创建泛型数组，编译不过；确有需要就用 `(T[]) new Object[n]` 并接受 unchecked 警告，或者干脆用集合。\n- 以为 `f(List<String>)` 与 `f(List<Integer>)` 是两个可以共存的重载。它们擦除后同签名，按 JLS §8.4.8.3 编译报错。"
+    },
+    {
+      "id": "java-arraylist-linkedlist",
+      "title": "ArrayList 和 LinkedList 怎么选？",
+      "level": "入门",
+      "readingMinutes": 4,
+      "summary": "ArrayList 适合随机访问和尾部追加，LinkedList 适合已定位节点的插入删除；当队列或栈用时优先 ArrayDeque。",
+      "tags": [
+        "ArrayList",
+        "LinkedList",
+        "集合选型"
+      ],
+      "sources": [
+        {
+          "label": "java.util.ArrayList",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ArrayList.html"
+        },
+        {
+          "label": "java.util.LinkedList",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/LinkedList.html"
+        },
+        {
+          "label": "java.util.ArrayDeque",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ArrayDeque.html"
+        }
+      ],
+      "content": "## 一句话答案\n\n默认选 ArrayList：按下标访问和尾部追加都快，数组内存连续、缓存局部性好；LinkedList 只在已经定位到节点后的插入删除、以及频繁头尾操作时有优势，按下标访问是 O(n)。当队列或栈用时，优先 ArrayDeque——官方 Javadoc 明确它作为队列通常比 LinkedList 快。\n\n## 展开讲\n\n先看 Javadoc 的契约，对集合类来说 Javadoc 就是规范。ArrayList 的 Javadoc 写明：内部是可变数组；size、isEmpty、get、set、iterator、listIterator 是常数时间；add 是摊还常数时间，添加 n 个元素总共 O(n)；其他操作大致线性；默认构造器的初始容量是 10；扩容策略没有规定，只承诺摊还常数时间——所以别把「1.5 倍」之类的数字当成规范背。\n\nLinkedList 的 Javadoc 写明：它同时实现 List 和 Deque，内部是双向链表；所有操作按双向链表的预期执行；按下标索引的操作会从离目标更近的一端开始遍历，因此 get(i) 是 O(n)。插入和删除本身只改指针，但如果先要找到位置，定位成本仍然是 O(n)。\n\n选择按访问模式来：读多写少、以随机访问和尾部追加为主，选 ArrayList；需要在头部频繁插入删除，或把列表当双端队列、栈用，考虑 ArrayDeque，Javadoc 原话是「作为栈使用通常比 Stack 快，作为队列使用比 LinkedList 快」；确实需要在遍历中频繁用迭代器删除，LinkedList 才可能合适。内存上 ArrayList 只有数组加少量字段，LinkedList 每个元素都要多维护前后引用，元素多时额外开销明显。两者都不是同步的，Javadoc 明确结构性修改必须外部同步。\n\n```java\nimport java.util.ArrayDeque;\nimport java.util.ArrayList;\nimport java.util.Deque;\nimport java.util.LinkedList;\nimport java.util.List;\n\npublic class ListChoiceDemo {\n    public static void main(String[] args) {\n        List<String> arrayList = new ArrayList<>();\n        arrayList.add(\"a\");\n        arrayList.add(\"b\");\n        // ArrayList 按下标直接读数组元素，随机访问是常数时间\n        System.out.println(arrayList.get(1));\n\n        List<String> linkedList = new LinkedList<>();\n        linkedList.add(\"a\");\n        linkedList.add(\"b\");\n        // LinkedList 按下标访问要从近端走到目标位置，复杂度 O(n)\n        System.out.println(linkedList.get(1));\n\n        // 当队列或栈用时，ArrayDeque 通常是更好的选择\n        Deque<Integer> deque = new ArrayDeque<>();\n        deque.addLast(1);\n        deque.addFirst(0);\n        System.out.println(deque.pollFirst() + \" \" + deque.pollLast());\n    }\n}\n```\n\n## 追问与加分点\n\n- ArrayList 扩容：元素数超过容量时分配更大的数组并复制，所以能预估大小时用带初始容量的构造器或 ensureCapacity，减少复制次数。\n- 为什么 ArrayList 实际更快：数组连续分配、遍历时缓存命中率高；LinkedList 节点分散在堆上，指针跳转的局部性差。复杂度表解释不了这一半。\n- 中间插入删除：ArrayList 要移动后面所有元素，O(n)；LinkedList 拿到节点引用后改指针是 O(1)，但「拿到引用」通常还要 O(n)，要分开说。\n- 线程安全：两者都非同步；读多写少可用 CopyOnWriteArrayList，或多线程外部加锁。\n- fail-fast：单线程结构性修改通常快速失败抛 ConcurrentModificationException，但 Javadoc 明确 fail-fast 只是 best-effort、不保证一定抛；要在遍历中删除，用 Iterator.remove。\n\n## 别踩的坑\n\n- 说「LinkedList 插入删除一定是 O(1)」，漏掉定位成本。\n- 用 LinkedList 做大量按下标访问再抱怨慢。\n- 拿 LinkedList 当队列，却不知道 ArrayDeque 是官方文档点名的更优选择。\n- 把 ArrayList 扩容倍数当语言规范背；Javadoc 只说增长策略未规定。\n- 多线程共享 ArrayList 却假设「只是读没事」；只要有线程做结构性修改，就必须外部同步。"
+    },
+    {
+      "id": "java-hashmap",
+      "title": "HashMap 的底层结构、扩容与树化过程？",
+      "level": "进阶",
+      "readingMinutes": 6,
+      "summary": "HashMap 用桶数组加链表，冲突多时树化；默认容量 16、负载因子 0.75，超过阈值扩容约一倍并重新分布；迭代顺序不保证。",
+      "tags": [
+        "HashMap",
+        "哈希表",
+        "扩容",
+        "树化"
+      ],
+      "sources": [
+        {
+          "label": "java.util.HashMap",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/HashMap.html"
+        },
+        {
+          "label": "java.util.Map 的键与相等性约定",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Map.html"
+        }
+      ],
+      "content": "## 一句话答案\n\nHashMap 是「桶数组 + 链表」的哈希表，冲突集中时桶内链表会转成红黑树，把最坏查找从 O(n) 改善到 O(log n)；默认初始容量 16、负载因子 0.75（Javadoc 明确），元素数超过「容量 × 负载因子」时扩容，桶数大约翻倍并重新分布。树化、退树的具体阈值是实现细节，不是 API 契约。\n\n## 展开讲\n\n先看官方契约。HashMap 的 Javadoc 写明：capacity 是桶的数量，load factor 是哈希表允许多满的度量；当条目数超过 load factor 与当前 capacity 的乘积时，哈希表会 rehash，桶数大约变成两倍；默认负载因子 0.75 是时间与空间成本的折中；默认构造器的初始容量是 16、负载因子是 0.75。Javadoc 还明确：散列均匀时 get、put 是常数时间；迭代时间与 capacity 加 size 成正比，所以初始容量不要开太大；不保证顺序；非同步；迭代器 fail-fast；允许 null 键和 null 值。\n\n底层结构可以这样描述：一个桶数组，每个桶挂一条链表。put 先用键的 hashCode 定位桶，再在桶内用 equals 找键，找到就替换值，找不到就插入；get 同理，先定位桶再在桶内比较。冲突多时链表变长，查找退化成 O(n)。JDK 实现会在桶内节点过多时把链表转成红黑树，节点数减少后再退回链表。Javadoc 里能看到的线索是：键实现 Comparable 时，这个类「可能用键之间的比较顺序来打破平局」（may use comparison order among keys to help break ties），这正是树化桶里定位节点用的。\n\n树化阈值、退树阈值，以及扩容后元素怎么重新分布（JDK 用高低位拆分来避免重新计算哈希），都属于 JDK 实现细节，Javadoc 和语言规范都没有承诺。回答时讲「冲突过多会树化、节点减少会退化、扩容后桶数大约翻倍并重新分布」就够了；被追问具体数字，补一句「这是实现细节，以对应 JDK 源码为准」，不要把它包装成规范。\n\n```java\nimport java.util.HashMap;\nimport java.util.Map;\n\npublic class HashMapDemo {\n    public static void main(String[] args) {\n        // 容量是桶数，负载因子决定何时扩容；这里显式写出默认值\n        Map<String, Integer> map = new HashMap<>(16, 0.75f);\n        map.put(\"a\", 1);\n        map.put(null, 0);          // HashMap 允许一个 null 键\n        map.put(\"b\", 2);\n\n        // get 先用 hashCode 定位桶，再在桶内用 equals 找键\n        System.out.println(map.get(\"a\"));\n        System.out.println(map.get(null));\n\n        // size 超过 16 * 0.75 = 12 后会触发扩容，桶数大约翻倍\n        for (int i = 0; i < 20; i++) {\n            map.put(\"k\" + i, i);\n        }\n        System.out.println(map.size());\n    }\n}\n```\n\n## 追问与加分点\n\n- 负载因子为什么默认 0.75：Javadoc 说是时间与空间的折中；太低浪费空间，太高冲突变多、查找变慢。\n- 初始容量怎么估：Javadoc 给了思路，初始容量大于「最大条目数 / 负载因子」就不会再 rehash；反过来容量太大时迭代变慢，因为迭代开销与 capacity 加 size 成正比。\n- 为什么键要同时正确重写 hashCode 和 equals：hashCode 决定落在哪个桶，equals 决定桶内是哪个键；两者不一致就会出现 put 进去 get 不出来。\n- Comparable 的作用：键实现 Comparable 后，树化桶可以用比较顺序打破 hash 相同造成的平局；这是文档提到的优化，不是硬性要求。\n- 和 Hashtable、ConcurrentHashMap 的区别：Hashtable 整表同步；ConcurrentHashMap 支持并发；单线程场景用 HashMap。\n\n## 别踩的坑\n\n- 把树化阈值、扩容倍数当成 Java 规范背；Javadoc 只承诺常数级性能与「大约翻倍」，其余是实现细节。\n- 以为 HashMap 有序。Javadoc 明确不保证顺序，需要顺序用 LinkedHashMap 或 TreeMap。\n- 用可变对象当键，改了参与 equals/hashCode 的字段后再 get 就找不到；Map 的 Javadoc 明确这种修改后的行为不受保证。\n- 只重写 equals 不重写 hashCode，逻辑相等的键可能落在不同桶里。\n- 多线程并发修改 HashMap 还指望「最多丢点数据」；Javadoc 明确非同步，并发下行为不可依赖。"
+    },
+    {
+      "id": "java-concurrenthashmap",
+      "title": "ConcurrentHashMap 怎么保证线程安全？",
+      "level": "进阶",
+      "readingMinutes": 6,
+      "summary": "ConcurrentHashMap 检索一般不加锁、更新高并发，靠 happens-before 保证可见性；迭代器弱一致，键值都不允许 null。",
+      "tags": [
+        "并发容器",
+        "线程安全",
+        "JMM",
+        "弱一致迭代器"
+      ],
+      "sources": [
+        {
+          "label": "java.util.concurrent.ConcurrentHashMap",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html"
+        },
+        {
+          "label": "java.util.concurrent 包的弱一致迭代器说明",
+          "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/package-summary.html"
+        },
+        {
+          "label": "JLS §17.4.5 Happens-before 顺序",
+          "url": "https://docs.oracle.com/javase/specs/jls/se17/html/jls-17.html#jls-17.4.5"
+        }
+      ],
+      "content": "## 一句话答案\n\nConcurrentHashMap 的承诺是：检索操作一般不加锁（「retrieval operations do not entail locking」），能读到最近一次已完成写入；更新有高并发期望，且不存在锁住整表、阻止所有访问的机制；迭代器弱一致、不抛 ConcurrentModificationException；键和值都不允许 null。可见性由 JMM 的 happens-before 保证，具体的锁粒度和节点结构是 JDK 实现，不是 API 契约。\n\n## 展开讲\n\n先看官方契约。Javadoc 明确写：它支持完全并发的读和高期望并发的更新；所有操作线程安全，但「retrieval operations do not entail locking」，并且「there is not any support for locking the entire table in a way that prevents all access」。检索一般不会阻塞，可以与更新重叠，读到的是最近完成的更新；更正式地说，对某个键的更新操作与之后读到该更新值的非空读取之间存在 happens-before 关系。聚合操作 putAll、clear 不保证原子；size、isEmpty、containsValue 在并发更新时只是瞬时结果，适合监控或估算，不适合当程序控制条件。迭代器、Spliterator、Enumeration 反映创建时或之后的某个状态，不抛 CME，但设计为单线程使用。\n\n规范层面对应的是 JLS §17.4.5 的 happens-before：volatile 写 happens-before 后续对同一字段的读；monitor 解锁 happens-before 后续加锁；这些关系可以传递。任何线程安全的容器都要靠这类同步原语建立可见性，CHM 承诺的「读到最近完成的更新」就是由这条语义支撑的。\n\n以下属于 JDK 实现，不是 API 契约：JDK 17 的 CHM 用桶数组，桶内是链表或红黑树；读通过 volatile 语义看到已经发布的节点，写操作只对目标桶加互斥（桶级锁），因此不同桶的写可以并行；扩容时表会变大并迁移节点，期间读仍可进行——Javadoc 只说检索一般不被阻塞，并没有规定迁移细节。答题时分两层：Javadoc 承诺的是「检索一般不加锁、更新高并发、无整表锁、弱一致迭代、拒绝 null」；「写只锁冲突桶」是实现做法。不要背内部类名或某个版本的具体锁实现。\n\n```java\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.atomic.LongAdder;\n\npublic class ConcurrentHashMapDemo {\n    public static void main(String[] args) {\n        ConcurrentHashMap<String, LongAdder> counts = new ConcurrentHashMap<>();\n\n        // computeIfAbsent 对同一个键的初始化是原子的，不会重复创建计数器\n        counts.computeIfAbsent(\"apple\", k -> new LongAdder()).increment();\n        counts.computeIfAbsent(\"apple\", k -> new LongAdder()).increment();\n        counts.computeIfAbsent(\"pear\", k -> new LongAdder()).increment();\n\n        // get 不加锁，读到的是最近一次已完成写入的值\n        System.out.println(counts.get(\"apple\").sum());   // 2\n        System.out.println(counts.get(\"pear\").sum());    // 1\n    }\n}\n```\n\n## 追问与加分点\n\n- 为什么不允许 null：Javadoc 只说与 Hashtable 一样不允许 null 键和 null 值，没有给出更深的实现理由；答题按官方口径说，不要编「为了消除并发歧义」这类无法证实的解释。\n- 复合操作为什么要用 compute、merge、putIfAbsent：Javadoc 明确这些方法整体是原子的；先 get 再 put 的两步之间可能被别的线程插进来。\n- 弱一致迭代器意味着什么：可以边遍历边改，不会抛 CME；但不保证看到遍历开始后的所有修改，也不保证是某个时刻的完整快照。\n- size 为什么不能当控制条件：Javadoc 明确并发更新时结果只是瞬时状态，只能用于监控或估算。\n- 和 Collections.synchronizedMap 的区别：后者用一把锁包住整张表，读写都串行；CHM 检索一般不加锁，写按 JDK 实现做到桶级互斥，扩展性更好。\n\n## 别踩的坑\n\n- 认为 CHM 每个方法线程安全，组合起来也线程安全。单个方法原子不等于多步业务原子，跨键的不变量仍要自己同步。\n- 用 `if (!map.containsKey(k)) map.put(k, v)` 做「不存在才放」。这不是原子的，应该用 putIfAbsent 或 computeIfAbsent。\n- 以为迭代器会抛 ConcurrentModificationException，或者以为它能给出一致快照。它是弱一致的。\n- 往 CHM 里 put null 键或 null 值，直接 NullPointerException；get 返回 null 只表示不存在，因为值不允许为 null。\n- 把「读不加锁」理解成「完全不用同步」。可见性由 JMM 保证，但多个字段之间的复合不变量不在 CHM 的承诺里。"
+    }
+  ]
+}

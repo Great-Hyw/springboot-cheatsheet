@@ -4,6 +4,7 @@ import { useSearch } from '../composables/useSearch'
 import { useTheme } from '../composables/useTheme'
 import { methodsStats } from '../data/methods'
 
+defineProps({ sidebarOpen: { type: Boolean, default: false } })
 defineEmits(['toggle-sidebar'])
 
 const { total } = useFavorites()
@@ -14,7 +15,14 @@ const { isDark, label, toggleTheme } = useTheme()
 <template>
   <header class="site-header">
     <div class="header-inner">
-      <button class="icon-btn menu-btn" aria-label="打开导航菜单" @click="$emit('toggle-sidebar')">
+      <button
+        class="icon-btn menu-btn"
+        type="button"
+        aria-label="打开导航菜单"
+        aria-controls="site-sidebar"
+        :aria-expanded="sidebarOpen"
+        @click="$emit('toggle-sidebar')"
+      >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" />
         </svg>
@@ -32,7 +40,7 @@ const { isDark, label, toggleTheme } = useTheme()
       <nav class="top-nav" aria-label="主导航">
         <RouterLink to="/annotations">注解速查</RouterLink>
         <RouterLink to="/knowledge">知识库</RouterLink>
-        <RouterLink to="/topics">实战专题</RouterLink>
+        <RouterLink to="/topics">知识体系</RouterLink>
         <RouterLink to="/sql">SQL 速查</RouterLink>
         <RouterLink v-if="methodsStats.total" to="/methods">常用 API</RouterLink>
         <RouterLink to="/commands">命令速查</RouterLink>

@@ -1,8 +1,10 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { useSearch } from '../composables/useSearch'
 
 const { open, query, results, flatResults, closeSearch } = useSearch()
+const router = useRouter()
 const inputRef = ref(null)
 const activeIndex = ref(0)
 
@@ -68,22 +70,22 @@ function onInputKeydown(e) {
 }
 
 function pathOf(item) {
-  if (item.type === 'annotation') return `#/annotations/${item.id}`
-  if (item.type === 'knowledge') return `#/knowledge/${item.id}`
-  if (item.type === 'topic') return `#/topics/${item.topic}/${item.id}`
-  if (item.type === 'sql') return `#/sql/${item.id}`
-  if (item.type === 'method') return `#/methods/${item.id}`
-  return `#/commands/${item.tool}/${item.id}`
+  if (item.type === 'annotation') return `/annotations/${item.id}`
+  if (item.type === 'knowledge') return `/knowledge/${item.id}`
+  if (item.type === 'topic') return `/topics/${item.topic}/${item.id}`
+  if (item.type === 'sql') return `/sql/${item.id}`
+  if (item.type === 'method') return `/methods/${item.id}`
+  return `/commands/${item.tool}/${item.id}`
 }
 
 function go(item) {
   closeSearch()
-  // 用 location.hash 跳转，避免在弹层里依赖 router 实例
-  window.location.hash = pathOf(item)
+  // 走 vue-router，保证 history.state.back 正确，详情页的「返回」能回到来源页。
+  router.push(pathOf(item))
 }
 
 function hrefOf(item) {
-  return pathOf(item)
+  return `#${pathOf(item)}`
 }
 
 function iconOf(item) {
@@ -141,7 +143,7 @@ function closeOnOverlay(e) {
             aria-label="搜索关键词"
             @keydown="onInputKeydown"
           />
-          <span class="search-esc">ESC</span>
+          <button class="search-esc" type="button" aria-label="关闭搜索" @click="closeSearch">ESC</button>
         </div>
 
         <div class="search-body">

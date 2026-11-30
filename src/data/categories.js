@@ -6,6 +6,7 @@ export const ANNOTATION_CATEGORIES = [
   { id: 'core', label: '核心容器', short: '核心', desc: 'Bean、依赖注入、容器配置与事件', color: '#5b9c34' },
   { id: 'aop', label: '切面编程', short: 'AOP', desc: '把日志、事务等横切逻辑抽出来', color: '#8b5cf6' },
   { id: 'web', label: 'Web 与 REST', short: 'Web', desc: '写接口、收参数、返回 JSON', color: '#2563eb' },
+  { id: 'json', label: 'JSON 序列化', short: 'JSON', desc: 'Jackson 注解：字段改名、忽略、格式化与多态', color: '#0d9488' },
   { id: 'validation', label: '参数校验', short: '校验', desc: '在入口处挡住不合法的数据', color: '#0891b2' },
   { id: 'data', label: '数据访问', short: '数据', desc: '事务、JPA、MyBatis 与缓存', color: '#d97706' },
   { id: 'async', label: '异步与定时', short: '异步', desc: '后台任务、线程池与定时调度', color: '#db2777' },

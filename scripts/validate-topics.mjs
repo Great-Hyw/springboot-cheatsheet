@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 校验五个实战专题分块：conventions / interview / layers / coordinates / project。
+ * 校验六个实战专题分块：conventions / interview / java / layers / coordinates / project。
  * 用法：
  *   node scripts/validate-topics.mjs            # 结构 + 内容校验
  *   node scripts/validate-topics.mjs --check-links   # 额外检查官方链接 HTTP 状态
@@ -14,6 +14,8 @@ const DATA_DIR = path.join(ROOT, 'src', 'data')
 const EXAMPLE_DIR = path.join(ROOT, 'examples', 'task-board')
 
 const SOURCE_DOMAINS = [
+  'docs.oracle.com',
+  'openjdk.org',
   'docs.spring.io',
   'spring.io',
   'github.com',
@@ -79,6 +81,50 @@ const TOPICS = {
       'interview-filter-interceptor',
       'interview-async-threadpool',
       'interview-graceful-shutdown',
+    ],
+  },
+  java: {
+    files: ['topics-java-a.json', 'topics-java-b.json'],
+    fileIds: {
+      'topics-java-a.json': [
+        'java-overload-override',
+        'java-equals-hashcode',
+        'java-string-pool',
+        'java-generics-erasure',
+        'java-arraylist-linkedlist',
+        'java-hashmap',
+        'java-concurrenthashmap',
+      ],
+      'topics-java-b.json': [
+        'java-threadpool',
+        'java-synchronized-volatile',
+        'java-cas-aqs',
+        'java-threadlocal',
+        'java-jvm-memory',
+        'java-classloading',
+        'java-jvm-gc',
+      ],
+    },
+    label: 'Java 面经（Java SE 核心）',
+    count: 14,
+    minCjk: 600,
+    maxCjk: 1400,
+    headings: ['一句话答案', '展开讲', '追问与加分点', '别踩的坑'],
+    ids: [
+      'java-overload-override',
+      'java-equals-hashcode',
+      'java-string-pool',
+      'java-generics-erasure',
+      'java-arraylist-linkedlist',
+      'java-hashmap',
+      'java-concurrenthashmap',
+      'java-threadpool',
+      'java-synchronized-volatile',
+      'java-cas-aqs',
+      'java-threadlocal',
+      'java-jvm-memory',
+      'java-classloading',
+      'java-jvm-gc',
     ],
   },
   layers: {
@@ -334,6 +380,14 @@ for (const [topic, spec] of Object.entries(TOPICS)) {
         }
         const hasFence = /```[\s\S]+?```/.test(it.content)
         if (!hasFence) fail(`${at}: 至少需要 1 段代码/配置示例（三个反引号围栏）`)
+        if (topic === 'java') {
+          if (!/```java\s*[\s\S]+?```/.test(it.content)) {
+            fail(`${at}: 至少需要 1 段 \`\`\`java 代码围栏（Java 面经）`)
+          }
+          if (/@SpringBootApplication|@Autowired|@Transactional|spring-boot-starter|SpringApplication\.run|org\.springframework/.test(it.content)) {
+            fail(`${at}: Java 面经只收 Java SE，不要出现 Spring 内容（本块不写框架）`)
+          }
+        }
         if (topic === 'conventions' && (it.content.match(/^- \[ \]/gm) || []).length < 3) {
           fail(`${at}: 「落地检查清单」至少 3 条 - [ ] 勾选项`)
         }

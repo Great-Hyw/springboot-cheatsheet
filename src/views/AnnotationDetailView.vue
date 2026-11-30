@@ -1,9 +1,11 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { copyText } from '../utils/clipboard'
 import { useRoute } from 'vue-router'
 import CodeBlock from '../components/CodeBlock.vue'
 import { annotationCategory, annotations, getAnnotation, getAnnotationByName } from '../data'
 import { useFavorites } from '../composables/useFavorites'
+import BackButton from '../components/BackButton.vue'
 
 const route = useRoute()
 const { isFav, toggleFav } = useFavorites()
@@ -12,6 +14,7 @@ const item = computed(() => getAnnotation(String(route.params.id)))
 const category = computed(() => (item.value ? annotationCategory(item.value.category) : null))
 const fav = computed(() => (item.value ? isFav('annotation', item.value.id) : false))
 const copied = ref(false)
+const failed = ref(false)
 
 const siblings = computed(() =>
   item.value ? annotations.filter((a) => a.category === item.value.category) : [],
@@ -36,14 +39,10 @@ function host(url) {
 }
 
 async function copyPackage() {
-  if (!item.value) return
-  try {
-    await navigator.clipboard.writeText(item.value.package)
-    copied.value = true
-    setTimeout(() => (copied.value = false), 1600)
-  } catch {
-    copied.value = false
-  }
+  const ok = await copyText(item.value.package)
+  copied.value = ok
+  failed.value = !ok
+  setTimeout(() => { copied.value = false; failed.value = false }, 1600)
 }
 
 function toggleFavorite() {
@@ -53,6 +52,7 @@ function toggleFavorite() {
 
 <template>
   <div v-if="item" class="main-inner">
+    <BackButton fallback="/annotations" />
     <nav class="breadcrumb" aria-label="面包屑">
       <RouterLink to="/annotations">注解速查</RouterLink>
       <span class="sep">/</span>

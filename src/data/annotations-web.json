@@ -1578,9 +1578,16 @@
         "不写 origins 时默认允许所有来源（*）；带 Cookie 的请求不能用 *，必须写具体域名。",
         "allowCredentials 是 String 类型（可为空），写 \"true\" 才开启，不是布尔值。",
         "类级注解会被方法级注解覆盖：方法上写了就以方法上的为准。",
-        "预检请求 OPTIONS 由 Spring 自动处理，不用担心方法没写 OPTIONS 映射。"
+        "预检请求 OPTIONS 由 Spring 自动处理，不用担心方法没写 OPTIONS 映射。",
+        "注解只对 Spring MVC 端点生效；认证、网关、非 MVC 端点要靠全局配置或过滤器。"
       ],
       "attributes": [
+        {
+          "name": "value",
+          "type": "String[]",
+          "default": "{}",
+          "desc": "origins 的别名，等价写法；两种写法别混用。"
+        },
         {
           "name": "origins",
           "type": "String[]",
@@ -1603,7 +1610,7 @@
           "name": "exposedHeaders",
           "type": "String[]",
           "default": "{}",
-          "desc": "允许前端 JS 读取的响应头。"
+          "desc": "允许前端 JS 读取的响应头，如 Content-Disposition。"
         },
         {
           "name": "methods",
@@ -1618,12 +1625,6 @@
           "desc": "是否允许携带 Cookie，\"true\" 才开启。"
         },
         {
-          "name": "allowPrivateNetwork",
-          "type": "String",
-          "default": "",
-          "desc": "是否允许私有网络访问，Spring 5.3.32 新增。"
-        },
-        {
           "name": "maxAge",
           "type": "long",
           "default": "-1",
@@ -1635,6 +1636,7 @@
       "notes": [
         "allowCredentials 是字符串不是布尔，写 allowCredentials = true 会编译不过。",
         "origins 配 * 又开 allowCredentials，浏览器会直接拒绝响应。",
+        "用了 Spring Security 6 时只写 @CrossOrigin 不够：OPTIONS 预检会先被安全链拦下，需在 SecurityFilterChain 上启用 http.cors(...) 并提供 CorsConfigurationSource。",
         "生产环境用网关/全局 CORS 配置时，注解里的设置会叠加，别两处都放开。"
       ],
       "related": [

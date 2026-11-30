@@ -2467,6 +2467,378 @@
         "测试",
         "mock"
       ]
+    },
+    {
+      "id": "pre-filter",
+      "name": "@PreFilter",
+      "category": "security",
+      "subcategory": "方法安全",
+      "package": "org.springframework.security.access.prepost.PreFilter",
+      "level": "进阶",
+      "since": "Spring Security 3.0",
+      "tagline": "方法执行前过滤集合入参",
+      "plain": "贴在方法或类上，方法执行前对集合、数组或 Map 类型入参逐个用 SpEL 求值，只保留表达式为 true 的元素；有多个集合参数时必须用 filterTarget 指明要过滤哪一个。它直接裁剪传入的集合，业务代码拿到的已经是过滤后的数据，适合批量接口按当前用户收窄范围。",
+      "keyPoints": [
+        "在方法执行前过滤集合类入参，逐个元素求值",
+        "filterTarget 指定参数名，多个集合参数时必须写",
+        "只处理 Collection、数组与 Map，不处理普通对象字段",
+        "SpEL 中当前元素变量名是 filterObject，可用 authentication 与 hasAuthority"
+      ],
+      "attributes": [
+        {
+          "name": "value",
+          "type": "String",
+          "default": "—",
+          "desc": "过滤用 SpEL 表达式，返回布尔值决定元素去留"
+        },
+        {
+          "name": "filterTarget",
+          "type": "String",
+          "default": "",
+          "desc": "要过滤的参数名，多个集合参数时必填"
+        }
+      ],
+      "exampleTitle": "批量查询只保留当前用户的数据",
+      "example": "package com.example.demo.security;\n\nimport java.util.List;\n\nimport org.springframework.security.access.prepost.PreFilter;\nimport org.springframework.stereotype.Service;\n\n@Service\nclass OrderQueryService {\n\n    // 方法执行前过滤入参：只保留当前用户名开头的 id\n    @PreFilter(value = \"filterObject.startsWith(authentication.name)\", filterTarget = \"ids\")\n    List<String> findOrders(List<String> ids) {\n        // 到这里时 ids 已经被裁剪过\n        return ids;\n    }\n}",
+      "notes": [
+        "只有一个集合参数时 filterTarget 可以省略，多个集合参数不写会直接报错。",
+        "过滤发生在方法执行前，方法内部看到的入参已经被替换成裁剪后的集合。",
+        "SpEL 里用的是 filterObject，不是 #element；写错变量会求值失败。"
+      ],
+      "related": [
+        "@PostFilter",
+        "@PreAuthorize",
+        "@EnableMethodSecurity"
+      ],
+      "versionNote": null,
+      "docs": [
+        {
+          "label": "Spring Security 参考：Method Security",
+          "url": "https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html"
+        },
+        {
+          "label": "Javadoc：PreFilter",
+          "url": "https://docs.spring.io/spring-security/site/docs/current/api/org/springframework/security/access/prepost/PreFilter.html"
+        }
+      ],
+      "tags": [
+        "安全",
+        "方法安全",
+        "过滤",
+        "spel"
+      ]
+    },
+    {
+      "id": "post-filter",
+      "name": "@PostFilter",
+      "category": "security",
+      "subcategory": "方法安全",
+      "package": "org.springframework.security.access.prepost.PostFilter",
+      "level": "进阶",
+      "since": "Spring Security 3.0",
+      "tagline": "方法返回后过滤结果集合",
+      "plain": "在方法执行完之后，对集合、数组或 Map 类型返回值逐个用 SpEL 求值，只把表达式为 true 的元素交给调用方。它作用于返回值、不改变方法内部逻辑，适合先查出全量再按当前用户裁剪的读接口；如果接口是分页的，直接过滤会破坏总数，应把条件写进查询。",
+      "keyPoints": [
+        "在方法返回后过滤集合类返回值，逐个元素求值",
+        "只影响交给调用方的结果，不改变方法内部逻辑",
+        "分页结果不要在返回后过滤，总数会对不上",
+        "SpEL 中当前元素变量名是 filterObject，可访问 authentication"
+      ],
+      "attributes": [
+        {
+          "name": "value",
+          "type": "String",
+          "default": "—",
+          "desc": "过滤用 SpEL 表达式，返回布尔值决定元素去留"
+        }
+      ],
+      "exampleTitle": "查全量后在返回时按用户裁剪",
+      "example": "package com.example.demo.security;\n\nimport java.util.List;\n\nimport org.springframework.security.access.prepost.PostFilter;\nimport org.springframework.stereotype.Service;\n\n@Service\nclass OrderQueryService {\n\n    // 先查出全部，再在返回时按当前用户过滤\n    @PostFilter(\"filterObject.startsWith(authentication.name)\")\n    List<String> allOrderIds() {\n        // 方法内部不感知过滤，返回给调用方的已经是裁剪后的列表\n        return List.of(\"alice-1\", \"bob-2\");\n    }\n}",
+      "notes": [
+        "过滤发生在方法返回之后，方法里正常写查询逻辑即可，不需要先判断用户。",
+        "分页接口慎用：过滤后 content 变少但 totalElements 仍是全量，前端分页会错乱。",
+        "返回 null 时不会过滤；返回类型不是集合或数组也不会生效。"
+      ],
+      "related": [
+        "@PreFilter",
+        "@PostAuthorize",
+        "@EnableMethodSecurity"
+      ],
+      "versionNote": null,
+      "docs": [
+        {
+          "label": "Javadoc：PostFilter",
+          "url": "https://docs.spring.io/spring-security/site/docs/current/api/org/springframework/security/access/prepost/PostFilter.html"
+        },
+        {
+          "label": "Spring Security 参考：Method Security",
+          "url": "https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html"
+        }
+      ],
+      "tags": [
+        "安全",
+        "方法安全",
+        "过滤",
+        "spel"
+      ]
+    },
+    {
+      "id": "current-security-context",
+      "name": "@CurrentSecurityContext",
+      "category": "security",
+      "subcategory": "参数解析",
+      "package": "org.springframework.security.core.annotation.CurrentSecurityContext",
+      "level": "进阶",
+      "since": "Spring Security 5.2",
+      "tagline": "把当前 SecurityContext 注入参数",
+      "plain": "参数级注解，把当前 SecurityContext 里的 Authentication 或 principal 直接注入 Controller、Service 的方法参数。默认注入 Authentication，也可以用 expression 写 SpEL 从上下文里取具体值；errorOnInvalidType 为 true 时类型不匹配会抛异常。它比 @AuthenticationPrincipal 多一层上下文访问能力。",
+      "keyPoints": [
+        "参数注解：默认注入当前 Authentication 对象",
+        "expression 用 SpEL 从 SecurityContext 中取指定值",
+        "errorOnInvalidType=true 时类型不匹配直接抛异常",
+        "适合 Controller 里直接拿 Authentication 或 principal 字段"
+      ],
+      "attributes": [
+        {
+          "name": "expression",
+          "type": "String",
+          "default": "",
+          "desc": "取值用 SpEL 表达式，默认取 Authentication"
+        },
+        {
+          "name": "errorOnInvalidType",
+          "type": "boolean",
+          "default": "false",
+          "desc": "注入值类型不匹配时是否抛异常"
+        }
+      ],
+      "exampleTitle": "在接口参数里直接拿到当前认证信息",
+      "example": "package com.example.demo.security;\n\nimport org.springframework.security.core.Authentication;\nimport org.springframework.security.core.annotation.CurrentSecurityContext;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.RestController;\n\n@RestController\nclass ProfileController {\n\n    // 直接把当前 Authentication 注入方法参数\n    @GetMapping(\"/api/me\")\n    String me(@CurrentSecurityContext Authentication authentication) {\n        // 拿不到认证信息时框架会抛异常，不会传 null\n        return authentication.getName();\n    }\n\n    // expression 用 SpEL 取 principal 的某个字段\n    @GetMapping(\"/api/me/name\")\n    String name(@CurrentSecurityContext(expression = \"authentication.name\") String name) {\n        return name;\n    }\n}",
+      "notes": [
+        "表达式里常用的值有 authentication、principal、principal.username 等。",
+        "只想拿 principal 对象本身时，@AuthenticationPrincipal 更直接；要访问上下文其他内容再用它。",
+        "匿名或未认证请求的 SecurityContext 可能没有认证信息，公开接口不要依赖这个参数。"
+      ],
+      "related": [
+        "@AuthenticationPrincipal",
+        "@PreAuthorize",
+        "@EnableWebSecurity"
+      ],
+      "versionNote": null,
+      "docs": [
+        {
+          "label": "Javadoc：CurrentSecurityContext",
+          "url": "https://docs.spring.io/spring-security/site/docs/current/api/org/springframework/security/core/annotation/CurrentSecurityContext.html"
+        }
+      ],
+      "tags": [
+        "安全",
+        "参数解析",
+        "认证"
+      ]
+    },
+    {
+      "id": "with-user-details",
+      "name": "@WithUserDetails",
+      "category": "security",
+      "subcategory": "安全测试",
+      "package": "org.springframework.security.test.context.support.WithUserDetails",
+      "level": "进阶",
+      "since": "Spring Security 4.0",
+      "tagline": "按真实用户加载测试登录态",
+      "plain": "测试注解，用 UserDetailsService 按用户名把真实用户加载进 SecurityContext，默认用户名 user，需要容器里存在该账号。它和 @WithMockUser 的区别是权限、密码来自数据库而不是注解里手写，适合验证「真实账号能做什么」；用 userDetailsServiceBeanName 可以指定要用的 Bean。",
+      "keyPoints": [
+        "从 UserDetailsService 加载真实用户写入 SecurityContext",
+        "默认用户名 user，可用 value 指定其他账号",
+        "需要 Spring 容器里有对应的 UserDetailsService",
+        "与 @SpringBootTest 搭配做接口鉴权测试"
+      ],
+      "attributes": [
+        {
+          "name": "value",
+          "type": "String",
+          "default": "user",
+          "desc": "要加载的用户名，默认 user"
+        },
+        {
+          "name": "userDetailsServiceBeanName",
+          "type": "String",
+          "default": "",
+          "desc": "指定 UserDetailsService 的 Bean 名，默认按类型查找"
+        },
+        {
+          "name": "setupBefore",
+          "type": "TestExecutionEvent",
+          "default": "TEST_METHOD",
+          "desc": "设置在测试方法前还是类前执行"
+        }
+      ],
+      "exampleTitle": "用数据库里的 demo 账号测接口权限",
+      "example": "package com.example.demo.security;\n\nimport org.junit.jupiter.api.Test;\nimport org.springframework.beans.factory.annotation.Autowired;\nimport org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;\nimport org.springframework.boot.test.context.SpringBootTest;\nimport org.springframework.security.test.context.support.WithUserDetails;\nimport org.springframework.test.web.servlet.MockMvc;\n\nimport static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;\n\n// 测试类注解：启动完整容器，按真实用户加载 SecurityContext\n@SpringBootTest\n@AutoConfigureMockMvc\n@WithUserDetails(\"demo\")\nclass OrderApiTest {\n\n    @Autowired\n    MockMvc mockMvc;\n\n    @Test\n    void demoUserCanReadOwnOrders() throws Exception {\n        // demo 是 UserDetailsService 里的真实账号\n        mockMvc.perform(get(\"/api/orders\"))\n                .andExpect(status().isOk());\n    }\n}",
+      "notes": [
+        "必须能拿到 UserDetailsService，@WebMvcTest 这类切片测试默认没有，需要额外导入配置。",
+        "账号不存在时测试会直接失败，用之前先确认种子数据里有这个用户。",
+        "和 @WithMockUser 相比更贴近真实权限，但依赖数据库状态，测试间要注意清理。"
+      ],
+      "related": [
+        "@WithMockUser",
+        "@WithAnonymousUser",
+        "@SpringBootTest",
+        "@AutoConfigureMockMvc"
+      ],
+      "versionNote": null,
+      "docs": [
+        {
+          "label": "Spring Security 参考：Testing with MockMvc - Authentication",
+          "url": "https://docs.spring.io/spring-security/reference/servlet/test/mockmvc/authentication.html"
+        },
+        {
+          "label": "Javadoc：WithUserDetails",
+          "url": "https://docs.spring.io/spring-security/site/docs/current/api/org/springframework/security/test/context/support/WithUserDetails.html"
+        }
+      ],
+      "tags": [
+        "安全",
+        "测试",
+        "认证"
+      ]
+    },
+    {
+      "id": "with-anonymous-user",
+      "name": "@WithAnonymousUser",
+      "category": "security",
+      "subcategory": "安全测试",
+      "package": "org.springframework.security.test.context.support.WithAnonymousUser",
+      "level": "入门",
+      "since": "Spring Security 4.0",
+      "tagline": "测试里模拟未登录匿名用户",
+      "plain": "测试注解，给测试方法或测试类设置一个匿名用户（AnonymousAuthenticationToken），用来验证未登录访问受保护接口会被拒绝，或专门走匿名分支。它等价于没有登录，但 SecurityContext 里明确是 anonymousUser，方便对 401/403 做断言，也不会误用上一条用例残留的登录态。",
+      "keyPoints": [
+        "把 SecurityContext 设置为匿名用户 anonymousUser",
+        "用于断言未登录访问 401 或 403",
+        "可贴在测试方法或整个测试类上",
+        "避免手工清空 SecurityContext，用例更稳定"
+      ],
+      "attributes": [
+        {
+          "name": "setupBefore",
+          "type": "TestExecutionEvent",
+          "default": "TEST_METHOD",
+          "desc": "设置在测试方法前还是类前执行"
+        }
+      ],
+      "exampleTitle": "未登录访问受保护接口应被拒绝",
+      "example": "package com.example.demo.security;\n\nimport org.junit.jupiter.api.Test;\nimport org.springframework.beans.factory.annotation.Autowired;\nimport org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;\nimport org.springframework.boot.test.context.SpringBootTest;\nimport org.springframework.security.test.context.support.WithAnonymousUser;\nimport org.springframework.test.web.servlet.MockMvc;\n\nimport static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;\n\n@SpringBootTest\n@AutoConfigureMockMvc\nclass AnonymousAccessTest {\n\n    @Autowired\n    MockMvc mockMvc;\n\n    @Test\n    // 匿名用户访问受保护接口，应被拒绝\n    @WithAnonymousUser\n    void anonymousIsRejected() throws Exception {\n        mockMvc.perform(get(\"/api/orders\"))\n                .andExpect(status().isUnauthorized());\n    }\n}",
+      "notes": [
+        "它只负责身份是匿名，返回 401 还是 403 取决于安全配置的异常处理，断言前先确认。",
+        "和 @WithMockUser 相反，适合放在「未登录」用例上；同一个类里混用时要写清楚每个方法。",
+        "测试类整体加这个注解会影响所有方法，通常只在方法级使用。"
+      ],
+      "related": [
+        "@WithMockUser",
+        "@WithUserDetails",
+        "@EnableWebSecurity"
+      ],
+      "versionNote": null,
+      "docs": [
+        {
+          "label": "Javadoc：WithAnonymousUser",
+          "url": "https://docs.spring.io/spring-security/site/docs/current/api/org/springframework/security/test/context/support/WithAnonymousUser.html"
+        },
+        {
+          "label": "Spring Security 参考：Testing with MockMvc - Authentication",
+          "url": "https://docs.spring.io/spring-security/reference/servlet/test/mockmvc/authentication.html"
+        }
+      ],
+      "tags": [
+        "安全",
+        "测试",
+        "匿名"
+      ]
+    },
+    {
+      "id": "enable-global-method-security",
+      "name": "@EnableGlobalMethodSecurity",
+      "category": "security",
+      "subcategory": "方法安全",
+      "package": "org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity",
+      "level": "进阶",
+      "since": "Spring Security 3.0",
+      "tagline": "旧版开启方法级安全的开关",
+      "plain": "老版本开启方法级安全的配置注解，Spring Security 6 / Boot 3 已废弃，新项目应改用 @EnableMethodSecurity。它通过 prePostEnabled、securedEnabled、jsr250Enabled 三个开关分别启用 @PreAuthorize、@Secured、@RolesAllowed，并用 mode、order、proxyTargetClass 控制代理行为。",
+      "keyPoints": [
+        "Boot 3 / Spring Security 6 已废弃，推荐 @EnableMethodSecurity",
+        "prePostEnabled、securedEnabled、jsr250Enabled 分别启用三类注解",
+        "三个开关默认都是 false，不写等于没开启",
+        "只有被 Spring 代理的 Bean 方法才生效，同类自调用不触发"
+      ],
+      "attributes": [
+        {
+          "name": "mode",
+          "type": "AdviceMode",
+          "default": "PROXY",
+          "desc": "代理方式，默认 PROXY"
+        },
+        {
+          "name": "order",
+          "type": "int",
+          "default": "2147483647",
+          "desc": "方法安全拦截器的执行顺序"
+        },
+        {
+          "name": "prePostEnabled",
+          "type": "boolean",
+          "default": "false",
+          "desc": "是否启用 @PreAuthorize/@PostAuthorize"
+        },
+        {
+          "name": "securedEnabled",
+          "type": "boolean",
+          "default": "false",
+          "desc": "是否启用 @Secured"
+        },
+        {
+          "name": "jsr250Enabled",
+          "type": "boolean",
+          "default": "false",
+          "desc": "是否启用 @RolesAllowed"
+        },
+        {
+          "name": "proxyTargetClass",
+          "type": "boolean",
+          "default": "false",
+          "desc": "是否使用 CGLIB 类代理"
+        }
+      ],
+      "exampleTitle": "老项目的写法与迁移后的写法",
+      "example": "package com.example.demo.security;\n\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;\nimport org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;\n\n// 旧写法：Boot 3 / Spring Security 6 已废弃，仅用于兼容老项目\n@Configuration\n@EnableGlobalMethodSecurity(prePostEnabled = true, securedEnabled = true)\nclass LegacyMethodSecurityConfig {\n}\n\n// 新写法：直接换成 @EnableMethodSecurity，默认就启用 @PreAuthorize\n@Configuration\n@EnableMethodSecurity\nclass MethodSecurityConfig {\n}",
+      "notes": [
+        "升级到 Boot 3 时把 @EnableGlobalMethodSecurity(prePostEnabled = true) 换成 @EnableMethodSecurity 即可，后者默认启用 pre/post 注解。",
+        "该注解在 Spring Security 6 中标记为 @Deprecated，仍能用但会告警，新代码不要再用。",
+        "方法安全依赖 AOP 代理：同类内部 this 调用不会经过代理，鉴权不会生效。"
+      ],
+      "related": [
+        "@EnableMethodSecurity",
+        "@PreAuthorize",
+        "@Secured",
+        "@RolesAllowed"
+      ],
+      "versionNote": "Spring Security 6 / Boot 3 起废弃，改用 @EnableMethodSecurity",
+      "docs": [
+        {
+          "label": "Spring Security 参考：Method Security",
+          "url": "https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html"
+        },
+        {
+          "label": "Javadoc：EnableGlobalMethodSecurity",
+          "url": "https://docs.spring.io/spring-security/site/docs/current/api/org/springframework/security/config/annotation/method/configuration/EnableGlobalMethodSecurity.html"
+        }
+      ],
+      "tags": [
+        "安全",
+        "方法安全",
+        "废弃"
+      ]
     }
   ]
 }

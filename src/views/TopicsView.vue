@@ -13,11 +13,10 @@ function topicGroups() {
 <template>
   <div class="main-inner main-inner--wide">
     <section class="topic-hero">
-      <span class="eyebrow">企业实战专题 · 两条线五块分开看</span>
-      <h1>从「能跑」到「能上线」</h1>
+      <span class="eyebrow">知识体系专题 · 三条线分开看</span>
+      <h1>三条线，把知识收口</h1>
       <p class="hero-sub">
-        注解教你「这个 API 怎么用」，这里按两条线回答更实际的问题：工程实战线（开发规范、企业分层、Maven 坐标、完整项目实例）讲一个项目从约定到上线；求职面试线（面经）单独收面试题。
-        每个分块独立收录、独立检索，不跟其它线混排。
+        注解教你「这个 API 怎么用」，这里按三条线回答更实际的问题：工程实战线（开发规范、企业分层、Maven 坐标、完整项目实例）讲一个项目从约定到上线；Spring 全家桶线（Core / Boot / MVC / Cloud / Security / Data）讲框架机制与配置边界；求职面试线分两块：Spring 面经与 Java 面经，按面试口径作答。每个分块独立收录、独立检索，不跟其它线混排。
       </p>
       <div class="topic-hero__stats">
         <span><strong>{{ TOPIC_GROUPS.length }}</strong> 条线</span>
@@ -52,7 +51,7 @@ function topicGroups() {
 
     <section class="section">
       <div class="section-head">
-        <h2 class="section-title">两条线怎么分 <small>别把内容搞混</small></h2>
+        <h2 class="section-title">三条线怎么分 <small>别把内容搞混</small></h2>
       </div>
       <div v-for="g in groups" :key="g.id" class="topic-boundary-group">
         <p class="side-label">{{ g.label }}</p>
@@ -64,7 +63,7 @@ function topicGroups() {
         </div>
       </div>
       <p class="cmd-home-note">
-        工程实战线回答「怎么约定 → 每层怎么写 → 依赖怎么引 → 完整项目怎么搭」；求职面试线回答「面试怎么答」。同一篇内容只归属一个分块，不重复搬运。
+        工程实战线回答「怎么约定 → 每层怎么写 → 依赖怎么引 → 完整项目怎么搭」；Spring 全家桶线回答「框架内部怎么跑、配置为什么这么写」；求职面试线回答「面试怎么答」：Spring 面经只写框架题，Java 面经只写 Java SE 语言与运行时，两边不互相搬运。同一篇内容只归属一个分块，不重复搬运。
       </p>
     </section>
 

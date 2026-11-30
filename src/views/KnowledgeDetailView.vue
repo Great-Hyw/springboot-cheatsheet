@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { copyText } from '../utils/clipboard'
 import { useRoute } from 'vue-router'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
@@ -7,6 +8,7 @@ import TocPanel from '../components/TocPanel.vue'
 import { getKnowledge, knowledge, knowledgeCategory } from '../data'
 import { highlightElement } from '../utils/highlight'
 import { useFavorites } from '../composables/useFavorites'
+import BackButton from '../components/BackButton.vue'
 
 const route = useRoute()
 const { isFav, toggleFav } = useFavorites()
@@ -60,13 +62,9 @@ function enhance() {
     btn.className = 'code-copy'
     btn.textContent = '复制'
     btn.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(pre.querySelector('code')?.innerText || '')
-        btn.textContent = '已复制 ✓'
-        setTimeout(() => (btn.textContent = '复制'), 1500)
-      } catch {
-        btn.textContent = '复制失败'
-      }
+      const ok = await copyText(pre.querySelector('code')?.innerText || '')
+      btn.textContent = ok ? '已复制 ✓' : '复制失败'
+      setTimeout(() => (btn.textContent = '复制'), 1500)
     })
     pre.appendChild(btn)
   })
@@ -96,6 +94,7 @@ function toggleFavorite() {
 
 <template>
   <div v-if="article" class="main-inner main-inner--wide">
+    <BackButton fallback="/knowledge" />
     <nav class="breadcrumb" aria-label="面包屑">
       <RouterLink to="/knowledge">知识库</RouterLink>
       <span class="sep">/</span>

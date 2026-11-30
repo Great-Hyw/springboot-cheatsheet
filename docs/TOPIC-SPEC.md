@@ -1,23 +1,25 @@
 # 实战专题内容规范（TOPIC-SPEC）
 
-> 本文件是既有四个专题分块（规范 / 面经 / 分层 / 坐标）的内容契约。第五个分块「Spring Boot Web 项目实例」（`project`，全栈完整项目）的契约见 `docs/PROJECT-SPEC.md`；五个分块统一由 `scripts/validate-topics.mjs` 校验。专题页按两条线展示：工程实战（规范 / 分层 / 坐标 / 项目实例）与求职面试（面经），数据仍按分块独立存储、独立检索。写之前先读完；与本站原有 `CONTENT-SPEC.md`、`COMMAND-SPEC.md` 同级，互不覆盖。
+> 本文件是六个专题分块（规范 / Spring 面经 / Java 面经 / 分层 / 坐标 / 项目实例）的内容契约。项目实例分块「Spring Boot Web 项目实例」（`project`，全栈完整项目）的契约见 `docs/PROJECT-SPEC.md`；「Java 面经」（`java`，Java SE 核心面试题）的契约见本文 §3.3；六个分块统一由 `scripts/validate-topics.mjs` 校验。专题页按两条线展示：工程实战（规范 / 分层 / 坐标 / 项目实例）与求职面试（Spring 面经 / Java 面经），数据仍按分块独立存储、独立检索。写之前先读完；与本站原有 `CONTENT-SPEC.md`、`COMMAND-SPEC.md` 同级，互不覆盖。
 > 目标：各分块独立、互不混淆；每条内容都能溯源到官方文档或 Maven Central；不允许编造 API、坐标、版本和「面试真题」。
 
-## 1. 五个分块（严格分开）
+## 1. 六个分块（严格分开）
 
 | 分块 | topic id | 数据文件 | 负责 teammate | 篇数 | 入口 |
 | --- | --- | --- | --- | --- | --- |
 | Spring Boot 开发规范 | `conventions` | `src/data/topics-conventions.json` | content-boot | 10 | `/topics/conventions` |
-| 面试高频题（面经） | `interview` | `src/data/topics-interview.json` | knowledge-a | 12 | `/topics/interview` |
+| 面试高频题（Spring 面经） | `interview` | `src/data/topics-interview.json` | knowledge-a | 12 | `/topics/interview` |
+| Java 面经（Java SE 核心） | `java` | `src/data/topics-java-a.json` + `topics-java-b.json` | java-writer-a / java-writer-b | 14 | `/topics/java` |
 | 现代企业分层写法 | `layers` | `src/data/topics-layers.json` | knowledge-b | 9 | `/topics/layers` |
 | 常用 Maven 包坐标用法 | `coordinates` | `src/data/topics-coordinates.json` | content-data | 6 | `/topics/coordinates` |
 | Spring Boot Web 全栈项目实例 | `project` | `src/data/topics-project-a.json` + `topics-project-b.json` | project-writer-a / project-writer-b | 12 | `/topics/project` |
 
-> 第五分块的文件树、接口契约、4 个固定小节与验收口径见 `docs/PROJECT-SPEC.md`；其余规则（JSON 字段、id 唯一、来源白名单、反瞎写）与本文件一致。
+> 项目实例分块的存储文件树、接口契约、4 个固定小节与验收口径见 `docs/PROJECT-SPEC.md`；Java 面经的文件拆分、篇目与固定小节见本文 §3.3；其余规则（JSON 字段、id 唯一、来源白名单、反瞎写）全部分块一致。
 
 红线：
 - **只能写自己负责的那一个 JSON 文件**，不要动别人的文件、不要动前端代码、不要动 `src/data/*.json` 里已有的注解/知识/命令数据。
-- 分块之间内容不得互相混：工程实战线里，规范讲「怎么约定」、分层讲「每层代码怎么写」、坐标讲「依赖怎么引、版本谁管」、项目实例讲「一个完整项目怎么搭」；求职面试线（面经）单独收面试题，不与工程内容互相搬运。不要把坐标表塞进分层文章，也不要把面试答案塞进规范。
+- 分块之间内容不得互相混：工程实战线里，规范讲「怎么约定」、分层讲「每层代码怎么写」、坐标讲「依赖怎么引、版本谁管」、项目实例讲「一个完整项目怎么搭」；求职面试线里，`interview` 只收 Spring 体系面试题，`java` 只收 Java SE 语言与运行时面试题，两边不得互相搬运，也不得整段抄知识库文章。
+- **Java 面经不写 Spring**（IoC、AOP、@Transactional、自动配置一类一律留在 `interview`）；**Spring 面经不写 Java 语言八股**（集合、JVM、并发基础一律留在 `java`）。两块的「展开讲」都不得直接复制 `src/data/knowledge-*.json` 的正文。
 - 文件顶层必须写 `"topic": "<topic id>"`，`"generatedBy": "<你的名字>"`。
 
 ## 2. JSON 结构
@@ -95,6 +97,8 @@
 
 ### 3.2 interview（面试高频题）
 
+> 本块只收 **Spring 体系**面试题（IoC、AOP、事务、MVC、Boot 机制等）；集合、JVM、并发等 Java SE 语言题一律写到 §3.3 的 `java` 分块，不要在这里写。
+
 每篇固定 4 个二级小节，标题必须完全一致，顺序一致：
 
 ```
@@ -126,7 +130,64 @@
 11. `interview-async-threadpool` @Async 线程池怎么配？坑在哪？
 12. `interview-graceful-shutdown` 如何优雅停机？Actuator 端点怎么用？
 
-### 3.3 layers（现代企业分层写法）
+### 3.3 java（Java 面经）
+
+与 `interview` 同构：每篇固定 4 个二级小节，标题必须完全一致，顺序一致：
+
+```
+## 一句话答案
+## 展开讲
+## 追问与加分点
+## 别踩的坑
+```
+
+- `一句话答案`：2–4 句，先给能过面试的结论，不绕圈。
+- `展开讲`：300 字以上，讲清语言/运行时机制：**先讲规范（JLS / JVMS）怎么规定，再讲 HotSpot 的常见实现**，两者要分清；点到为止，不贴大段源码。
+- `追问与加分点`：2–4 条，写面试官可能追问什么、怎么答。
+- `别踩的坑`：2–4 条常见错误回答或误解（例如把实现细节当规范、把现象当原因）。
+- 正文汉字数（去空白）600–1400；至少 1 段 Java 代码围栏（见 §3.3.1）。
+- 版本口径：**Java SE 17（LTS）** 为基线，与仓库示例工程的编译目标一致。Java 17 与 21/25 的差异只在有 JEP 或官方文档原文时写进正文并标注版本；没有官方依据的实现细节（例如某收集器的默认线程数、某个内部类名、常量池在堆里的具体分区）宁可不写。
+- 只写 Java SE：不写 Spring / 数据库 / Web 框架；`java.util.concurrent`、`java.lang.ref`、`java.lang.invoke` 这类 JDK 自带 API 可以写。
+- **禁止**写「某公司真题」「内部面经」「必考题」这类无法证实的表述；题面统一按「常见面试题」处理。
+
+#### 3.3.1 代码示例要求
+
+- 每个 Java 代码围栏必须是**自包含、可编译的完整编译单元**：至少含一个有名字的类型声明（`class` / `interface` / `enum` / `record`，可带 `main`），一段围栏里最多一个 `public` 类型（文件名由校验脚本按它推断）；不要出现未声明的变量、伪 API、`...` 省略。
+- 用 `javac --release 17` 能编译通过（允许警告，不允许错误）；可以用 `var`、record、switch 表达式等 Java 17 已有语法，不要用 17 之后才有的语法。
+- 自检命令：`node scripts/check-java-draft.mjs`（只查 `topics-java-*.json`；也可加 `--file topics-java-a.json`）。
+- 代码里的注释用中文，解释「为什么这样写」；不要写「同上」「顾名思义」这类废话。
+
+#### 3.3.2 篇目与文件拆分
+
+`topics-java-a.json`（7 篇：Java 基础 4 + 集合 3，`generatedBy: java-writer-a`）：
+1. `java-overload-override` 重载与重写的区别？各自在编译期还是运行期绑定？
+2. `java-equals-hashcode` ==、equals、hashCode 到底怎么配合？
+3. `java-string-pool` String 为什么不可变？字符串常量池与 intern 怎么回事？
+4. `java-generics-erasure` 泛型擦除是什么？会带来哪些限制？
+5. `java-arraylist-linkedlist` ArrayList 和 LinkedList 怎么选？
+6. `java-hashmap` HashMap 的底层结构、扩容与树化过程？
+7. `java-concurrenthashmap` ConcurrentHashMap 怎么保证线程安全？
+
+`topics-java-b.json`（7 篇：并发 4 + JVM 3，`generatedBy: java-writer-b`）：
+8. `java-threadpool` 线程池的核心参数与执行流程？
+9. `java-synchronized-volatile` synchronized 和 volatile 分别保证什么？
+10. `java-cas-aqs` CAS、AQS 与 ReentrantLock 是怎么回事？
+11. `java-threadlocal` ThreadLocal 的原理与内存泄漏？
+12. `java-jvm-memory` JVM 运行时内存区域怎么划分？
+13. `java-classloading` 类加载过程与双亲委派模型？
+14. `java-jvm-gc` 垃圾回收怎么判断对象可回收？分代与收集器怎么答？
+
+#### 3.3.3 官方来源（只用这些）
+
+- Java SE 17 API 文档：`https://docs.oracle.com/en/java/javase/17/docs/api/java.base/...`
+- Java 语言规范 JLS SE 17：`https://docs.oracle.com/javase/specs/jls/se17/html/...`
+- JVM 规范 JVMS SE 17：`https://docs.oracle.com/javase/specs/jvms/se17/html/...`
+- JDK 17 工具与调优官方文档（如 GC Tuning Guide）：`https://docs.oracle.com/en/java/javase/17/...`
+- JEP：`https://openjdk.org/jeps/<编号>`（只在确实需要引用版本变化时使用）
+
+不要引用博客、公众号、CSDN、掘金、知乎、Stack Overflow；不要引用 `github.com`（本模块不开放 github 来源）。每个 URL 必须在写作时 `curl -I` 确认 200，并打开读过内容再写。
+
+### 3.4 layers（现代企业分层写法）
 
 每篇固定 3 个二级小节，标题必须完全一致，顺序一致：
 
@@ -154,7 +215,7 @@
 8. `layers-common-module` 公共模块与工具类的边界
 9. `layers-modularization` 从单体到模块化：包结构演进
 
-### 3.4 coordinates（常用 Maven 坐标用法）
+### 3.5 coordinates（常用 Maven 坐标用法）
 
 每篇固定 3 个二级小节，标题必须完全一致，顺序一致：
 
@@ -199,9 +260,11 @@
 5. **版本口径**：与本站一致，主线 Spring Boot 3.5.x / Spring Framework 6.2.x；提到 Boot 4 的地方必须是官方明确可证的差异，否则不要提。
 6. **不要跨块搬运**：同一段话不要同时出现在规范与分层里；面经的「展开讲」也不要整段抄知识库文章（可以引用并链接，但要重写）。
 
+7. **Java 面经（`java`）另有三条硬规则**：讲机制先讲规范（JLS / JVMS）怎么规定、再讲 HotSpot 常见实现，两者混为一谈算错；没有官方文档依据的实现细节（默认线程数、内部类名、某版本默认收集器）一律不写；每段 Java 代码必须能用 `javac --release 17` 编译通过。
+
 ## 5. 来源白名单
 
-`docs.spring.io`、`spring.io`、`github.com/spring-projects`（只允许 spring-projects 组织，任意仓库会被校验脚本判错）、`jakarta.ee`、`hibernate.org`、`mybatis.org`、`maven.apache.org`、`repo1.maven.org`、`micrometer.io`、`testcontainers.com`、`projectlombok.org`、`mapstruct.org`、`flywaydb.org`、`liquibase.org`、`redis.io`、`martinfowler.com`、`12factor.net`、`rfc-editor.org`、`docs.docker.com`、`vuejs.org`、`vite.dev`、`nodejs.org`。
+`docs.oracle.com`（Java SE 17 API / JLS SE 17 / JVMS SE 17 / JDK 工具文档）、`openjdk.org`（JEP）、`docs.spring.io`、`spring.io`、`github.com/spring-projects`（只允许 spring-projects 组织，任意仓库会被校验脚本判错）、`jakarta.ee`、`hibernate.org`、`mybatis.org`、`maven.apache.org`、`repo1.maven.org`、`micrometer.io`、`testcontainers.com`、`projectlombok.org`、`mapstruct.org`、`flywaydb.org`、`liquibase.org`、`redis.io`、`martinfowler.com`、`12factor.net`、`rfc-editor.org`、`docs.docker.com`、`vuejs.org`、`vite.dev`、`nodejs.org`。
 
 Git 命令、Linux 命令属于另一个模块（`/commands`），本专题不写。
 
@@ -209,7 +272,7 @@ Git 命令、Linux 命令属于另一个模块（`/commands`），本专题不�
 
 - [ ] JSON 能被 `JSON.parse`，`topic` / `generatedBy` 正确，`items` 数量与篇目清单一致
 - [ ] 所有 id 与清单完全一致，没有多余、没有缺失
-- [ ] 正文 3–4 个 `##` 小节且标题与本文档一致
+- [ ] 正文 3–4 个 `##` 小节且标题与本文档一致（`java` 为 4 个固定小节，且至少 1 段 Java 围栏能编译）
 - [ ] 汉字数在区间内；summary ≤60 字；tags 2–5；sources 1–3 且域名在白名单
 - [ ] `node scripts/validate-topics.mjs` 输出 0 错误（会检查 schema、id、长度、章节标题、坐标格式与跨块污染）
 - [ ] 每条 source 链接自己 curl 过是 200；coordinates 每条坐标自己按第 4 节方法查过是 200

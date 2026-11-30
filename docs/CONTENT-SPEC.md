@@ -104,13 +104,14 @@
 - `docs`：1–2 条，见白名单。
 - `tags`：2–5 个中文或英文检索词。
 
-## 4. 分类（固定，不可新增）
+## 4. 分类（固定，仅 §4 表内 id 可用）
 
 | id | 名称 | 负责角色 |
 |---|---|---|
 | `core` | 核心容器 | content-core |
 | `aop` | 切面编程 | content-core |
 | `web` | Web 与 REST | content-web |
+| `json` | JSON 序列化 | content-json（Jackson） |
 | `validation` | 参数校验 | content-web |
 | `data` | 数据访问 | content-data |
 | `async` | 异步与定时 | content-data |
@@ -129,6 +130,7 @@
 - `https://jakarta.ee/specifications/...`（Jakarta Validation / Persistence / Annotation）
 - `https://mybatis.org/...`、`https://hibernate.org/...`、`https://docs.spring.io/spring-security/reference/...`
 - `https://github.com/spring-projects/...`（仅用于 release notes / wiki 的确切说明）
+- `https://javadoc.io/doc/com.fasterxml.jackson...`、`https://fasterxml.github.io/jackson-annotations/javadoc/...`（Jackson 官方 javadoc）；`https://github.com/FasterXML/...`（Jackson wiki）
 
 链接要能打开（HTTP 200）且内容确实覆盖你写的点。**不允许**放 CSDN/博客园/掘金等二手来源。
 

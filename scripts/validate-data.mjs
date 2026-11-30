@@ -16,7 +16,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DATA_DIR = path.join(ROOT, 'src', 'data')
 const INDEX_FILE = path.join(ROOT, 'tools', 'annotation-audit', 'index', 'annotations.txt')
 
-const ANNOTATION_CATEGORIES = new Set(['core', 'aop', 'web', 'validation', 'data', 'async', 'boot', 'test', 'security'])
+const ANNOTATION_CATEGORIES = new Set(['core', 'aop', 'web', 'validation', 'json', 'data', 'async', 'boot', 'test', 'security'])
 const KNOWLEDGE_CATEGORIES = new Set(['principle', 'web', 'data', 'boot', 'test', 'engineering', 'migration', 'redis'])
 const LEVELS = new Set(['入门', '进阶'])
 const ALLOWED_HOSTS = [
@@ -26,6 +26,8 @@ const ALLOWED_HOSTS = [
   'hibernate.org',
   'github.com',
   'redis.io',
+  'javadoc.io',
+  'fasterxml.github.io',
 ]
 const errors = []
 const warnings = []

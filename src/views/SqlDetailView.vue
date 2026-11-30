@@ -1,8 +1,10 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { copyText } from '../utils/clipboard'
 import { useRoute } from 'vue-router'
 import CodeBlock from '../components/CodeBlock.vue'
 import { getSqlModule, getSqlStatement, statementsOfModule } from '../data/sql'
+import BackButton from '../components/BackButton.vue'
 
 const route = useRoute()
 const statementId = computed(() => String(route.params.id || ''))
@@ -27,20 +29,19 @@ const relatedStatements = computed(() => {
 })
 
 const copied = ref(false)
+const failed = ref(false)
 async function copyName() {
-  try {
-    await navigator.clipboard.writeText(statement.value.name)
-    copied.value = true
-    setTimeout(() => (copied.value = false), 1500)
-  } catch {
-    copied.value = false
-  }
+  const ok = await copyText(statement.value.name)
+  copied.value = ok
+  failed.value = !ok
+  setTimeout(() => { copied.value = false; failed.value = false }, 1600)
 }
 </script>
 
 <template>
   <div class="main-inner">
     <template v-if="statement">
+      <BackButton fallback="/sql" />
       <nav class="crumb" aria-label="面包屑">
         <RouterLink to="/sql">SQL 速查</RouterLink>
         <span>/</span>
@@ -64,7 +65,7 @@ async function copyName() {
             </div>
           </div>
         </div>
-        <button class="fav-btn" type="button" @click="copyName">{{ copied ? '已复制 ✓' : '复制语句名' }}</button>
+        <button class="fav-btn" type="button" @click="copyName">{{ failed ? '复制失败' : copied ? '已复制 ✓' : '复制语句名' }}</button>
       </header>
 
       <section class="plain-box">

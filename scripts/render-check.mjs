@@ -82,6 +82,31 @@ function readAllTopics() {
   return out
 }
 
+function readAllMdTopics() {
+  const dir = path.join(root, 'src', 'content')
+  if (!fs.existsSync(dir)) return []
+  const out = []
+  for (const topic of fs.readdirSync(dir)) {
+    const sub = path.join(dir, topic)
+    let stat
+    try {
+      stat = fs.statSync(sub)
+    } catch {
+      continue
+    }
+    if (!stat.isDirectory()) continue
+    for (const file of fs.readdirSync(sub)) {
+      if (!file.endsWith('.md')) continue
+      out.push({ topic, id: file.replace(/\.md$/, '') })
+    }
+  }
+  return out
+}
+
+function readMdTopicDirs() {
+  return [...new Set(readAllMdTopics().map((t) => t.topic))]
+}
+
 function readAllSql() {
   const dir = path.join(root, 'src', 'data')
   if (!fs.existsSync(dir)) return []
@@ -127,12 +152,13 @@ function readAllCommands() {
 }
 
 const checkAll = process.argv.includes('--all')
-const routes = ['/', '/annotations', '/knowledge', '/commands', '/commands/linux', '/commands/git', '/sql', '/sql/list', '/methods', '/topics', '/topics/conventions', '/topics/interview', '/topics/layers', '/topics/coordinates', '/topics/project', '/favorites', '/about']
+const routes = ['/', '/annotations', '/knowledge', '/commands', '/commands/linux', '/commands/git', '/sql', '/sql/list', '/methods', '/topics', '/topics/conventions', '/topics/interview', '/topics/layers', '/topics/coordinates', '/topics/project', ...readMdTopicDirs().map((t) => `/topics/${t}`), '/favorites', '/about']
 if (checkAll) {
   for (const id of readAllIds('annotations-')) routes.push(`/annotations/${id}`)
   for (const id of readAllIds('knowledge-')) routes.push(`/knowledge/${id}`)
   for (const c of readAllCommands()) routes.push(`/commands/${c.tool}/${c.id}`)
   for (const t of readAllTopics()) routes.push(`/topics/${t.topic}/${t.id}`)
+  for (const t of readAllMdTopics()) routes.push(`/topics/${t.topic}/${t.id}`)
   for (const id of readAllSql()) routes.push(`/sql/${id}`)
   for (const id of readAllMethods()) routes.push(`/methods/${id}`)
 } else {

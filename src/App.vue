@@ -12,6 +12,16 @@ const sidebarOpen = ref(false)
 const showTop = ref(false)
 const { openSearch } = useSearch()
 
+// 抽屉打开时锁住背景滚动，关闭 / 切路由时恢复。
+watch(sidebarOpen, (open) => {
+  document.body.style.overflow = open ? 'hidden' : ''
+})
+
+let navMq = null
+function onNavMq(event) {
+  if (event.matches) sidebarOpen.value = false
+}
+
 watch(
   () => route.fullPath,
   () => {
@@ -26,6 +36,10 @@ function isTyping(el) {
 }
 
 function onKeydown(e) {
+  if (e.key === 'Escape' && sidebarOpen.value) {
+    sidebarOpen.value = false
+    return
+  }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
     openSearch()
@@ -57,19 +71,23 @@ function skipToMain() {
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('scroll', onScroll, { passive: true })
+  navMq = window.matchMedia('(min-width: 1100px)')
+  navMq.addEventListener('change', onNavMq)
 })
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('scroll', onScroll)
+  if (navMq) navMq.removeEventListener('change', onNavMq)
+  document.body.style.overflow = ''
 })
 </script>
 
 <template>
   <a class="skip-link" href="#main" @click.prevent="skipToMain">跳到正文</a>
   <div class="app-shell">
-    <AppHeader @toggle-sidebar="sidebarOpen = !sidebarOpen" />
+    <AppHeader :sidebar-open="sidebarOpen" @toggle-sidebar="sidebarOpen = !sidebarOpen" />
     <div class="app-body">
-      <AppSidebar :open="sidebarOpen" />
+      <AppSidebar :open="sidebarOpen" @close="sidebarOpen = false" />
       <button
         v-if="sidebarOpen"
         class="sidebar-overlay"

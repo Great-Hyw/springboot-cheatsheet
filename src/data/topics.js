@@ -1,11 +1,14 @@
 /**
- * 实战专题分块：按两条线组织，不再把所有分块平铺混排。
+ * 知识体系：按三条线组织，不再把所有分块平铺混排。
  *
  * - 工程实战（practice）：开发规范 / 企业分层 / Maven 坐标 / 完整项目实例
- * - 求职面试（career）：面试高频题
+ * - Spring 全家桶（spring）：Core / Boot / MVC / Cloud / Security / Data，正文用 Markdown 承载
+ * - 求职面试（career）：Spring 面经 / Java 面经
  *
  * 约束：每个分块数据文件分开、入口分开、搜索分组分开，任何时候都不做跨块合并展示。
  */
+import { mdTopicItems } from './topics-md'
+
 const FILES = import.meta.glob('./topics-*.json', { eager: true })
 
 export const TOPIC_GROUPS = [
@@ -16,10 +19,16 @@ export const TOPIC_GROUPS = [
     desc: '规范怎么定、每层怎么写、依赖怎么引、一个完整项目怎么搭起来——从约定到上线的同一条线。',
   },
   {
+    id: 'spring',
+    label: 'Spring 全家桶',
+    short: '全家桶',
+    desc: '按框架模块串成体系：Core 讲容器与代理，Boot 讲约定与启动，MVC 讲请求链路，Cloud 讲分布式协作，Security 讲认证授权，Data 讲持久化与缓存。',
+  },
+  {
     id: 'career',
     label: '求职面试',
     short: '面试',
-    desc: '面试高频题：一句话结论、展开讲、追问怎么接，单独收口，不跟工程内容混排。',
+    desc: '两条面试线分开：Spring 面经讲框架机制，Java 面经讲 Java SE 语言与运行时，各自收口，不跟工程内容混排。',
   },
 ]
 
@@ -65,14 +74,84 @@ export const TOPICS = [
     entry: '一条命令跑起来',
   },
   {
+    id: 'spring-core',
+    group: 'spring',
+    label: 'Spring Core',
+    short: 'Core',
+    icon: '核',
+    color: '#6b46c1',
+    desc: 'IoC/DI、Bean 生命周期、AOP 代理、循环依赖、事务机制——容器到底帮你做了什么，边界又在哪里。',
+    entry: '容器与代理',
+  },
+  {
+    id: 'spring-boot',
+    group: 'spring',
+    label: 'Spring Boot',
+    short: 'Boot',
+    icon: 'B',
+    color: '#2f855a',
+    desc: '自动配置、Starter、配置绑定、启动流程、Actuator——约定优于配置背后到底发生了什么。',
+    entry: '约定优于配置',
+  },
+  {
+    id: 'spring-mvc',
+    group: 'spring',
+    label: 'Spring MVC',
+    short: 'MVC',
+    icon: 'M',
+    color: '#2b6cb0',
+    desc: 'DispatcherServlet 请求链路、参数绑定、异常处理、Interceptor 与 Filter、参数校验，一次请求的完整旅程。',
+    entry: '一次请求的旅程',
+  },
+  {
+    id: 'spring-cloud',
+    group: 'spring',
+    label: 'Spring Cloud',
+    short: 'Cloud',
+    icon: '云',
+    color: '#0d9488',
+    desc: '注册发现、配置中心、OpenFeign、Gateway、熔断限流、分布式事务——多个服务怎么协作。',
+    entry: '分布式协作',
+  },
+  {
+    id: 'spring-security',
+    group: 'spring',
+    label: 'Spring Security',
+    short: 'Security',
+    icon: '安',
+    color: '#b7791f',
+    desc: '过滤器链、认证与授权、JWT、OAuth2/OIDC——请求进门之后先经过谁、凭什么放行。',
+    entry: '认证授权链路',
+  },
+  {
+    id: 'spring-data',
+    group: 'spring',
+    label: 'Spring Data',
+    short: 'Data',
+    icon: '数',
+    color: '#c05621',
+    desc: 'JPA、MyBatis、事务传播、Redis、Spring Cache——数据从内存到数据库再到缓存怎么走。',
+    entry: '持久化与缓存',
+  },
+  {
     id: 'interview',
     group: 'career',
-    label: '面试高频题（面经）',
+    label: '面试高频题（Spring 面经）',
     short: '面经',
     icon: '面',
     color: '#b7791f',
-    desc: '自动配置、循环依赖、事务失效、AOP、优雅停机……常见面试题的一句话答案、展开讲和追问。',
+    desc: '自动配置、循环依赖、事务失效、AOP、优雅停机……Spring 体系常见面试题的一句话答案、展开讲和追问。',
     entry: '先答结论，再讲机制',
+  },
+  {
+    id: 'java',
+    group: 'career',
+    label: 'Java 面经（Java SE）',
+    short: 'Java',
+    icon: 'J',
+    color: '#2c7a7b',
+    desc: '重载重写、equals/hashCode、字符串常量池、泛型擦除、HashMap、线程池、synchronized、ThreadLocal、JVM 内存与 GC——Java SE 核心题的答案与追问。',
+    entry: '先讲规范，再讲实现',
   },
 ]
 
@@ -92,8 +171,17 @@ function normalize(item, topic) {
   }
 }
 
-export const topics = Object.values(FILES)
-  .flatMap((doc) => (Array.isArray(doc?.items) ? doc.items : []).map((it) => normalize(it, TOPIC_MAP.get(doc.topic) || TOPIC_MAP.conventions)))
+const jsonTopics = Object.values(FILES).flatMap((doc) =>
+  (Array.isArray(doc?.items) ? doc.items : []).map((it) => normalize(it, TOPIC_MAP.get(doc.topic) || TOPIC_MAP.conventions)),
+)
+
+// Markdown 内容（src/content/<topic>/<id>.md）与 JSON 内容合并成同一份列表：
+// 详情渲染、搜索、统计、上下篇都走同一条链路，前端不再区分来源。
+const mdTopics = mdTopicItems
+  .filter((it) => TOPIC_MAP.has(it.topic))
+  .map((it) => normalize(it, TOPIC_MAP.get(it.topic)))
+
+export const topics = [...jsonTopics, ...mdTopics]
 
 const topicOrder = new Map(TOPICS.map((t, i) => [t.id, i]))
 // 按 TOPICS 声明的顺序分块展示；同一块内保留 JSON 里的原始顺序（stable sort）

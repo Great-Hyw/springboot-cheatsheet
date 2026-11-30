@@ -9,7 +9,7 @@ import {
   stats,
 } from '../data'
 import { COMMAND_TOOLS, commandModuleCounts, commandStats, getToolModules } from '../data/commands'
-import { TOPIC_GROUPS, TOPICS, topicCounts } from '../data/topics'
+import { TOPIC_GROUPS, TOPICS, topicCounts, topicStats } from '../data/topics'
 import { SQL_MODULES, sqlModuleCounts, sqlStats } from '../data/sql'
 import { METHOD_GROUPS, methodCounts, methodsStats } from '../data/methods'
 
@@ -34,58 +34,29 @@ function isPlainActive(path) {
 </script>
 
 <template>
-  <aside class="sidebar" :class="{ open }" aria-label="侧边导航">
+  <aside id="site-sidebar" class="sidebar" :class="{ open }" aria-label="侧边导航">
+    <div class="sidebar-head">
+      <span class="sidebar-title">导航</span>
+      <button class="icon-btn sidebar-close" type="button" aria-label="关闭导航菜单" @click="$emit('close')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
     <div class="sidebar-inner">
-      <div class="side-group">
+      <div class="side-group side-group--plain">
         <p class="side-label">开始</p>
         <RouterLink class="side-link" :class="{ active: isPlainActive('/') }" to="/">首页</RouterLink>
-        <RouterLink class="side-link" :class="{ active: isPlainActive('/annotations') }" to="/annotations">
-          全部注解
-          <span class="side-count">{{ stats.annotations }}</span>
-        </RouterLink>
-        <RouterLink class="side-link" :class="{ active: isPlainActive('/knowledge') }" to="/knowledge">
-          知识文章
-          <span class="side-count">{{ stats.knowledge }}</span>
+        <RouterLink class="side-link" :class="{ active: route.path === '/topics' }" to="/topics">
+          知识体系专题
+          <span class="side-count">{{ topicStats.total }}</span>
         </RouterLink>
         <RouterLink class="side-link" :class="{ active: isPlainActive('/favorites') }" to="/favorites">我的收藏</RouterLink>
         <RouterLink class="side-link" :class="{ active: isPlainActive('/about') }" to="/about">关于与内容核查</RouterLink>
       </div>
 
-      <div class="side-group">
-        <p class="side-label">注解分类</p>
-        <RouterLink
-          v-for="c in ANNOTATION_CATEGORIES"
-          :key="c.id"
-          class="side-link"
-          :class="{ active: isCategoryActive('/annotations', c.id) }"
-          :to="{ path: '/annotations', query: { category: c.id } }"
-        >
-          <span class="cat-dot" :style="{ background: c.color }"></span>
-          {{ c.label }}
-          <span class="side-count">{{ annotationCounts.get(c.id) || 0 }}</span>
-        </RouterLink>
-      </div>
-
-      <div class="side-group">
-        <p class="side-label">知识库</p>
-        <RouterLink
-          v-for="c in KNOWLEDGE_CATEGORIES"
-          :key="c.id"
-          class="side-link"
-          :class="{ active: isCategoryActive('/knowledge', c.id) }"
-          :to="{ path: '/knowledge', query: { category: c.id } }"
-        >
-          <span class="cat-dot" :style="{ background: c.color }"></span>
-          {{ c.label }}
-          <span class="side-count">{{ knowledgeCounts.get(c.id) || 0 }}</span>
-        </RouterLink>
-      </div>
-
-      <div class="side-group">
-        <p class="side-label">实战专题</p>
-        <RouterLink class="side-link" :class="{ active: isPlainActive('/topics') }" to="/topics">
-          专题首页
-        </RouterLink>
+      <details class="side-group" open>
+        <summary class="side-label">知识体系 · 三条线</summary>
         <template v-for="g in TOPIC_GROUPS" :key="g.id">
           <p class="side-label side-label--sub">{{ g.label }}</p>
           <RouterLink
@@ -100,10 +71,48 @@ function isPlainActive(path) {
             <span class="side-count">{{ topicCounts.get(t.id) || 0 }}</span>
           </RouterLink>
         </template>
-      </div>
+      </details>
 
-      <div class="side-group">
-        <p class="side-label">命令速查</p>
+      <details class="side-group" :open="route.path.startsWith('/annotations')">
+        <summary class="side-label">注解速查</summary>
+        <RouterLink class="side-link" :class="{ active: isPlainActive('/annotations') }" to="/annotations">
+          全部注解
+          <span class="side-count">{{ stats.annotations }}</span>
+        </RouterLink>
+        <RouterLink
+          v-for="c in ANNOTATION_CATEGORIES"
+          :key="c.id"
+          class="side-link side-link--sub"
+          :class="{ active: isCategoryActive('/annotations', c.id) }"
+          :to="{ path: '/annotations', query: { category: c.id } }"
+        >
+          <span class="cat-dot" :style="{ background: c.color }"></span>
+          {{ c.label }}
+          <span class="side-count">{{ annotationCounts.get(c.id) || 0 }}</span>
+        </RouterLink>
+      </details>
+
+      <details class="side-group" :open="route.path.startsWith('/knowledge')">
+        <summary class="side-label">知识库</summary>
+        <RouterLink class="side-link" :class="{ active: isPlainActive('/knowledge') }" to="/knowledge">
+          全部文章
+          <span class="side-count">{{ stats.knowledge }}</span>
+        </RouterLink>
+        <RouterLink
+          v-for="c in KNOWLEDGE_CATEGORIES"
+          :key="c.id"
+          class="side-link side-link--sub"
+          :class="{ active: isCategoryActive('/knowledge', c.id) }"
+          :to="{ path: '/knowledge', query: { category: c.id } }"
+        >
+          <span class="cat-dot" :style="{ background: c.color }"></span>
+          {{ c.label }}
+          <span class="side-count">{{ knowledgeCounts.get(c.id) || 0 }}</span>
+        </RouterLink>
+      </details>
+
+      <details class="side-group" :open="route.path.startsWith('/commands')">
+        <summary class="side-label">命令速查</summary>
         <RouterLink class="side-link" :class="{ active: isPlainActive('/commands') }" to="/commands">
           命令速查首页
         </RouterLink>
@@ -128,10 +137,10 @@ function isPlainActive(path) {
           {{ m.label }}
           <span class="side-count">{{ commandModuleCounts.get(m.id) || 0 }}</span>
         </RouterLink>
-      </div>
+      </details>
 
-      <div class="side-group">
-        <p class="side-label">SQL 速查</p>
+      <details class="side-group" :open="route.path.startsWith('/sql')">
+        <summary class="side-label">SQL 速查</summary>
         <RouterLink class="side-link" :class="{ active: isPlainActive('/sql') }" to="/sql">
           SQL 速查首页
           <span class="side-count">{{ sqlStats.total }}</span>
@@ -142,7 +151,7 @@ function isPlainActive(path) {
         <RouterLink
           v-for="m in SQL_MODULES"
           :key="m.id"
-          class="side-link"
+          class="side-link side-link--sub"
           :class="{ active: route.path === '/sql/list' && route.query.module === m.id }"
           :to="{ path: '/sql/list', query: { module: m.id } }"
         >
@@ -150,10 +159,10 @@ function isPlainActive(path) {
           {{ m.label }}
           <span class="side-count">{{ sqlModuleCounts.get(m.id) || 0 }}</span>
         </RouterLink>
-      </div>
+      </details>
 
-      <div v-if="methodsStats.total" class="side-group">
-        <p class="side-label">常用类与方法</p>
+      <details v-if="methodsStats.total" class="side-group" :open="route.path.startsWith('/methods')">
+        <summary class="side-label">常用类与方法</summary>
         <RouterLink class="side-link" :class="{ active: isPlainActive('/methods') }" to="/methods">
           常用类首页
           <span class="side-count">{{ methodsStats.total }}</span>
@@ -161,18 +170,18 @@ function isPlainActive(path) {
         <a
           v-for="m in METHOD_GROUPS"
           :key="m.id"
-          class="side-link"
+          class="side-link side-link--sub"
           :href="`#/methods#group-${m.id}`"
         >
           <span class="cat-dot" :style="{ background: m.color }"></span>
           {{ m.short }}
           <span class="side-count">{{ methodCounts.get(m.id) || 0 }}</span>
         </a>
-      </div>
+      </details>
 
       <div class="side-note">
         <strong>本站怎么保证不瞎写</strong>
-        <p>注解的包名与属性对照 Boot 3.5.16 真实依赖索引；常用类与方法的方法签名用 <code>javap</code> 对照 Boot 3.5.16 的 class 文件核对；Linux / Git 命令对照官方 man、git 文档；SQL 语句对照 MySQL 8.0 官方手册并在真实实例执行示例；实战专题的规范/面经/分层内容对照官方文档，Maven 坐标逐条在 Maven Central 核实；项目实例的代码在真实 JDK / Maven 下跑过 mvn test 与 curl 验证。全部附出处，并有独立核查。</p>
+        <p>注解的包名与属性对照 Boot 3.5.16 真实依赖索引；常用类与方法用 <code>javap</code> 对照 class 文件；命令对照官方 man / git 文档；SQL 在真实 MySQL 8.0 上执行过；专题规划内容对照官方文档，链接逐条核实。全部附出处，并有独立核查。</p>
         <RouterLink to="/about" style="font-size: 12px; font-weight: 600">查看核查方法 →</RouterLink>
       </div>
     </div>
