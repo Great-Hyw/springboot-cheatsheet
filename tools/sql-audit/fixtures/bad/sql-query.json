@@ -1,0 +1,220 @@
+{
+  "generatedBy": "content-data",
+  "items": [
+    {
+      "id": "sql-select",
+      "module": "sql-query",
+      "name": "SELECT",
+      "level": "入门",
+      "tagline": "这是一条非常非常非常非常非常非常非常长的标签语句",
+      "plain": "SELECT 是查询入口：先写要哪些列，再写从哪张表查，最后用 WHERE、ORDER BY、LIMIT 收窄结果，日常九成查询都是它加几个子句。这是史上最全的速查。",
+      "syntax": "SELECT <列名>, ...\nFROM <表名>\n[WHERE <条件>];",
+      "keyPoints": [
+        "SELECT * 会取全部列，线上查询建议只取需要的列，减少 IO 和网络传输",
+        "WHERE 在分组前过滤行，HAVING 在分组后过滤分组，别混用",
+        "LIMIT 不带 ORDER BY 时返回顺序不保证，分页必须显式排序"
+      ],
+      "examples": [
+        {
+          "desc": "占位符示例",
+          "sql": "SELECT <列名> FROM users;"
+        },
+        {
+          "desc": "正常示例",
+          "sql": "SELECT id FROM users;"
+        }
+      ],
+      "pitfalls": [
+        "SELECT * 遇到表结构变更时可能把大字段带出来，接口里最好显式列名",
+        "LIMIT 分页必须配合 ORDER BY，否则翻页结果可能重复或漏行"
+      ],
+      "related": [
+        "sql-where",
+        "sql-order-by"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 SELECT 语法",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/select.html"
+        }
+      ],
+      "tags": [
+        "查询",
+        "select"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-where",
+      "module": "sql-query",
+      "name": "WHERE",
+      "level": "入门",
+      "tagline": "从表里查出需要的列和行",
+      "plain": "太短了。",
+      "syntax": "SELECT <列名>, ...\nFROM <表名>\n[WHERE <条件>];",
+      "keyPoints": [
+        "SELECT * 会取全部列，线上查询建议只取需要的列，减少 IO 和网络传输",
+        "WHERE 在分组前过滤行，HAVING 在分组后过滤分组，别混用",
+        "LIMIT 不带 ORDER BY 时返回顺序不保证，分页必须显式排序"
+      ],
+      "examples": [
+        {
+          "desc": "查指定列",
+          "sql": "SELECT id, name FROM users;"
+        },
+        {
+          "desc": "按条件过滤",
+          "sql": "SELECT id, name FROM users WHERE status = 'active';"
+        }
+      ],
+      "pitfalls": [
+        "SELECT * 遇到表结构变更时可能把大字段带出来，接口里最好显式列名",
+        "LIMIT 分页必须配合 ORDER BY，否则翻页结果可能重复或漏行"
+      ],
+      "related": [
+        "sql-select",
+        "sql-order-by"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 SELECT 语法",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/select.html"
+        }
+      ],
+      "tags": [
+        "查询",
+        "select"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-order-by",
+      "module": "sql-query",
+      "name": "ORDER BY",
+      "level": "入门",
+      "tagline": "从表里查出需要的列和行",
+      "plain": "SELECT 是查询入口：先写要哪些列，再写从哪张表查，最后用 WHERE、ORDER BY、LIMIT 收窄结果，日常九成查询都是它加几个子句。",
+      "syntax": "SELECT <列名>, ...\nFROM <表名>\n[WHERE <条件>];",
+      "keyPoints": [
+        "SELECT * 会取全部列，线上查询建议只取需要的列，减少 IO 和网络传输",
+        "WHERE 在分组前过滤行，HAVING 在分组后过滤分组，别混用",
+        "LIMIT 不带 ORDER BY 时返回顺序不保证，分页必须显式排序"
+      ],
+      "examples": [
+        {
+          "desc": "语法错误示例",
+          "sql": "SELEC id FROM users ORDER BY id;"
+        },
+        {
+          "desc": "正常示例",
+          "sql": "SELECT id FROM users ORDER BY id;"
+        }
+      ],
+      "pitfalls": [
+        "SELECT * 遇到表结构变更时可能把大字段带出来，接口里最好显式列名",
+        "LIMIT 分页必须配合 ORDER BY，否则翻页结果可能重复或漏行"
+      ],
+      "related": [
+        "sql-select",
+        "sql-limit"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 SELECT 语法",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/select.html"
+        }
+      ],
+      "tags": [
+        "查询",
+        "select"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-limit",
+      "module": "sql-query",
+      "name": "LIMIT",
+      "level": "入门",
+      "tagline": "限制返回行数",
+      "plain": "SELECT 是查询入口：先写要哪些列，再写从哪张表查，最后用 WHERE、ORDER BY、LIMIT 收窄结果，日常九成查询都是它加几个子句。",
+      "syntax": "LIMIT <行数>",
+      "keyPoints": [
+        "SELECT * 会取全部列，线上查询建议只取需要的列，减少 IO 和网络传输",
+        "WHERE 在分组前过滤行，HAVING 在分组后过滤分组，别混用",
+        "LIMIT 不带 ORDER BY 时返回顺序不保证，分页必须显式排序"
+      ],
+      "examples": [
+        {
+          "desc": "取前 10 行",
+          "sql": "SELECT id FROM users LIMIT 10;"
+        },
+        {
+          "desc": "偏移分页",
+          "sql": "SELECT id FROM users LIMIT 10 OFFSET 20;"
+        }
+      ],
+      "pitfalls": [
+        "SELECT * 遇到表结构变更时可能把大字段带出来，接口里最好显式列名",
+        "LIMIT 分页必须配合 ORDER BY，否则翻页结果可能重复或漏行"
+      ],
+      "related": [
+        "sql-limit",
+        "sql-where"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 LIMIT",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/select.html"
+        }
+      ],
+      "tags": [
+        "查询",
+        "select"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-group-by",
+      "module": "sql-query",
+      "name": "GROUP BY",
+      "level": "入门",
+      "tagline": "按列分组做聚合",
+      "plain": "SELECT 是查询入口：先写要哪些列，再写从哪张表查，最后用 WHERE、ORDER BY、LIMIT 收窄结果，日常九成查询都是它加几个子句。",
+      "syntax": "GROUP BY <列名>",
+      "keyPoints": [
+        "SELECT * 会取全部列，线上查询建议只取需要的列，减少 IO 和网络传输",
+        "WHERE 在分组前过滤行，HAVING 在分组后过滤分组，别混用",
+        "LIMIT 不带 ORDER BY 时返回顺序不保证，分页必须显式排序"
+      ],
+      "examples": [
+        {
+          "desc": "只按 name 分组却选 age",
+          "sql": "SELECT name, age FROM users GROUP BY name;"
+        },
+        {
+          "desc": "正确写法",
+          "sql": "SELECT name, COUNT(*) FROM users GROUP BY name;"
+        }
+      ],
+      "pitfalls": [
+        "SELECT * 遇到表结构变更时可能把大字段带出来，接口里最好显式列名",
+        "LIMIT 分页必须配合 ORDER BY，否则翻页结果可能重复或漏行"
+      ],
+      "related": [
+        "sql-select",
+        "sql-having"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 GROUP BY",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/group-by-handling.html"
+        }
+      ],
+      "tags": [
+        "查询",
+        "select"
+      ],
+      "versionNote": null
+    }
+  ]
+}

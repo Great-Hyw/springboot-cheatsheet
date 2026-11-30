@@ -23,23 +23,25 @@ const files = fs.existsSync(dataDir) ? fs.readdirSync(dataDir).filter((f) => f.e
 let annotationCount = 0
 let knowledgeCount = 0
 let docsLinks = 0
+const allUrls = new Set()
 
+// 统计所有内容模块的 docs / sources 链接：注解、知识、命令、SQL、专题、常用类与方法
 for (const file of files) {
-  if (!file.startsWith('annotations-') && !file.startsWith('knowledge-')) continue
   try {
     const data = JSON.parse(fs.readFileSync(path.join(dataDir, file), 'utf8'))
     const items = Array.isArray(data.items) ? data.items : []
-    if (file.startsWith('annotations-')) {
-      annotationCount += items.length
-      docsLinks += items.reduce((n, it) => n + (Array.isArray(it.docs) ? it.docs.length : 0), 0)
-    } else {
-      knowledgeCount += items.length
-      docsLinks += items.reduce((n, it) => n + (Array.isArray(it.sources) ? it.sources.length : 0), 0)
+    if (file.startsWith('annotations-')) annotationCount += items.length
+    if (file.startsWith('knowledge-')) knowledgeCount += items.length
+    for (const it of items) {
+      const links = Array.isArray(it.docs) ? it.docs : Array.isArray(it.sources) ? it.sources : []
+      docsLinks += links.length
+      for (const l of links) if (l && l.url) allUrls.add(l.url)
     }
   } catch {
     /* 校验脚本会报具体的 JSON 错误 */
   }
 }
+const uniqueDocsFromData = allUrls.size
 
 const libDir = path.join(root, 'tools', 'annotation-audit', 'lib')
 const jarsScanned = fs.existsSync(libDir) ? fs.readdirSync(libDir).filter((f) => f.endsWith('.jar')).length : 0
@@ -62,8 +64,9 @@ if (fs.existsSync(auditReportPath)) {
     autoChecks = report.summary?.checks ?? report.summary?.totalChecks ?? null
     auditErrors = report.summary?.errors ?? null
     auditWarnings = report.summary?.warnings ?? null
-    uniqueDocs = report.summary?.linkChecks?.total ?? null
-    linksOk = report.summary?.linkChecks?.ok ?? null
+    // linkChecks 只覆盖注解模块；全站去重页面数按数据现场统计，
+    // 各模块逐条校验结果见 docs/*-QA-REPORT.md，不在这里冒充全站 HTTP 校验。
+    uniqueDocs = uniqueDocsFromData
   } catch {
     /* 忽略 */
   }
@@ -76,7 +79,7 @@ const summary = {
   jarsScanned,
   indexAnnotations,
   docsLinks,
-  uniqueDocs,
+  uniqueDocs: uniqueDocs ?? uniqueDocsFromData,
   linksOk,
   autoChecks,
   manualSample: 0.4,

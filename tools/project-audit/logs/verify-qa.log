@@ -1,0 +1,41 @@
+==> mvn -q clean package（会执行 12 个测试）
+[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 0.023 s <<< FAILURE! -- in com.example.taskboard.task.TaskApiIntegrationTest
+[ERROR] com.example.taskboard.task.TaskApiIntegrationTest -- Time elapsed: 0.023 s <<< ERROR!
+java.lang.NoClassDefFoundError: com/example/taskboard/task/TaskRepository
+	at java.base/java.lang.Class.getDeclaredFields0(Native Method)
+	at java.base/java.lang.Class.privateGetDeclaredFields(Class.java:2917)
+	at java.base/java.lang.Class.getDeclaredFields(Class.java:2247)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+Caused by: java.lang.ClassNotFoundException: com.example.taskboard.task.TaskRepository
+	at java.base/jdk.internal.loader.BuiltinClassLoader.loadClass(BuiltinClassLoader.java:580)
+	at java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:490)
+	... 4 more
+
+[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 0.002 s <<< FAILURE! -- in com.example.taskboard.task.TaskRepositoryTest
+[ERROR] com.example.taskboard.task.TaskRepositoryTest -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.NoClassDefFoundError: com/example/taskboard/task/TaskRepository
+	at java.base/java.lang.Class.getDeclaredFields0(Native Method)
+	at java.base/java.lang.Class.privateGetDeclaredFields(Class.java:2917)
+	at java.base/java.lang.Class.getDeclaredFields(Class.java:2247)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+Caused by: java.lang.ClassNotFoundException: com.example.taskboard.task.TaskRepository
+	at java.base/jdk.internal.loader.BuiltinClassLoader.loadClass(BuiltinClassLoader.java:580)
+	at java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:490)
+	... 4 more
+
+[ERROR] Errors: 
+[ERROR]   TaskApiIntegrationTest ? NoClassDefFound com/example/taskboard/task/TaskRepository
+[ERROR]   TaskRepositoryTest ? NoClassDefFound com/example/taskboard/task/TaskRepository
+[ERROR] Tests run: 2, Failures: 0, Errors: 2, Skipped: 0
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.6:test (default-test) on project task-board: 
+[ERROR] 
+[ERROR] See D:\windowsisland\springboot-cheatsheet\examples\task-board\target\surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+FAIL mvn clean package 退出码 1

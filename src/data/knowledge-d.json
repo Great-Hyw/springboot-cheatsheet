@@ -1,0 +1,141 @@
+{
+  "generatedBy": "redis-writer-b",
+  "items": [
+    {
+      "id": "redis-distributed-lock",
+      "title": "分布式锁：SET NX PX 与 Redlock 的边界",
+      "level": "进阶",
+      "readingMinutes": 8,
+      "summary": "从 SET NX PX 加锁、Lua 安全释放讲到 Redlock 与 fencing token，说清锁过期后的真实风险。",
+      "tags": [
+        "分布式锁",
+        "SET NX",
+        "Redlock"
+      ],
+      "sources": [
+        {
+          "label": "Redis docs · Distributed Locks with Redis",
+          "url": "https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/"
+        },
+        {
+          "label": "Redis docs · SET",
+          "url": "https://redis.io/docs/latest/commands/set/"
+        }
+      ],
+      "category": "redis",
+      "content": "## 一句话结论\n\n分布式锁要解决的是：多个进程（或多台机器）同时改同一份资源，必须有人排队。最常见的落地方式是 Redis 的 `SET key value NX PX 30000` 抢一把带过期时间的锁，释放时用 Lua 先比对 value 再删。但要先接受一个前提：单实例主从切换会丢锁，Redlock 也不是绝对安全，业务侧还得有幂等和 fencing token 兜底。\n\n## 它怎么工作\n\n锁的本质很朴素：Redis 里存在某个 key，就表示\"有人持有\"。`NX` 表示 key 不存在才设置，`PX` 给这个 key 一个毫秒级过期时间；两件事必须在同一条命令里完成，否则先 `SETNX` 再 `EXPIRE`，中间进程崩了就会留下永不过期的锁，谁都拿不到。\n\n锁的 value 要放一个全局唯一的 token（通常用 UUID）。原因是释放锁时不能直接 `DEL`：假设 A 的业务执行超过了 TTL，锁已经自动过期并被 B 拿到，这时 A 再 `DEL` 就把 B 的锁删了。正确做法是把\"当前值等于我的 token 才删除\"写成一个 Lua 脚本，让 Redis 原子执行。\n\n为什么单实例锁要靠过期时间？因为进程可能崩溃、网络可能断开，没人能保证持有者一定会来释放；TTL 是最后的兜底。代价是：业务真的可能跑得比 TTL 久，于是同一时刻出现两个持有者，互斥被破坏。这就是\"锁过期但业务没跑完\"的后果，也是所有讨论的起点。\n\n那主从能不能救？不能直接救。Redis 复制默认是异步的：客户端 A 在 master 上拿到锁，master 还没把这次写入同步给 replica 就宕机，replica 被提升为新 master，客户端 B 立刻能拿到同一把锁。官方文档专门分析了这个竞态，并给出 Redlock 算法：准备 N 个互相独立的 master，客户端在多数派（至少 N/2+1）实例上抢到锁，并且总耗时小于锁的有效期，才算加锁成功；失败则把所有实例上的锁都释放掉。\n\nRedlock 也有争议。官方页面引用了 Martin Kleppmann 的分析和作者的反驳，并提醒：Redis 的 TTL 过期不基于单调时钟，墙钟发生跳变时，锁可能被两个进程同时持有；页面建议实现 fencing token，也就是每次加锁拿一个单调递增的编号，下游存储拒绝比已见过编号更旧的写入。换句话说，锁只能减少冲突概率，真正的一致性要靠下游校验。\n\n## 怎么用\n\n最常用的加锁与释放命令如下（value 换成你自己的随机 token）：\n\n```bash\nredis-cli SET lock:order:1001 5b8e0c7a NX PX 30000\n\nredis-cli EVAL \"if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end\" 1 lock:order:1001 5b8e0c7a\n```\n\n使用时有几条经验：\n\n- 拿不到锁要退避重试（比如随机等几十毫秒），不要原地死循环。\n- 临界区尽量短；确实可能超过 TTL 时，用看门狗定期续期，但要清楚续期依赖持有者进程还活着。\n- 对一致性要求高的场景（扣库存、改余额），下游用版本号或 fencing token 拒绝旧持有者的写。\n- Java 项目常用 Redisson 的 `RLock`，它自带续期；自己实现就调用上面的 Lua。\n\n## 常见坑与边界\n\n- 现象：同一时刻两个任务都在跑。原因：锁过期了业务还没结束，第二个进程拿到锁。怎么办：缩短临界区或续期，并让下游能识别旧持有者（版本号或 fencing token）。\n- 现象：自己加的锁被别人删掉。原因：解锁时直接 `DEL`，没比较 value。怎么办：用 compare-and-delete 的 Lua。\n- 现象：主从切换后互斥失效。原因：异步复制，锁的写入还没到从库，主库就挂了。怎么办：单实例锁只用于偶尔重复也能接受的场景，要求高的场景用多实例方案并做幂等。\n- 现象：进程崩溃后锁永远不释放。原因：`SETNX` 和 `EXPIRE` 分成两条命令。怎么办：用一条 `SET ... NX PX`。\n- 边界：Redlock 依赖各实例时钟大致同步，它降低风险但不等于绝对安全；锁是协调手段，不是正确性的唯一保证。\n"
+    },
+    {
+      "id": "redis-replication-cluster",
+      "title": "主从、哨兵与 Cluster：三种高可用形态怎么选",
+      "level": "进阶",
+      "readingMinutes": 9,
+      "summary": "讲清主从复制的异步代价、哨兵的 sdown/odown 与投票，以及 Cluster 的 16384 槽和 MOVED/ASK。",
+      "tags": [
+        "主从复制",
+        "哨兵",
+        "Cluster"
+      ],
+      "sources": [
+        {
+          "label": "Redis docs · Replication",
+          "url": "https://redis.io/docs/latest/operate/oss_and_stack/management/replication/"
+        },
+        {
+          "label": "Redis docs · High availability with Sentinel",
+          "url": "https://redis.io/docs/latest/operate/oss_and_stack/management/sentinel/"
+        },
+        {
+          "label": "Redis docs · Cluster specification",
+          "url": "https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/"
+        }
+      ],
+      "category": "redis",
+      "content": "## 一句话结论\n\n主从复制解决读扩展和数据备份，但复制是异步的，主库故障时最后一点写入可能丢；哨兵在复制之上负责监控和自动故障转移；Cluster 把数据分到 16384 个槽、分散到多个主节点，解决单机容量和写扩展。三者是层层叠加的关系，不是三选一。\n\n## 它怎么工作\n\n主从复制：从库执行 `replicaof 主库IP 端口` 后，会向主库发起同步。第一次通常是全量：主库生成 RDB 快照发给从库，然后把后续写命令流持续发给从库。链路断开重连时，如果条件允许会做部分重同步，只补断线期间漏掉的命令（依赖复制偏移量和 backlog）；条件不满足则退回全量。默认是异步复制，主库不会等从库确认就回复客户端，所以故障切换时可能丢最后几条写。`WAIT` 可以让客户端等待指定数量的从库确认，但官方文档也说明它只能降低概率。\n\n哨兵：一组 Sentinel 进程定期 ping 主从库。单个 Sentinel 认为主库失联是主观下线（sdown），当同意这一判断的 Sentinel 达到 quorum 数量，才标记客观下线（odown）。真正执行切换时，Sentinel 之间要选出 leader（需要多数派投票），由 leader 挑一个从库提升为主库，通知其余从库改跟新主，并让客户端通过哨兵查询新地址。注意 quorum 只负责\"判定下线\"，不负责\"授权切换\"。\n\nCluster：把整个 key 空间切成 16384 个槽，每个主节点负责一部分槽。key 用 `CRC16(key) mod 16384` 计算槽位；客户端请求到不负责该槽的节点会收到 `MOVED` 重定向；在槽迁移过程中可能收到 `ASK`，表示这次临时去目标节点查，且要先发 `ASKING`。多 key 命令要求所有 key 在同一槽，可以用 hash tag（如 `{user1000}`）把相关 key 绑到一起。\n\n## 怎么用\n\n```bash\nredis-cli REPLICAOF 192.168.1.10 6379\nredis-cli INFO replication\n\nsentinel monitor mymaster 192.168.1.10 6379 2\nsentinel down-after-milliseconds mymaster 60000\n\nredis-cli -p 26379 SENTINEL get-master-addr-by-name mymaster\n\nredis-cli -c CLUSTER KEYSLOT order:1001\n```\n\n三种形态怎么选，可以看这张表：\n\n| 形态 | 解决什么 | 主要代价 |\n| --- | --- | --- |\n| 单机 | 简单、延迟低 | 容量和可用性都压在一个点上 |\n| 主从 | 读扩展、数据备份 | 异步复制，切换可能丢写 |\n| 主从 + 哨兵 | 自动故障转移 | 要部署奇数个 Sentinel，运维复杂 |\n| Cluster | 水平分片、写扩展 | 多 key 同槽限制，客户端要处理重定向 |\n\n## 常见坑与边界\n\n- 现象：主库宕机后丢了几条刚写入的数据。原因：异步复制，写还没同步到从库。怎么办：关键写用 `WAIT` 降低概率，业务做补偿与幂等，别把 Redis 当唯一账本。\n- 现象：只有两个哨兵，主库挂了却不切换。原因：故障转移要多数派投票，挂一个就没有多数派。怎么办：至少部署 3 个（奇数个）Sentinel。\n- 现象：Cluster 上 `MSET` 多个 key 报 CROSSSLOT。原因：这些 key 落在不同槽。怎么办：用 hash tag 让它们同槽，或者拆成单 key 命令。\n- 现象：客户端一直收到 MOVED。原因：客户端不支持重定向，或者缓存了旧的槽表。怎么办：换支持 Cluster 的客户端，收到 MOVED 后刷新槽表（`redis-cli -c` 只是演示用）。\n- 边界：Cluster 的主从切换同样基于复制，极端情况下也可能丢最后写入。\n"
+    },
+    {
+      "id": "redis-spring-data",
+      "title": "Spring Data Redis：模板、序列化与缓存",
+      "level": "入门",
+      "readingMinutes": 8,
+      "summary": "从自动配置的 RedisTemplate 讲到序列化选择、@Cacheable 缓存与管道、事务的差别。",
+      "tags": [
+        "RedisTemplate",
+        "序列化",
+        "缓存"
+      ],
+      "sources": [
+        {
+          "label": "Spring Data Redis · Working with Objects through RedisTemplate",
+          "url": "https://docs.spring.io/spring-data/redis/reference/redis/template.html"
+        },
+        {
+          "label": "Spring Boot · NoSQL (Redis)",
+          "url": "https://docs.spring.io/spring-boot/3.5/reference/data/nosql.html"
+        },
+        {
+          "label": "Spring Data Redis · Redis Cache",
+          "url": "https://docs.spring.io/spring-data/redis/reference/redis/redis-cache.html"
+        }
+      ],
+      "category": "redis",
+      "content": "## 一句话结论\n\nSpring Boot 引入 `spring-boot-starter-data-redis` 后，会自动配好 Lettuce 连接工厂、`RedisTemplate` 和 `StringRedisTemplate`。默认的 `RedisTemplate` 用 JDK 序列化，key 和 value 在 Redis 里是二进制；线上一般换成字符串或 JSON 序列化。缓存用 `@Cacheable` 加 `RedisCacheManager`，记得配 TTL。\n\n## 它怎么工作\n\n自动配置：Boot 检测到 Spring Data Redis 与 Lettuce 后，创建 `RedisConnectionFactory`（默认用 Lettuce），再提供 `RedisTemplate<Object, Object>` 和 `StringRedisTemplate` 两个 Bean；连接信息用 `spring.data.redis.*` 配置。需要自定义序列化时，自己声明一个 `RedisTemplate` Bean；Bean 名建议就叫 `redisTemplate`——Boot 的自动配置是按这个名字判断 `@ConditionalOnMissingBean(name = \"redisTemplate\")` 的，名字不同时默认的 `RedisTemplate` 不会被替换，两个模板会同时存在。\n\n序列化是新手最容易踩的地方。`RedisTemplate` 对 key、hashKey、value、hashValue 分别设置序列化器，默认是 JDK 序列化（`JdkSerializationRedisSerializer`），所以用 `redis-cli` 看 key 会是一串转义字符。`StringRedisTemplate` 的 key 和 value 都用 `StringRedisSerializer`，存字符串、JSON 文本都很直观。要存对象又想在 redis-cli 里读得懂，可以用 `GenericJackson2JsonRedisSerializer`。\n\n缓存：Spring 的缓存抽象通过 `RedisCacheManager` 把 `@Cacheable` 的结果写进 Redis；`RedisCacheConfiguration.entryTtl(Duration)` 设置过期时间，也可以在 builder 里用 `cacheDefaults` 给所有缓存一个默认 TTL，再对个别缓存单独配置。\n\n管道与事务：`executePipelined` 把多条命令攒一批发出去，减少网络往返，回调必须返回 `null`，真正的结果由方法统一返回。事务则在 `SessionCallback` 里调用 `multi()` 和 `exec()`，官方文档特别说明：`RedisTemplate` 不保证事务内所有操作使用同一连接，所以要用 `SessionCallback` 把它们绑到同一连接上。\n\n## 怎么用\n\n```yaml\nspring:\n  data:\n    redis:\n      host: 127.0.0.1\n      port: 6379\n```\n\n```java\n@Configuration\n@EnableCaching\npublic class RedisConfig {\n\n  @Bean\n  public RedisTemplate<String, Object> redisTemplate(RedisConnectionFactory cf) {\n    RedisTemplate<String, Object> template = new RedisTemplate<>();\n    template.setConnectionFactory(cf);\n    template.setKeySerializer(new StringRedisSerializer());\n    template.setValueSerializer(new GenericJackson2JsonRedisSerializer());\n    return template;\n  }\n\n  @Bean\n  public RedisCacheManager cacheManager(RedisConnectionFactory cf) {\n    return RedisCacheManager.builder(cf)\n        .cacheDefaults(RedisCacheConfiguration.defaultCacheConfig()\n            .entryTtl(Duration.ofMinutes(10)))\n        .build();\n  }\n}\n```\n\n```java\n@Cacheable(cacheNames = \"task\", key = \"#id\")\npublic Task findById(long id) {\n  return repository.findById(id).orElseThrow();\n}\n```\n\n注意 `@Cacheable` 靠代理生效，同类内部直接调用不会走缓存。\n\n日常手动读写不需要自己创建模板，注入 `StringRedisTemplate` 就能用：`opsForValue().set(key, value, Duration.ofMinutes(5))` 写入字符串并带上过期时间，`opsForValue().get(key)` 读回来；要存对象就先自己转成 JSON 字符串。连接配置现在的前缀是 `spring.data.redis`，换库地址时不要写成旧前缀。\n\n## 常见坑与边界\n\n- 现象：redis-cli 里 key 是乱码，按业务 key 查不到。原因：默认 JDK 序列化。怎么办：统一换成 `StringRedisSerializer` 或 JSON 序列化；中途切换会导致旧数据读不出来，需要迁移或换 key 前缀。\n- 现象：写入成功，读回来是 null 或反序列化报错。原因：读写用了不同的序列化器，或者对象结构变了。怎么办：同一套模板读写，DTO 变更时考虑版本化 key。\n- 现象：`@Cacheable` 不生效。原因：同类方法内部调用没经过代理，或者忘了 `@EnableCaching`。怎么办：拆到另一个 Bean 调用并检查注解。\n- 现象：Redis 内存持续上涨。原因：缓存没有设置 TTL。怎么办：用 `cacheDefaults` 统一设置 `entryTtl`，热点数据再单独调。\n- 边界：`executePipelined` 不是事务，中途失败不会回滚；需要原子性请用 Lua 或 `SessionCallback` 事务。\n"
+    },
+    {
+      "id": "redis-pubsub-streams",
+      "title": "Pub/Sub 与 Stream：广播和可回溯队列的差别",
+      "level": "进阶",
+      "readingMinutes": 9,
+      "summary": "对比 Pub/Sub 的最多一次投递与 Stream 的消费组、PEL、XACK、XAUTOCLAIM 重投机制。",
+      "tags": [
+        "Pub/Sub",
+        "Stream",
+        "消费组"
+      ],
+      "sources": [
+        {
+          "label": "Redis docs · Pub/Sub",
+          "url": "https://redis.io/docs/latest/develop/pubsub/"
+        },
+        {
+          "label": "Redis docs · Streams",
+          "url": "https://redis.io/docs/latest/develop/data-types/streams/"
+        },
+        {
+          "label": "Redis docs · XAUTOCLAIM",
+          "url": "https://redis.io/docs/latest/commands/xautoclaim/"
+        }
+      ],
+      "category": "redis",
+      "content": "## 一句话结论\n\nPub/Sub 是发出去就不管的广播：在线的订阅者立刻收到，断线期间的消息永久丢失，最多投递一次。Stream 是可回溯的追加日志加消费组：消息会保留，消费者确认（ACK）后才算处理完，超时没确认的消息可以被重新认领，适合做可靠队列。\n\n## 它怎么工作\n\nPub/Sub：订阅者用 `SUBSCRIBE` 订阅频道，发布者用 `PUBLISH` 发消息，服务端把消息推给当前所有订阅者，`PSUBSCRIBE` 支持通配符。官方文档写得很直接：这是 at-most-once（最多一次）语义，订阅者处理失败或网络断开，消息就永远没了，既没有 ACK 也没有重投。在 RESP2 连接下，进入订阅模式后不能在这条连接上发普通命令（只有 SUBSCRIBE / UNSUBSCRIBE / PING / QUIT 等少数命令例外）；如果用 RESP3，订阅期间仍可继续发其他命令。\n\nStream：`XADD` 追加一条消息，ID 默认是\"毫秒时间戳-序号\"，如 `1730000000000-0`。`XREAD` 按 ID 读消息，可以做简单队列。真正的可靠队列用消费组：`XGROUP CREATE` 建组，`XREADGROUP` 用 `>` 读取尚未投递给该组的新消息；消息被读出后会进入该组的 pending 列表（PEL），业务处理完调用 `XACK` 才算确认。`XPENDING` 查看积压情况。如果某个消费者挂了，`XAUTOCLAIM` 可以按\"空闲超过多少毫秒\"把消息认领给另一个消费者，认领会重置空闲时间并增加投递次数。\n\n怎么选：配置变更通知、简单的实时广播用 Pub/Sub 就够了；订单、任务这类不能丢、要重试、要能回放的消息用 Stream。\n\n## 怎么用\n\n```bash\nSUBSCRIBE news\nPSUBSCRIBE news.*\nPUBLISH news \"hello\"\n\nXADD orders * orderId 1001 status CREATED\nXGROUP CREATE orders order-processors $ MKSTREAM\nXREADGROUP GROUP order-processors consumer-1 COUNT 10 STREAMS orders >\nXACK orders order-processors 1730000000000-0\n\nXAUTOCLAIM orders order-processors consumer-2 60000 0-0 COUNT 10\n```\n\n使用时注意：\n\n- `>` 表示只读新消息；想看自己还没确认的历史 pending，把 ID 换成 `0`。\n- 消费者名要稳定（例如用实例名），不要每次随机，否则 pending 里会堆满一次性消费者。\n- Stream 会一直增长，配合 `MAXLEN` 或 `MINID` 做裁剪。\n\n## 常见坑与边界\n\n- 现象：服务重启后丢了一批通知。原因：Pub/Sub 不持久化、没有 ACK。怎么办：重要消息改用 Stream，或者业务侧在启动后做一次全量刷新。\n- 现象：同一条消息被处理两次。原因：`XAUTOCLAIM` 重新投递，或者处理完还没来得及 `XACK` 进程就挂了。怎么办：消费逻辑按业务唯一键做幂等。\n- 现象：pending 越来越多、内存上涨。原因：只读不确认，消息一直留在 PEL。怎么办：处理成功后及时 `XACK`，并定期用 `XPENDING`、`XAUTOCLAIM` 清理。\n- 现象：单个消费者越来越慢。原因：所有分区都压在一个消费者上，重试消息也混在一起。怎么办：多消费者分担，设置重试上限，超限消息转入死信或人工处理。\n- 边界：Stream 也不是\"恰好一次\"，ACK 之前崩溃仍会重投，幂等是必须的。\n"
+    },
+    {
+      "id": "redis-ops",
+      "title": "线上运维：慢查询、SCAN 与内存指标",
+      "level": "进阶",
+      "readingMinutes": 9,
+      "summary": "用 SLOWLOG、SCAN、INFO 三件套排查慢命令、遍历 key、看内存与命中率，并给出安全基线。",
+      "tags": [
+        "慢查询",
+        "SCAN",
+        "内存"
+      ],
+      "sources": [
+        {
+          "label": "Redis docs · SLOWLOG GET",
+          "url": "https://redis.io/docs/latest/commands/slowlog-get/"
+        },
+        {
+          "label": "Redis docs · SCAN",
+          "url": "https://redis.io/docs/latest/commands/scan/"
+        },
+        {
+          "label": "Redis docs · INFO",
+          "url": "https://redis.io/docs/latest/commands/info/"
+        }
+      ],
+      "category": "redis",
+      "content": "## 一句话结论\n\n线上排查 Redis 先看三件事：`SLOWLOG` 找慢命令，`SCAN` 安全遍历 key，`INFO` 看内存和命中率。生产环境不要用 `KEYS` 全量扫；大 key、热 key 要提前发现并拆开；默认配置面向本机，暴露到公网前必须先做安全基线。\n\n## 它怎么工作\n\n慢日志：命令执行时间超过 `slowlog-log-slower-than`（单位微秒）就会进慢日志。`SLOWLOG GET` 读取最近记录，默认返回 10 条，参数写 `-1` 返回全部；`SLOWLOG LEN` 看当前条数。每条记录里能看到命令、耗时和参数，适合定位偶发卡顿。\n\nSCAN：用游标分批遍历。`SCAN cursor MATCH pattern COUNT n` 返回一个新游标和一批 key，游标回到 `0` 才算遍历完成。它只保证\"完整遍历\"能拿到遍历期间一直存在的元素，可能返回重复元素，`COUNT` 也只是提示，不保证每次返回多少。`KEYS` 则是一次性 `O(N)` 扫描并阻塞主线程，所以线上不能用。\n\nINFO：`INFO memory` 看 `used_memory`、`used_memory_human`、`maxmemory`；`INFO stats` 看 `evicted_keys`（因 maxmemory 被淘汰的 key 数量）、`keyspace_hits` 和 `keyspace_misses`（命中与未命中次数），命中率约等于 hits 除以 hits 加 misses。`MEMORY USAGE key` 可以估算单个 key 占用的内存。\n\n大 key 与热 key：大 key 可以用 `MEMORY USAGE` 配合抽样扫描发现，拆分思路是按字段拆 hash、把大 list 分段、大 set 拆多个；热 key 看访问分布，常用的做法是加本地缓存或复制出多个副本打散。删除大 key 用 `UNLINK`，它把释放内存的工作放到别的线程异步做，不会像 `DEL` 那样卡住主线程。\n\n安全基线：`protected-mode`（3.2.0 起，默认配置且没密码时启用）只允许回环地址访问；生产要设置密码或 ACL（官方推荐 Redis 6 引入的 ACL），用 `bind 127.0.0.1` 或防火墙只放行应用机器；危险命令用 ACL 限制，老式的 `rename-command` 已被官方标记为弃用。\n\n## 怎么用\n\n```bash\nSLOWLOG GET 10\nSLOWLOG LEN\n\nSCAN 0 MATCH user:* COUNT 100\n\nINFO memory\nINFO stats\nMEMORY USAGE user:1001\n\nUNLINK big:hash\n```\n\n日常巡检可以固定成清单：\n\n- 慢日志有没有新增条目，集中在哪条命令。\n- `evicted_keys` 是否在涨，`maxmemory` 是否太小。\n- 命中率是否突然下降，是否出现大量没有 TTL 的 key。\n- 大 key 是否超过业务预期，是否需要拆分。\n\n## 常见坑与边界\n\n- 现象：执行 `KEYS *` 后整个 Redis 卡几秒。原因：`KEYS` 是 `O(N)` 且阻塞主线程。怎么办：改成 `SCAN` 渐进遍历。\n- 现象：`SCAN` 遍历时同一个 key 出现两次。原因：它只保证完整遍历，不保证不重复，集合在遍历期间还可能变化。怎么办：业务侧去重，以游标归零作为结束条件。\n- 现象：内存打满后开始淘汰 key，命中率暴跌。原因：达到 `maxmemory` 且淘汰策略在删数据。怎么办：先用 `INFO stats` 看 `evicted_keys` 和命中率，再扩内存、调策略、清理大 key 和无 TTL 的 key。\n- 现象：慢日志里反复出现同一条命令。原因：操作了大 key 或做了全量遍历。怎么办：看 `SLOWLOG GET` 的参数定位 key，拆小批量或改数据结构。\n- 现象：Redis 被公网扫描后数据被清空。原因：没有密码、绑定了所有网卡、`protected-mode` 被关闭。怎么办：绑定内网地址、启用 ACL 或密码、防火墙限制来源。\n"
+    }
+  ]
+}

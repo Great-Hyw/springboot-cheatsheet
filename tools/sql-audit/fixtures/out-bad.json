@@ -1,0 +1,694 @@
+{
+  "schemaVersion": 1,
+  "tool": "tools/sql-audit/audit.mjs",
+  "generatedAt": "2026-11-27T05:13:00.423Z",
+  "options": {
+    "dataDir": "D:\\windowsisland\\springboot-cheatsheet\\tools\\sql-audit\\fixtures\\bad",
+    "json": "D:\\windowsisland\\springboot-cheatsheet\\tools\\sql-audit\\fixtures\\out-bad.json",
+    "md": "D:\\windowsisland\\springboot-cheatsheet\\tools\\sql-audit\\fixtures\\out-bad.md",
+    "skipLinks": true,
+    "skipExec": false,
+    "relaxed": true,
+    "allowMissing": false,
+    "strict": false,
+    "verbose": false,
+    "timeout": 25000,
+    "concurrency": 5,
+    "execTimeout": 10000,
+    "sampleRatio": 0.4,
+    "minPerModule": 3
+  },
+  "summary": {
+    "files": 3,
+    "items": 13,
+    "errors": 18,
+    "warnings": 10,
+    "infos": 0,
+    "byCode": {
+      "ITEM_COUNT_MISMATCH": 3,
+      "TAGLINE_TOO_LONG": 1,
+      "EXAMPLE_PLACEHOLDER": 1,
+      "MARKETING_WORD": 1,
+      "PLAIN_LENGTH": 1,
+      "SYNTAX_START": 2,
+      "RELATED_SELF": 1,
+      "MODULE_COUNT_MISMATCH": 7,
+      "MODULE_NOT_ALLOWED": 2,
+      "DESTRUCTIVE_NO_WHERE": 2,
+      "GRANT_TOO_BROAD": 2,
+      "GRANT_ROOT": 1,
+      "DOC_URL_INVALID": 1,
+      "EXEC_SYNTAX": 2,
+      "EXEC_ONLY_FULL_GROUP_BY": 1
+    },
+    "linkChecks": {
+      "enabled": false,
+      "total": 0,
+      "ok": 0,
+      "failed": 0,
+      "blocked": 0
+    },
+    "exec": {
+      "enabled": true,
+      "version": "8.0.46",
+      "items": 13,
+      "examples": 26,
+      "ok": 23,
+      "failed": 3,
+      "byVerdict": {
+        "EXEC_SYNTAX": 2,
+        "OK": 23,
+        "EXEC_ONLY_FULL_GROUP_BY": 1
+      },
+      "byFile": {
+        "sql-query.json": {
+          "items": 5,
+          "examples": 10,
+          "failures": 3
+        },
+        "sql-ddl.json": {
+          "items": 4,
+          "examples": 8,
+          "failures": 0
+        },
+        "sql-mysql.json": {
+          "items": 4,
+          "examples": 8,
+          "failures": 0
+        }
+      },
+      "ddlShadowItems": 0
+    },
+    "sampleSize": 10,
+    "verdict": "needs-fix"
+  },
+  "perFile": [
+    {
+      "file": "sql-query.json",
+      "exists": true,
+      "count": 5,
+      "expected": 23,
+      "modules": {
+        "sql-query": {
+          "expected": 14,
+          "actual": 5
+        },
+        "sql-dml": {
+          "expected": 9,
+          "actual": 0
+        }
+      }
+    },
+    {
+      "file": "sql-ddl.json",
+      "exists": true,
+      "count": 4,
+      "expected": 25,
+      "modules": {
+        "sql-ddl": {
+          "expected": 10,
+          "actual": 0
+        },
+        "sql-index": {
+          "expected": 7,
+          "actual": 1
+        },
+        "sql-transaction": {
+          "expected": 8,
+          "actual": 1
+        }
+      }
+    },
+    {
+      "file": "sql-mysql.json",
+      "exists": true,
+      "count": 4,
+      "expected": 22,
+      "modules": {
+        "sql-function": {
+          "expected": 11,
+          "actual": 0
+        },
+        "sql-mysql": {
+          "expected": 11,
+          "actual": 4
+        }
+      }
+    }
+  ],
+  "sample": [
+    {
+      "module": "sql-query",
+      "file": "sql-query.json",
+      "id": "sql-order-by",
+      "name": "ORDER BY"
+    },
+    {
+      "module": "sql-query",
+      "file": "sql-query.json",
+      "id": "sql-where",
+      "name": "WHERE"
+    },
+    {
+      "module": "sql-query",
+      "file": "sql-query.json",
+      "id": "sql-limit",
+      "name": "LIMIT"
+    },
+    {
+      "module": "sql-dml",
+      "file": "sql-ddl.json",
+      "id": "sql-delete",
+      "name": "DELETE"
+    },
+    {
+      "module": "sql-dml",
+      "file": "sql-ddl.json",
+      "id": "sql-update",
+      "name": "UPDATE"
+    },
+    {
+      "module": "sql-index",
+      "file": "sql-ddl.json",
+      "id": "sql-create-index",
+      "name": "CREATE INDEX"
+    },
+    {
+      "module": "sql-transaction",
+      "file": "sql-ddl.json",
+      "id": "sql-start-transaction",
+      "name": "START TRANSACTION"
+    },
+    {
+      "module": "sql-mysql",
+      "file": "sql-mysql.json",
+      "id": "sql-describe",
+      "name": "DESCRIBE"
+    },
+    {
+      "module": "sql-mysql",
+      "file": "sql-mysql.json",
+      "id": "sql-grant",
+      "name": "GRANT"
+    },
+    {
+      "module": "sql-mysql",
+      "file": "sql-mysql.json",
+      "id": "sql-show-index",
+      "name": "SHOW INDEX"
+    }
+  ],
+  "linkChecks": [],
+  "execChecks": [
+    {
+      "file": "sql-query.json",
+      "id": "sql-select",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "占位符示例",
+      "sql": "SELECT <列名> FROM users;",
+      "errorCode": 1064,
+      "sqlState": "42000",
+      "errorMessage": "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '<列名> FROM users' at line 1",
+      "durationMs": 127,
+      "verdict": "EXEC_SYNTAX"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-select",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "正常示例",
+      "sql": "SELECT id FROM users;",
+      "errorCode": null,
+      "durationMs": 112,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-where",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "查指定列",
+      "sql": "SELECT id, name FROM users;",
+      "errorCode": null,
+      "durationMs": 114,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-where",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "按条件过滤",
+      "sql": "SELECT id, name FROM users WHERE status = 'active';",
+      "errorCode": null,
+      "durationMs": 106,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-order-by",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "语法错误示例",
+      "sql": "SELEC id FROM users ORDER BY id;",
+      "errorCode": 1064,
+      "sqlState": "42000",
+      "errorMessage": "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'SELEC id FROM users ORDER BY id' at line 1",
+      "durationMs": 113,
+      "verdict": "EXEC_SYNTAX"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-order-by",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "正常示例",
+      "sql": "SELECT id FROM users ORDER BY id;",
+      "errorCode": null,
+      "durationMs": 120,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-limit",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "取前 10 行",
+      "sql": "SELECT id FROM users LIMIT 10;",
+      "errorCode": null,
+      "durationMs": 110,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-limit",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "偏移分页",
+      "sql": "SELECT id FROM users LIMIT 10 OFFSET 20;",
+      "errorCode": null,
+      "durationMs": 110,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-group-by",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "只按 name 分组却选 age",
+      "sql": "SELECT name, age FROM users GROUP BY name;",
+      "errorCode": 1055,
+      "sqlState": "42000",
+      "errorMessage": "Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'sqlqa_audit.users.age' which is not functionally dependent on columns in GROUP BY clause; this is incompatible with sql_mode=only_full_group_by",
+      "durationMs": 108,
+      "verdict": "EXEC_ONLY_FULL_GROUP_BY"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-group-by",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "正确写法",
+      "sql": "SELECT name, COUNT(*) FROM users GROUP BY name;",
+      "errorCode": null,
+      "durationMs": 107,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-create-index",
+      "module": "sql-index",
+      "exampleIndex": 0,
+      "desc": "给城市列建索引",
+      "sql": "CREATE INDEX idx_users_status ON users (status);",
+      "errorCode": null,
+      "durationMs": 152,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-create-index",
+      "module": "sql-index",
+      "exampleIndex": 1,
+      "desc": "查看执行计划",
+      "sql": "EXPLAIN SELECT * FROM users WHERE status = 'active';",
+      "errorCode": null,
+      "durationMs": 106,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-start-transaction",
+      "module": "sql-transaction",
+      "exampleIndex": 0,
+      "desc": "开启事务并提交",
+      "sql": "START TRANSACTION;\nSELECT id FROM users WHERE id = 1;\nCOMMIT;",
+      "errorCode": null,
+      "durationMs": 114,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-start-transaction",
+      "module": "sql-transaction",
+      "exampleIndex": 1,
+      "desc": "开启事务后回滚",
+      "sql": "BEGIN;\nUPDATE users SET balance = balance + 1 WHERE id = 1;\nROLLBACK;",
+      "errorCode": null,
+      "durationMs": 126,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-update",
+      "module": "sql-dml",
+      "exampleIndex": 0,
+      "desc": "全表更新（故意）",
+      "sql": "UPDATE users SET status = 'x';",
+      "errorCode": null,
+      "durationMs": 120,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-update",
+      "module": "sql-dml",
+      "exampleIndex": 1,
+      "desc": "带条件更新",
+      "sql": "UPDATE users SET status = 'active' WHERE id = 1;",
+      "errorCode": null,
+      "durationMs": 109,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-delete",
+      "module": "sql-dml",
+      "exampleIndex": 0,
+      "desc": "全表删除（故意）",
+      "sql": "DELETE FROM users;",
+      "errorCode": null,
+      "durationMs": 116,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-delete",
+      "module": "sql-dml",
+      "exampleIndex": 1,
+      "desc": "带条件删除",
+      "sql": "DELETE FROM users WHERE id = 999;",
+      "errorCode": null,
+      "durationMs": 111,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-databases",
+      "module": "sql-mysql",
+      "exampleIndex": 0,
+      "desc": "列出全部数据库",
+      "sql": "SHOW DATABASES;",
+      "errorCode": null,
+      "durationMs": 110,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-databases",
+      "module": "sql-mysql",
+      "exampleIndex": 1,
+      "desc": "按模式过滤",
+      "sql": "SHOW DATABASES LIKE 'sqlqa%';",
+      "errorCode": null,
+      "durationMs": 106,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-describe",
+      "module": "sql-mysql",
+      "exampleIndex": 0,
+      "desc": "查看用户表结构",
+      "sql": "DESCRIBE users;",
+      "errorCode": null,
+      "durationMs": 130,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-describe",
+      "module": "sql-mysql",
+      "exampleIndex": 1,
+      "desc": "查看指定列",
+      "sql": "DESCRIBE users 'email';",
+      "errorCode": null,
+      "durationMs": 108,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-grant",
+      "module": "sql-mysql",
+      "exampleIndex": 0,
+      "desc": "授予任意库全部权限（故意）",
+      "sql": "CREATE USER IF NOT EXISTS 'game_app'@'localhost' IDENTIFIED BY 'x';\nGRANT ALL ON *.* TO 'game_app'@'localhost';",
+      "errorCode": null,
+      "durationMs": 126,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-grant",
+      "module": "sql-mysql",
+      "exampleIndex": 1,
+      "desc": "给 root 授权（故意）",
+      "sql": "GRANT SELECT ON *.* TO 'root'@'localhost';",
+      "errorCode": null,
+      "durationMs": 110,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-index",
+      "module": "sql-mysql",
+      "exampleIndex": 0,
+      "desc": "查看用户表索引",
+      "sql": "SHOW INDEX FROM users;",
+      "errorCode": null,
+      "durationMs": 131,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-index",
+      "module": "sql-mysql",
+      "exampleIndex": 1,
+      "desc": "过滤某列",
+      "sql": "SHOW INDEX FROM users WHERE Column_name = 'name';",
+      "errorCode": null,
+      "durationMs": 129,
+      "verdict": "OK"
+    }
+  ],
+  "issues": [
+    {
+      "severity": "warning",
+      "code": "ITEM_COUNT_MISMATCH",
+      "file": "sql-query.json",
+      "id": null,
+      "message": "应有 23 条，实际 5"
+    },
+    {
+      "severity": "error",
+      "code": "TAGLINE_TOO_LONG",
+      "file": "sql-query.json",
+      "id": "sql-select",
+      "message": "tagline 必须非空且 ≤22 汉字（当前 24）"
+    },
+    {
+      "severity": "error",
+      "code": "EXAMPLE_PLACEHOLDER",
+      "file": "sql-query.json",
+      "id": "sql-select",
+      "message": "examples[0] 含 <占位符>，示例必须可直接执行：SELECT <列名> FROM users;"
+    },
+    {
+      "severity": "error",
+      "code": "MARKETING_WORD",
+      "file": "sql-query.json",
+      "id": "sql-select",
+      "message": "出现营销/夸张词「史上最全」"
+    },
+    {
+      "severity": "error",
+      "code": "PLAIN_LENGTH",
+      "file": "sql-query.json",
+      "id": "sql-where",
+      "message": "plain 必须是 60–180 可见字符（当前 4）"
+    },
+    {
+      "severity": "error",
+      "code": "SYNTAX_START",
+      "file": "sql-query.json",
+      "id": "sql-where",
+      "message": "syntax 应以 WHERE 开头（当前：SELECT <列名>, ...\nFROM <表名>\n[WHERE <条件>];）"
+    },
+    {
+      "severity": "error",
+      "code": "SYNTAX_START",
+      "file": "sql-query.json",
+      "id": "sql-order-by",
+      "message": "syntax 应以 ORDER 开头（当前：SELECT <列名>, ...\nFROM <表名>\n[WHERE <条件>];）"
+    },
+    {
+      "severity": "error",
+      "code": "RELATED_SELF",
+      "file": "sql-query.json",
+      "id": "sql-limit",
+      "message": "related 不能引用自己"
+    },
+    {
+      "severity": "warning",
+      "code": "MODULE_COUNT_MISMATCH",
+      "file": "sql-query.json",
+      "id": "sql-query",
+      "message": "模块 sql-query 应有 14 条，实际 5"
+    },
+    {
+      "severity": "warning",
+      "code": "MODULE_COUNT_MISMATCH",
+      "file": "sql-query.json",
+      "id": "sql-dml",
+      "message": "模块 sql-dml 应有 9 条，实际 0"
+    },
+    {
+      "severity": "warning",
+      "code": "ITEM_COUNT_MISMATCH",
+      "file": "sql-ddl.json",
+      "id": null,
+      "message": "应有 25 条，实际 4"
+    },
+    {
+      "severity": "error",
+      "code": "MODULE_NOT_ALLOWED",
+      "file": "sql-ddl.json",
+      "id": "sql-update",
+      "message": "module sql-dml 不属于 sql-ddl.json（本文件允许：sql-ddl、sql-index、sql-transaction）"
+    },
+    {
+      "severity": "error",
+      "code": "DESTRUCTIVE_NO_WHERE",
+      "file": "sql-ddl.json",
+      "id": "sql-update",
+      "message": "examples[0] 的 UPDATE/DELETE 没有 WHERE，示例会全表修改/删除：UPDATE users SET status = 'x';"
+    },
+    {
+      "severity": "error",
+      "code": "MODULE_NOT_ALLOWED",
+      "file": "sql-ddl.json",
+      "id": "sql-delete",
+      "message": "module sql-dml 不属于 sql-ddl.json（本文件允许：sql-ddl、sql-index、sql-transaction）"
+    },
+    {
+      "severity": "error",
+      "code": "DESTRUCTIVE_NO_WHERE",
+      "file": "sql-ddl.json",
+      "id": "sql-delete",
+      "message": "examples[0] 的 UPDATE/DELETE 没有 WHERE，示例会全表修改/删除：DELETE FROM users;"
+    },
+    {
+      "severity": "warning",
+      "code": "MODULE_COUNT_MISMATCH",
+      "file": "sql-ddl.json",
+      "id": "sql-ddl",
+      "message": "模块 sql-ddl 应有 10 条，实际 0"
+    },
+    {
+      "severity": "warning",
+      "code": "MODULE_COUNT_MISMATCH",
+      "file": "sql-ddl.json",
+      "id": "sql-index",
+      "message": "模块 sql-index 应有 7 条，实际 1"
+    },
+    {
+      "severity": "warning",
+      "code": "MODULE_COUNT_MISMATCH",
+      "file": "sql-ddl.json",
+      "id": "sql-transaction",
+      "message": "模块 sql-transaction 应有 8 条，实际 1"
+    },
+    {
+      "severity": "warning",
+      "code": "ITEM_COUNT_MISMATCH",
+      "file": "sql-mysql.json",
+      "id": null,
+      "message": "应有 22 条，实际 4"
+    },
+    {
+      "severity": "error",
+      "code": "GRANT_TOO_BROAD",
+      "file": "sql-mysql.json",
+      "id": "sql-grant",
+      "message": "examples[0] 使用了 GRANT ALL / ALL PRIVILEGES，违反最小权限红线"
+    },
+    {
+      "severity": "error",
+      "code": "GRANT_ROOT",
+      "file": "sql-mysql.json",
+      "id": "sql-grant",
+      "message": "examples[1] 直接给 root 授权，违反安全红线"
+    },
+    {
+      "severity": "error",
+      "code": "GRANT_TOO_BROAD",
+      "file": "sql-mysql.json",
+      "id": "sql-grant",
+      "message": "GRANT 示例使用 ALL/ALL PRIVILEGES，应只演示最小权限"
+    },
+    {
+      "severity": "error",
+      "code": "DOC_URL_INVALID",
+      "file": "sql-mysql.json",
+      "id": "sql-show-index",
+      "message": "docs[0] 不是 MySQL 8.0/8.4 手册具体页面：https://www.w3schools.com/sql/sql_create_index.asp"
+    },
+    {
+      "severity": "warning",
+      "code": "MODULE_COUNT_MISMATCH",
+      "file": "sql-mysql.json",
+      "id": "sql-function",
+      "message": "模块 sql-function 应有 11 条，实际 0"
+    },
+    {
+      "severity": "warning",
+      "code": "MODULE_COUNT_MISMATCH",
+      "file": "sql-mysql.json",
+      "id": "sql-mysql",
+      "message": "模块 sql-mysql 应有 11 条，实际 4"
+    },
+    {
+      "severity": "error",
+      "code": "EXEC_SYNTAX",
+      "file": "sql-query.json",
+      "id": "sql-select",
+      "message": "examples[0] 执行失败（MySQL 1064）：You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near '<列名> FROM users' at line 1 | SQL: SELECT <列名> FROM users;"
+    },
+    {
+      "severity": "error",
+      "code": "EXEC_SYNTAX",
+      "file": "sql-query.json",
+      "id": "sql-order-by",
+      "message": "examples[0] 执行失败（MySQL 1064）：You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'SELEC id FROM users ORDER BY id' at line 1 | SQL: SELEC id FROM users ORDER BY id;"
+    },
+    {
+      "severity": "error",
+      "code": "EXEC_ONLY_FULL_GROUP_BY",
+      "file": "sql-query.json",
+      "id": "sql-group-by",
+      "message": "examples[0] 执行失败（MySQL 1055）：Expression #2 of SELECT list is not in GROUP BY clause and contains nonaggregated column 'sqlqa_audit.users.age' which is not functionally dependent on columns in GROUP BY clause; this is incompatible with sql_mode=only_full_group_by | SQL: SELECT name, age FROM users GROUP BY name;"
+    }
+  ]
+}

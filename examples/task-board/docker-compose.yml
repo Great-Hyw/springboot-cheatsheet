@@ -1,0 +1,72 @@
+# Task Board 全栈一键启动：MySQL 8.0 + Spring Boot 3 后端 + Nginx 前端。
+# 使用前先准备环境变量：cp .env.example .env（至少修改密码与 APP_JWT_SECRET）。
+services:
+  mysql:
+    image: "mysql:8.0"
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD}"
+      MYSQL_DATABASE: "${MYSQL_DATABASE:-taskboard}"
+      MYSQL_USER: "${MYSQL_USER:-taskboard}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
+      TZ: "Asia/Shanghai"
+    volumes:
+      - "mysql-data:/var/lib/mysql"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - taskboard
+
+  backend:
+    build:
+      context: "./backend"
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: "mysql"
+      SERVER_PORT: "8080"
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-taskboard}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=utf8"
+      SPRING_DATASOURCE_USERNAME: "${MYSQL_USER:-taskboard}"
+      SPRING_DATASOURCE_PASSWORD: "${MYSQL_PASSWORD}"
+      APP_JWT_SECRET: "${APP_JWT_SECRET}"
+      APP_JWT_TTL_SECONDS: "${APP_JWT_TTL_SECONDS:-7200}"
+      APP_STORAGE_DIR: "/app/uploads"
+      APP_CORS_ORIGINS: "${APP_CORS_ORIGINS:-http://localhost:18081,http://127.0.0.1:18081}"
+    ports:
+      - "${BACKEND_PORT:-18080}:8080"
+    volumes:
+      - "attachments:/app/uploads"
+    healthcheck:
+      # 运行镜像为 Ubuntu 基础（eclipse-temurin:17-jre），用 bash 的 /dev/tcp 探测，避免额外安装 curl。
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"status\":\"UP\"' <&3"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - taskboard
+
+  frontend:
+    build:
+      context: "./frontend"
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-18081}:80"
+    networks:
+      - taskboard
+
+volumes:
+  mysql-data:
+  attachments:
+
+networks:
+  taskboard:
+    driver: bridge

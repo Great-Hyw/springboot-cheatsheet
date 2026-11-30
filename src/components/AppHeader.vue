@@ -2,6 +2,7 @@
 import { useFavorites } from '../composables/useFavorites'
 import { useSearch } from '../composables/useSearch'
 import { useTheme } from '../composables/useTheme'
+import { methodsStats } from '../data/methods'
 
 defineEmits(['toggle-sidebar'])
 
@@ -23,7 +24,7 @@ const { isDark, label, toggleTheme } = useTheme()
         <span class="brand-mark">SB</span>
         <span class="brand-text">
           <strong>SpringBoot 速查</strong>
-          <small>注解 · 知识 · 专题 · 命令</small>
+          <small>注解 · 知识 · 专题 · SQL · API · 命令</small>
         </span>
         <span class="brand-badge">3.5</span>
       </RouterLink>
@@ -32,6 +33,8 @@ const { isDark, label, toggleTheme } = useTheme()
         <RouterLink to="/annotations">注解速查</RouterLink>
         <RouterLink to="/knowledge">知识库</RouterLink>
         <RouterLink to="/topics">实战专题</RouterLink>
+        <RouterLink to="/sql">SQL 速查</RouterLink>
+        <RouterLink v-if="methodsStats.total" to="/methods">常用 API</RouterLink>
         <RouterLink to="/commands">命令速查</RouterLink>
         <RouterLink to="/favorites">
           收藏<span v-if="total" class="nav-count">{{ total }}</span>
@@ -44,7 +47,7 @@ const { isDark, label, toggleTheme } = useTheme()
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />
           </svg>
-          <span class="search-trigger__text">搜索注解 / 知识 / 专题 / 命令</span>
+          <span class="search-trigger__text">搜索注解 / 知识 / 专题 / SQL / API / 命令</span>
           <kbd>⌘K</kbd>
         </button>
 

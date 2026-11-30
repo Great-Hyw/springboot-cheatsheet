@@ -1,0 +1,20 @@
+{
+  "name": "task-board-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Task Board 示例前端：Vue 3 + Vue Router 4 + Vite 7，无 UI 库，手写 CSS",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "vue": "^3.5.46",
+    "vue-router": "^4.6.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.11",
+    "vite": "^7.3.8"
+  }
+}

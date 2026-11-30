@@ -1,0 +1,7 @@
+# 依赖
+node_modules/
+
+# render-check 截图与临时产物
+tmp/
+# 示例工程本地环境变量
+.env

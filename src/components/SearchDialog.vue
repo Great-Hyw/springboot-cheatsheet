@@ -17,6 +17,12 @@ const groups = computed(() => {
   if (results.value.topics.length) {
     list.push({ key: 'topic', type: 'topic', label: '实战专题', rows: results.value.topics })
   }
+  if (results.value.sql.length) {
+    list.push({ key: 'sql', type: 'sql', label: 'SQL 语句', rows: results.value.sql })
+  }
+  if (results.value.methods.length) {
+    list.push({ key: 'methods', type: 'method', label: '常用类与方法', rows: results.value.methods })
+  }
   if (results.value.linux.length) {
     list.push({ key: 'linux', type: 'command', tool: 'linux', label: 'Linux 命令', rows: results.value.linux })
   }
@@ -65,6 +71,8 @@ function pathOf(item) {
   if (item.type === 'annotation') return `#/annotations/${item.id}`
   if (item.type === 'knowledge') return `#/knowledge/${item.id}`
   if (item.type === 'topic') return `#/topics/${item.topic}/${item.id}`
+  if (item.type === 'sql') return `#/sql/${item.id}`
+  if (item.type === 'method') return `#/methods/${item.id}`
   return `#/commands/${item.tool}/${item.id}`
 }
 
@@ -82,6 +90,8 @@ function iconOf(item) {
   if (item.type === 'annotation') return '@'
   if (item.type === 'knowledge') return '文'
   if (item.type === 'topic') return '专'
+  if (item.type === 'sql') return 'S'
+  if (item.type === 'method') return 'M'
   return item.tool === 'linux' ? 'L' : 'G'
 }
 
@@ -92,7 +102,9 @@ function titleOf(item) {
 function badgeOf(item) {
   if (item.type === 'annotation') return '注解'
   if (item.type === 'knowledge') return '知识'
-  if (item.type === 'topic') return '专题'
+  if (item.type === 'topic') return item.topicLabel || '专题'
+  if (item.type === 'sql') return 'SQL'
+  if (item.type === 'method') return item.badge || 'API'
   return item.toolLabel || item.tool
 }
 
@@ -123,7 +135,7 @@ function closeOnOverlay(e) {
             ref="inputRef"
             v-model="query"
             type="search"
-            placeholder="搜注解名、包名、专题、命令或知识主题…"
+            placeholder="搜注解名、包名、专题、SQL 语句、常用类、命令或知识主题…"
             autocomplete="off"
             spellcheck="false"
             aria-label="搜索关键词"
@@ -145,7 +157,7 @@ function closeOnOverlay(e) {
                 @click.prevent="go(row.item)"
                 @mouseenter="activeIndex = indexOfRow(group.key, i)"
               >
-                <span class="search-item__icon" :class="{ 'search-item__icon--cmd': group.type === 'command', 'search-item__icon--topic': group.type === 'topic' }">{{ iconOf(row.item) }}</span>
+                <span class="search-item__icon" :class="{ 'search-item__icon--cmd': group.type === 'command', 'search-item__icon--topic': group.type === 'topic', 'search-item__icon--sql': group.type === 'sql' || group.type === 'method' }">{{ iconOf(row.item) }}</span>
                 <span class="search-item__body">
                   <span class="search-item__title">{{ titleOf(row.item) }}</span>
                   <span class="search-item__sub">{{ row.item.subtitle }}</span>

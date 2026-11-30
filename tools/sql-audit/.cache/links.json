@@ -1,0 +1,662 @@
+{
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/select.html": {
+    "status": 200,
+    "fetchedAt": 1795755314966,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/select.html": {
+    "status": 200,
+    "fetchedAt": 1795755314966,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/show-databases.html": {
+    "status": 200,
+    "fetchedAt": 1795755314966,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/show-databases.html": {
+    "status": 200,
+    "fetchedAt": 1795755314966,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/commit.html": {
+    "status": 200,
+    "fetchedAt": 1795755314966,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/commit.html": {
+    "status": 200,
+    "fetchedAt": 1795755314966,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/order-by-optimization.html": {
+    "status": 200,
+    "fetchedAt": 1795755314966,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/order-by-optimization.html": {
+    "status": 200,
+    "fetchedAt": 1795755314966,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/create-index.html": {
+    "status": 200,
+    "fetchedAt": 1795755314966,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/create-index.html": {
+    "status": 200,
+    "fetchedAt": 1795755314966,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/describe.html": {
+    "status": 200,
+    "fetchedAt": 1795755314966,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/describe.html": {
+    "status": 200,
+    "fetchedAt": 1795755314966,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/delete.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/delete.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/insert-select.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/insert-select.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/insert-on-duplicate.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/insert-on-duplicate.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/join.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/join.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/replace.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/replace.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/truncate-table.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/truncate-table.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/subqueries.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/subqueries.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/exists-and-not-exists-subqueries.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/exists-and-not-exists-subqueries.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/insert.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/insert.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/union.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/union.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/with.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/with.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/update.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/update.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/group-by-handling.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/group-by-handling.html": {
+    "status": 200,
+    "fetchedAt": 1795755467997,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/aggregate-functions.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/aggregate-functions.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/charset-charsets.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/charset-charsets.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/alter-table.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/alter-table.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/char.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/char.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/column-indexes.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/column-indexes.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/create-table-check-constraints.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/create-table-check-constraints.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/create-table-foreign-keys.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/create-table-foreign-keys.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/create-database.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/create-database.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/create-view.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/create-view.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/date-and-time-functions.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/date-and-time-functions.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/create-table.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/create-table.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/drop-table.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/drop-table.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/charset.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/charset.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/flow-control-functions.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/flow-control-functions.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/grant.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/grant.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/explain-output.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/explain-output.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/explain.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/explain.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/implicit-commit.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/implicit-commit.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/index-hints.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/index-hints.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/innodb-deadlocks-handling.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/innodb-deadlocks-handling.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/innodb-deadlocks.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/innodb-deadlocks.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/innodb-locking-reads.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/innodb-locking-reads.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/integer-types.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/integer-types.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/innodb-parameters.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/innodb-parameters.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/mathematical-functions.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/mathematical-functions.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/innodb-transaction-isolation-levels.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/innodb-transaction-isolation-levels.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/multiple-column-indexes.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/multiple-column-indexes.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/optimize-table.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/optimize-table.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/json-search-functions.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/json-search-functions.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/show-columns.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/show-columns.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/mysql-indexes.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/mysql-indexes.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/show-create-table.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/show-create-table.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/primary-key-optimization.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/primary-key-optimization.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/show-engine.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/show-engine.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/set-transaction.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/set-transaction.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/show-engines.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/show-engines.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/show-index.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/show-index.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/slow-query-log.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/slow-query-log.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/show-variables.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/show-variables.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/savepoint.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/savepoint.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/string-functions.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/string-functions.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/window-function-descriptions.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/window-function-descriptions.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/window-functions-frames.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/window-functions-frames.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/window-functions-usage.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/window-functions-usage.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/show-processlist.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/show-processlist.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/table-scan-avoidance.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/table-scan-avoidance.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  },
+  "https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/working-with-null.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": false
+  },
+  "https://dev.mysql.com/doc/refman/8.0/en/working-with-null.html": {
+    "status": 200,
+    "fetchedAt": 1795755576187,
+    "viaMirror": true
+  }
+}

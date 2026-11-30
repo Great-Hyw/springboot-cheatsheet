@@ -1,0 +1,509 @@
+{
+  "schemaVersion": 1,
+  "tool": "redis-audit",
+  "generatedAt": "2026-11-29T15:24:02.304Z",
+  "options": {
+    "dataDir": "D:\\windowsisland\\springboot-cheatsheet\\tools\\redis-audit\\fixtures\\good",
+    "checkLinks": false
+  },
+  "summary": {
+    "files": 2,
+    "filesExpected": 2,
+    "items": 10,
+    "errors": 0,
+    "warnings": 54,
+    "infos": 0,
+    "verdict": "review-warnings",
+    "sampleSize": 4,
+    "linkChecks": {
+      "enabled": false,
+      "total": 0,
+      "ok": 0,
+      "failed": 0,
+      "unreachable": 0,
+      "cached": 0
+    }
+  },
+  "perFile": [
+    {
+      "file": "knowledge-c.json",
+      "exists": true,
+      "count": 5,
+      "expected": 5,
+      "cjk": [
+        {
+          "id": "redis-basics",
+          "cjk": 634,
+          "sources": 1
+        },
+        {
+          "id": "redis-data-types",
+          "cjk": 634,
+          "sources": 1
+        },
+        {
+          "id": "redis-persistence",
+          "cjk": 634,
+          "sources": 1
+        },
+        {
+          "id": "redis-expiration-eviction",
+          "cjk": 634,
+          "sources": 1
+        },
+        {
+          "id": "redis-cache-problems",
+          "cjk": 634,
+          "sources": 1
+        }
+      ]
+    },
+    {
+      "file": "knowledge-d.json",
+      "exists": true,
+      "count": 5,
+      "expected": 5,
+      "cjk": [
+        {
+          "id": "redis-distributed-lock",
+          "cjk": 634,
+          "sources": 1
+        },
+        {
+          "id": "redis-replication-cluster",
+          "cjk": 634,
+          "sources": 1
+        },
+        {
+          "id": "redis-spring-data",
+          "cjk": 634,
+          "sources": 1
+        },
+        {
+          "id": "redis-pubsub-streams",
+          "cjk": 634,
+          "sources": 1
+        },
+        {
+          "id": "redis-ops",
+          "cjk": 634,
+          "sources": 1
+        }
+      ]
+    }
+  ],
+  "byCode": {
+    "DUPLICATE_SUMMARY": 9,
+    "NEAR_DUPLICATE": 45
+  },
+  "sample": [
+    {
+      "file": "knowledge-d.json",
+      "id": "redis-ops",
+      "title": "Redis B 主题文章第 5 篇说明"
+    },
+    {
+      "file": "knowledge-d.json",
+      "id": "redis-replication-cluster",
+      "title": "Redis B 主题文章第 2 篇说明"
+    },
+    {
+      "file": "knowledge-c.json",
+      "id": "redis-cache-problems",
+      "title": "Redis A 主题文章第 5 篇说明"
+    },
+    {
+      "file": "knowledge-c.json",
+      "id": "redis-persistence",
+      "title": "Redis A 主题文章第 3 篇说明"
+    }
+  ],
+  "linkChecks": {
+    "enabled": false,
+    "total": 0,
+    "ok": 0,
+    "failed": 0,
+    "unreachable": 0,
+    "cached": 0
+  },
+  "issues": [
+    {
+      "severity": "warning",
+      "code": "DUPLICATE_SUMMARY",
+      "file": "knowledge-c.json",
+      "id": "redis-data-types",
+      "message": "summary 与其它篇重复"
+    },
+    {
+      "severity": "warning",
+      "code": "DUPLICATE_SUMMARY",
+      "file": "knowledge-c.json",
+      "id": "redis-persistence",
+      "message": "summary 与其它篇重复"
+    },
+    {
+      "severity": "warning",
+      "code": "DUPLICATE_SUMMARY",
+      "file": "knowledge-c.json",
+      "id": "redis-expiration-eviction",
+      "message": "summary 与其它篇重复"
+    },
+    {
+      "severity": "warning",
+      "code": "DUPLICATE_SUMMARY",
+      "file": "knowledge-c.json",
+      "id": "redis-cache-problems",
+      "message": "summary 与其它篇重复"
+    },
+    {
+      "severity": "warning",
+      "code": "DUPLICATE_SUMMARY",
+      "file": "knowledge-d.json",
+      "id": "redis-distributed-lock",
+      "message": "summary 与其它篇重复"
+    },
+    {
+      "severity": "warning",
+      "code": "DUPLICATE_SUMMARY",
+      "file": "knowledge-d.json",
+      "id": "redis-replication-cluster",
+      "message": "summary 与其它篇重复"
+    },
+    {
+      "severity": "warning",
+      "code": "DUPLICATE_SUMMARY",
+      "file": "knowledge-d.json",
+      "id": "redis-spring-data",
+      "message": "summary 与其它篇重复"
+    },
+    {
+      "severity": "warning",
+      "code": "DUPLICATE_SUMMARY",
+      "file": "knowledge-d.json",
+      "id": "redis-pubsub-streams",
+      "message": "summary 与其它篇重复"
+    },
+    {
+      "severity": "warning",
+      "code": "DUPLICATE_SUMMARY",
+      "file": "knowledge-d.json",
+      "id": "redis-ops",
+      "message": "summary 与其它篇重复"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-basics",
+      "message": "与 knowledge-c.json › redis-data-types 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-basics",
+      "message": "与 knowledge-c.json › redis-persistence 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-basics",
+      "message": "与 knowledge-c.json › redis-expiration-eviction 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-basics",
+      "message": "与 knowledge-c.json › redis-cache-problems 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-basics",
+      "message": "与 knowledge-d.json › redis-distributed-lock 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-basics",
+      "message": "与 knowledge-d.json › redis-replication-cluster 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-basics",
+      "message": "与 knowledge-d.json › redis-spring-data 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-basics",
+      "message": "与 knowledge-d.json › redis-pubsub-streams 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-basics",
+      "message": "与 knowledge-d.json › redis-ops 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-data-types",
+      "message": "与 knowledge-c.json › redis-persistence 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-data-types",
+      "message": "与 knowledge-c.json › redis-expiration-eviction 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-data-types",
+      "message": "与 knowledge-c.json › redis-cache-problems 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-data-types",
+      "message": "与 knowledge-d.json › redis-distributed-lock 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-data-types",
+      "message": "与 knowledge-d.json › redis-replication-cluster 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-data-types",
+      "message": "与 knowledge-d.json › redis-spring-data 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-data-types",
+      "message": "与 knowledge-d.json › redis-pubsub-streams 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-data-types",
+      "message": "与 knowledge-d.json › redis-ops 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-persistence",
+      "message": "与 knowledge-c.json › redis-expiration-eviction 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-persistence",
+      "message": "与 knowledge-c.json › redis-cache-problems 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-persistence",
+      "message": "与 knowledge-d.json › redis-distributed-lock 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-persistence",
+      "message": "与 knowledge-d.json › redis-replication-cluster 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-persistence",
+      "message": "与 knowledge-d.json › redis-spring-data 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-persistence",
+      "message": "与 knowledge-d.json › redis-pubsub-streams 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-persistence",
+      "message": "与 knowledge-d.json › redis-ops 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-expiration-eviction",
+      "message": "与 knowledge-c.json › redis-cache-problems 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-expiration-eviction",
+      "message": "与 knowledge-d.json › redis-distributed-lock 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-expiration-eviction",
+      "message": "与 knowledge-d.json › redis-replication-cluster 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-expiration-eviction",
+      "message": "与 knowledge-d.json › redis-spring-data 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-expiration-eviction",
+      "message": "与 knowledge-d.json › redis-pubsub-streams 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-expiration-eviction",
+      "message": "与 knowledge-d.json › redis-ops 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-cache-problems",
+      "message": "与 knowledge-d.json › redis-distributed-lock 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-cache-problems",
+      "message": "与 knowledge-d.json › redis-replication-cluster 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-cache-problems",
+      "message": "与 knowledge-d.json › redis-spring-data 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-cache-problems",
+      "message": "与 knowledge-d.json › redis-pubsub-streams 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-c.json",
+      "id": "redis-cache-problems",
+      "message": "与 knowledge-d.json › redis-ops 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-d.json",
+      "id": "redis-distributed-lock",
+      "message": "与 knowledge-d.json › redis-replication-cluster 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-d.json",
+      "id": "redis-distributed-lock",
+      "message": "与 knowledge-d.json › redis-spring-data 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-d.json",
+      "id": "redis-distributed-lock",
+      "message": "与 knowledge-d.json › redis-pubsub-streams 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-d.json",
+      "id": "redis-distributed-lock",
+      "message": "与 knowledge-d.json › redis-ops 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-d.json",
+      "id": "redis-replication-cluster",
+      "message": "与 knowledge-d.json › redis-spring-data 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-d.json",
+      "id": "redis-replication-cluster",
+      "message": "与 knowledge-d.json › redis-pubsub-streams 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-d.json",
+      "id": "redis-replication-cluster",
+      "message": "与 knowledge-d.json › redis-ops 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-d.json",
+      "id": "redis-spring-data",
+      "message": "与 knowledge-d.json › redis-pubsub-streams 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-d.json",
+      "id": "redis-spring-data",
+      "message": "与 knowledge-d.json › redis-ops 高度相似（jaccard 1.00）"
+    },
+    {
+      "severity": "warning",
+      "code": "NEAR_DUPLICATE",
+      "file": "knowledge-d.json",
+      "id": "redis-pubsub-streams",
+      "message": "与 knowledge-d.json › redis-ops 高度相似（jaccard 1.00）"
+    }
+  ]
+}

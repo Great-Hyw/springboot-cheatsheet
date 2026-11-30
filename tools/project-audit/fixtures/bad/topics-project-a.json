@@ -1,0 +1,96 @@
+{
+  "generatedBy": "project-writer-a",
+  "topic": "project",
+  "items": [
+    {
+      "id": "project-overview",
+      "title": "项目章节：project-overview 的说明",
+      "level": "入门",
+      "readingMinutes": 5,
+      "summary": "这一章说明该部分的工作内容、实现方式、验证命令以及常见问题。",
+      "tags": [
+        "项目实战",
+        "Spring Boot"
+      ],
+      "sources": [
+        {
+          "label": "某教程",
+          "url": "https://www.w3schools.com/java/"
+        }
+      ],
+      "content": "## 代码怎么写\n\n看下面的代码：\n\n```java\npublic class NotInProject { void nope() {} }\n```\n\n\n## 怎么验证\n\n运行 `mvn -q clean test`，预期 Tests run: 12, Failures: 0。\n\n## 常见坑\n\n- 现象 → 原因 → 改法\n- 字段没写列名 → MySQL 大小写差异 → 显式 @Column\n- 时间字段为 null → 忘了 @PrePersist → 补回调\n\n全网最全的教程，必考。"
+    },
+    {
+      "id": "project-skeleton",
+      "title": "项目章节：project-skeleton 的说明",
+      "level": "进阶",
+      "readingMinutes": 5,
+      "summary": "这一章说明该部分的工作内容、实现方式、验证命令以及常见问题。",
+      "tags": [
+        "项目实战",
+        "Spring Boot"
+      ],
+      "sources": [
+        {
+          "label": "某教程",
+          "url": "https://www.w3schools.com/java/"
+        }
+      ],
+      "content": "## 代码怎么写\n\n看下面的代码：\n\n```java\npublic class NotInProject { void nope() {} }\n```\n\n\n## 怎么验证\n\n运行 `mvn -q clean test`，预期 Tests run: 12, Failures: 0。\n\n## 常见坑\n\n- 现象 → 原因 → 改法\n- 字段没写列名 → MySQL 大小写差异 → 显式 @Column\n- 时间字段为 null → 忘了 @PrePersist → 补回调\n\n全网最全的教程，必考。"
+    },
+    {
+      "id": "project-entity",
+      "title": "项目章节：project-entity 的说明",
+      "level": "入门",
+      "readingMinutes": 5,
+      "summary": "这一章说明该部分的工作内容、实现方式、验证命令以及常见问题。",
+      "tags": [
+        "项目实战",
+        "Spring Boot"
+      ],
+      "sources": [
+        {
+          "label": "某教程",
+          "url": "https://www.w3schools.com/java/"
+        }
+      ],
+      "content": "## 代码怎么写\n\n看下面的代码：\n\n```java\npublic class NotInProject { void nope() {} }\n```\n\n\n## 怎么验证\n\n运行 `mvn -q clean test`，预期 Tests run: 12, Failures: 0。\n\n## 常见坑\n\n- 现象 → 原因 → 改法\n- 字段没写列名 → MySQL 大小写差异 → 显式 @Column\n- 时间字段为 null → 忘了 @PrePersist → 补回调\n\n全网最全的教程，必考。"
+    },
+    {
+      "id": "project-dto",
+      "title": "项目章节：project-dto 的说明",
+      "level": "进阶",
+      "readingMinutes": 5,
+      "summary": "这一章说明该部分的工作内容、实现方式、验证命令以及常见问题。",
+      "tags": [
+        "项目实战",
+        "Spring Boot"
+      ],
+      "sources": [
+        {
+          "label": "某教程",
+          "url": "https://www.w3schools.com/java/"
+        }
+      ],
+      "content": "## 代码怎么写\n\n看下面的代码：\n\n```java\npublic class NotInProject { void nope() {} }\n```\n\n\n## 怎么验证\n\n运行 `mvn -q clean test`，预期 Tests run: 12, Failures: 0。\n\n## 常见坑\n\n- 现象 → 原因 → 改法\n- 字段没写列名 → MySQL 大小写差异 → 显式 @Column\n- 时间字段为 null → 忘了 @PrePersist → 补回调\n\n全网最全的教程，必考。"
+    },
+    {
+      "id": "project-repository",
+      "title": "项目章节：project-repository 的说明",
+      "level": "入门",
+      "readingMinutes": 5,
+      "summary": "这一章说明该部分的工作内容、实现方式、验证命令以及常见问题。",
+      "tags": [
+        "项目实战",
+        "Spring Boot"
+      ],
+      "sources": [
+        {
+          "label": "某教程",
+          "url": "https://www.w3schools.com/java/"
+        }
+      ],
+      "content": "## 代码怎么写\n\n看下面的代码：\n\n```java\npublic class NotInProject { void nope() {} }\n```\n\n\n## 怎么验证\n\n运行 `mvn -q clean test`，预期 Tests run: 12, Failures: 0。\n\n## 常见坑\n\n- 现象 → 原因 → 改法\n- 字段没写列名 → MySQL 大小写差异 → 显式 @Column\n- 时间字段为 null → 忘了 @PrePersist → 补回调\n\n全网最全的教程，必考。"
+    }
+  ]
+}

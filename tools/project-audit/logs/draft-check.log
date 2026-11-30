@@ -1,0 +1,17 @@
+==== 项目实例文章校验 ====
+- 检查文件：topics-project-a.json / topics-project-b.json
+- 条目数：10
+
+⚠️  2 个警告
+  - topics-project-b.json items[0] (project-service): 代码围栏（java）与 examples/task-board 源码未逐字匹配，可能是节选——请人工确认
+  - topics-project-b.json items[0] (project-service): 代码围栏（java）与 examples/task-board 源码未逐字匹配，可能是节选——请人工确认
+
+❌ 5 个错误
+  - topics-project-b.json items[0] (project-service): 小节必须是 4 个且顺序固定（这一章做什么 / 代码怎么写 / 怎么验证 / 常见坑），实际：代码怎么写 / 怎么验证 / 常见坑
+  - topics-project-b.json items[1] (project-controller): 小节必须是 4 个且顺序固定（这一章做什么 / 代码怎么写 / 怎么验证 / 常见坑），实际：代码怎么写 / 怎么验证 / 常见坑
+  - topics-project-b.json items[2] (project-error): 小节必须是 4 个且顺序固定（这一章做什么 / 代码怎么写 / 怎么验证 / 常见坑），实际：代码怎么写 / 怎么验证 / 常见坑
+  - topics-project-b.json items[3] (project-test): 小节必须是 4 个且顺序固定（这一章做什么 / 代码怎么写 / 怎么验证 / 常见坑），实际：代码怎么写 / 怎么验证 / 常见坑
+  - topics-project-b.json items[4] (project-run): 小节必须是 4 个且顺序固定（这一章做什么 / 代码怎么写 / 怎么验证 / 常见坑），实际：代码怎么写 / 怎么验证 / 常见坑
+
+结果：未通过
+EXIT=1

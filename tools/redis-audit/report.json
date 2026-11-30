@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "tool": "redis-audit",
+  "generatedAt": "2026-11-29T15:39:55.854Z",
+  "options": {
+    "dataDir": "D:\\windowsisland\\springboot-cheatsheet\\src\\data",
+    "checkLinks": true
+  },
+  "summary": {
+    "files": 2,
+    "filesExpected": 2,
+    "items": 10,
+    "errors": 0,
+    "warnings": 1,
+    "infos": 10,
+    "verdict": "review-warnings",
+    "sampleSize": 4,
+    "linkChecks": {
+      "enabled": true,
+      "total": 24,
+      "ok": 23,
+      "failed": 0,
+      "unreachable": 0,
+      "blocked": 0,
+      "cached": 23
+    }
+  },
+  "perFile": [
+    {
+      "file": "knowledge-c.json",
+      "exists": true,
+      "count": 5,
+      "expected": 5,
+      "cjk": [
+        {
+          "id": "redis-basics",
+          "cjk": 962,
+          "sources": 2
+        },
+        {
+          "id": "redis-data-types",
+          "cjk": 730,
+          "sources": 3
+        },
+        {
+          "id": "redis-persistence",
+          "cjk": 857,
+          "sources": 3
+        },
+        {
+          "id": "redis-expiration-eviction",
+          "cjk": 833,
+          "sources": 3
+        },
+        {
+          "id": "redis-cache-problems",
+          "cjk": 1032,
+          "sources": 3
+        }
+      ]
+    },
+    {
+      "file": "knowledge-d.json",
+      "exists": true,
+      "count": 5,
+      "expected": 5,
+      "cjk": [
+        {
+          "id": "redis-distributed-lock",
+          "cjk": 994,
+          "sources": 2
+        },
+        {
+          "id": "redis-replication-cluster",
+          "cjk": 807,
+          "sources": 3
+        },
+        {
+          "id": "redis-spring-data",
+          "cjk": 603,
+          "sources": 3
+        },
+        {
+          "id": "redis-pubsub-streams",
+          "cjk": 672,
+          "sources": 3
+        },
+        {
+          "id": "redis-ops",
+          "cjk": 748,
+          "sources": 3
+        }
+      ]
+    }
+  ],
+  "byCode": {
+    "CMD_UNKNOWN": 1,
+    "JAVA_TYPE_UNVERIFIED": 2,
+    "JAVA_METHOD_UNVERIFIED": 7,
+    "LINK_HTTP_OTHER": 1
+  },
+  "sample": [
+    {
+      "file": "knowledge-d.json",
+      "id": "redis-ops",
+      "title": "线上运维：慢查询、SCAN 与内存指标"
+    },
+    {
+      "file": "knowledge-d.json",
+      "id": "redis-replication-cluster",
+      "title": "主从、哨兵与 Cluster：三种高可用形态怎么选"
+    },
+    {
+      "file": "knowledge-c.json",
+      "id": "redis-cache-problems",
+      "title": "缓存穿透、击穿、雪崩：一次未命中之后发生了什么"
+    },
+    {
+      "file": "knowledge-c.json",
+      "id": "redis-persistence",
+      "title": "RDB 与 AOF：重启之后数据还在吗"
+    }
+  ],
+  "linkChecks": {
+    "enabled": true,
+    "total": 24,
+    "ok": 23,
+    "failed": 0,
+    "unreachable": 0,
+    "blocked": 0,
+    "cached": 23
+  },
+  "issues": [
+    {
+      "severity": "info",
+      "code": "CMD_UNKNOWN",
+      "file": "knowledge-c.json",
+      "id": "redis-basics",
+      "message": "命令示例首词不在已知 Redis 命令表（人工确认）：OK"
+    },
+    {
+      "severity": "info",
+      "code": "JAVA_TYPE_UNVERIFIED",
+      "file": "knowledge-d.json",
+      "id": "redis-spring-data",
+      "message": "Java 围栏中出现未登记类型（人工确认）：RedisConfig"
+    },
+    {
+      "severity": "info",
+      "code": "JAVA_METHOD_UNVERIFIED",
+      "file": "knowledge-d.json",
+      "id": "redis-spring-data",
+      "message": "Java 围栏中出现链式方法（人工确认）：setConnectionFactory()"
+    },
+    {
+      "severity": "info",
+      "code": "JAVA_METHOD_UNVERIFIED",
+      "file": "knowledge-d.json",
+      "id": "redis-spring-data",
+      "message": "Java 围栏中出现链式方法（人工确认）：setKeySerializer()"
+    },
+    {
+      "severity": "info",
+      "code": "JAVA_METHOD_UNVERIFIED",
+      "file": "knowledge-d.json",
+      "id": "redis-spring-data",
+      "message": "Java 围栏中出现链式方法（人工确认）：setValueSerializer()"
+    },
+    {
+      "severity": "info",
+      "code": "JAVA_METHOD_UNVERIFIED",
+      "file": "knowledge-d.json",
+      "id": "redis-spring-data",
+      "message": "Java 围栏中出现链式方法（人工确认）：defaultCacheConfig()"
+    },
+    {
+      "severity": "info",
+      "code": "JAVA_TYPE_UNVERIFIED",
+      "file": "knowledge-d.json",
+      "id": "redis-spring-data",
+      "message": "Java 围栏中出现未登记类型（人工确认）：Task"
+    },
+    {
+      "severity": "info",
+      "code": "JAVA_METHOD_UNVERIFIED",
+      "file": "knowledge-d.json",
+      "id": "redis-spring-data",
+      "message": "Java 围栏中出现链式方法（人工确认）：findById()"
+    },
+    {
+      "severity": "info",
+      "code": "JAVA_METHOD_UNVERIFIED",
+      "file": "knowledge-d.json",
+      "id": "redis-spring-data",
+      "message": "Java 围栏中出现链式方法（人工确认）：findById()"
+    },
+    {
+      "severity": "info",
+      "code": "JAVA_METHOD_UNVERIFIED",
+      "file": "knowledge-d.json",
+      "id": "redis-spring-data",
+      "message": "Java 围栏中出现链式方法（人工确认）：orElseThrow()"
+    },
+    {
+      "severity": "warning",
+      "code": "LINK_HTTP_OTHER",
+      "file": "knowledge-c.json#redis-persistence",
+      "id": null,
+      "message": "链接 HTTP 503：https://github.com/redis/redis/blob/7.4/redis.conf"
+    }
+  ]
+}

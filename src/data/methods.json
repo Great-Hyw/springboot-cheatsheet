@@ -1,0 +1,1214 @@
+{
+  "generatedBy": "methods-writer",
+  "module": "methods",
+  "items": [
+    {
+      "id": "response-entity",
+      "groupId": "web",
+      "title": "ResponseEntity",
+      "fqcn": "org.springframework.http.ResponseEntity",
+      "since": "3.0",
+      "level": "入门",
+      "readingMinutes": 4,
+      "summary": "统一封装接口的 HTTP 状态码、响应头与响应体，替代直接返回业务对象。",
+      "tags": [
+        "Web",
+        "响应"
+      ],
+      "methods": [
+        {
+          "signature": "static <T> ResponseEntity<T> ok(T body)",
+          "desc": "200 成功响应，最常用的返回包装；无响应体时改用 noContent()。"
+        },
+        {
+          "signature": "static BodyBuilder status(HttpStatusCode status)",
+          "desc": "指定状态码，再链式 headers()/body() 组装响应。"
+        },
+        {
+          "signature": "static BodyBuilder created(URI location)",
+          "desc": "201 Created，同时把新资源地址写进 Location 响应头。"
+        },
+        {
+          "signature": "static HeadersBuilder<?> noContent(); static BodyBuilder badRequest()",
+          "desc": "noContent() 返回 HeadersBuilder<?>，只能 build() 收尾；badRequest() 返回 BodyBuilder，可继续 body() 写错误说明。"
+        },
+        {
+          "signature": "static <T> ResponseEntity<T> of(Optional<T> body)",
+          "desc": "Optional 有值返回 200，为空返回 404，可省掉 if 判断。"
+        },
+        {
+          "signature": "BodyBuilder headers(HttpHeaders headers)",
+          "desc": "一次性设置响应头，来自 ResponseEntity.HeadersBuilder。"
+        },
+        {
+          "signature": "ResponseEntity<T> BodyBuilder.body(T body)",
+          "desc": "设置响应体并直接返回 ResponseEntity，后面不能再接 build()。"
+        },
+        {
+          "signature": "ResponseEntity<T> HeadersBuilder.build()",
+          "desc": "不设置响应体时的收尾，如 notFound().build()，返回不可变 ResponseEntity。"
+        }
+      ],
+      "example": "```java\n@GetMapping(\"/users/{id}\")\npublic ResponseEntity<User> findById(@PathVariable Long id) {\n    return userRepository.findById(id)\n            .map(ResponseEntity::ok)\n            .orElseGet(() -> ResponseEntity.notFound().build());\n}\n\n@PostMapping(\"/users\")\npublic ResponseEntity<User> create(@RequestBody User user) {\n    User saved = userRepository.save(user);\n    return ResponseEntity.created(URI.create(\"/users/\" + saved.getId())).body(saved);\n}\n```",
+      "pitfalls": "1. ResponseEntity.ok(null) 与 noContent() 不等价：前者是 200 带空 body，前端按 JSON 解析照样失败；无内容请用 noContent()。\n2. 忘记 build() 或 body() 收尾：ResponseEntity.BodyBuilder 不是 ResponseEntity，直接 return 编译不过。\n3. of(Optional.empty()) 返回 404 而不是 200，拿它做单条查询时别再把空结果当成功处理。",
+      "sources": [
+        {
+          "label": "ResponseEntity Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/ResponseEntity.html"
+        }
+      ]
+    },
+    {
+      "id": "http-headers",
+      "groupId": "web",
+      "title": "HttpHeaders",
+      "fqcn": "org.springframework.http.HttpHeaders",
+      "since": "3.0",
+      "level": "入门",
+      "readingMinutes": 3,
+      "summary": "读写 HTTP 请求头与响应头，处理内容类型、鉴权、缓存条件等头部。",
+      "tags": [
+        "Web",
+        "HTTP"
+      ],
+      "methods": [
+        {
+          "signature": "void setContentType(MediaType mediaType)",
+          "desc": "设置 Content-Type，响应体类型由它决定。"
+        },
+        {
+          "signature": "void add(String headerName, String headerValue)",
+          "desc": "追加一个头值，同名头保留已有值。"
+        },
+        {
+          "signature": "void set(String headerName, String headerValue)",
+          "desc": "替换同名头的全部值，只保留本次设置。"
+        },
+        {
+          "signature": "void setBearerAuth(String token)",
+          "desc": "写入 Authorization: Bearer 头，token 不要自带前缀。"
+        },
+        {
+          "signature": "void setETag(String etag)",
+          "desc": "设置 ETag 响应头，配合条件请求做缓存校验。"
+        },
+        {
+          "signature": "void setIfNoneMatch(String etag)",
+          "desc": "设置 If-None-Match 条件请求头，常用于缓存刷新。"
+        },
+        {
+          "signature": "List<String> getIfNoneMatch()",
+          "desc": "读取 If-None-Match 的多个值，用来判断客户端缓存是否过期。"
+        },
+        {
+          "signature": "static final String IF_NONE_MATCH (If-None-Match 头名常量)",
+          "desc": "头名常量，避免手写字符串写错大小写。"
+        }
+      ],
+      "example": "```java\nString token = \"eyJhbGciOiJIUzI1NiJ9.probe.signature\";\nString requestId = UUID.randomUUID().toString();\n\nHttpHeaders headers = new HttpHeaders();\nheaders.setContentType(MediaType.APPLICATION_JSON);\nheaders.setBearerAuth(token);\nheaders.setETag(\"\\\"v1\\\"\");\nheaders.setIfNoneMatch(\"\\\"v1\\\"\");\nheaders.add(\"X-Request-Id\", requestId);\n```",
+      "pitfalls": "1. set 会替换同名头的全部值，add 才追加多值；想保留已有 Authorization 时误用 set 会把它覆盖掉。\n2. 条件请求头方法名是 setIfNoneMatch/getIfNoneMatch，没有 ifNoneMatch(String) 方法，别照 RestClient 的链式写法迁移。\n3. setBearerAuth 会自动补 \"Bearer \" 前缀，传参时再手动拼一次就变成 \"Bearer Bearer xxx\"。",
+      "sources": [
+        {
+          "label": "HttpHeaders Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/HttpHeaders.html"
+        }
+      ]
+    },
+    {
+      "id": "http-status",
+      "groupId": "web",
+      "title": "HttpStatus",
+      "fqcn": "org.springframework.http.HttpStatus",
+      "since": "3.0",
+      "level": "入门",
+      "readingMinutes": 3,
+      "summary": "枚举常用 HTTP 状态码，并提供 2xx/4xx/5xx 分类判断。",
+      "tags": [
+        "Web",
+        "状态码"
+      ],
+      "methods": [
+        {
+          "signature": "static final HttpStatus OK / CREATED / NO_CONTENT / BAD_REQUEST / NOT_FOUND / CONFLICT (枚举常量，可直接作 HttpStatusCode)",
+          "desc": "最常用状态码常量，直接用于 ResponseEntity.status()。"
+        },
+        {
+          "signature": "int value()",
+          "desc": "取数值状态码，落库或日志里需要 int 时用。"
+        },
+        {
+          "signature": "static HttpStatus valueOf(int statusCode)",
+          "desc": "把 int 转成枚举，非标准码会抛 IllegalArgumentException。"
+        },
+        {
+          "signature": "boolean is2xxSuccessful()",
+          "desc": "判断是否 2xx，处理成功分支时用。"
+        },
+        {
+          "signature": "boolean is4xxClientError()",
+          "desc": "判断是否 4xx，客户端参数错误分支用。"
+        },
+        {
+          "signature": "boolean is5xxServerError()",
+          "desc": "判断是否 5xx，服务端故障分支用。"
+        }
+      ],
+      "example": "```java\nint responseCode = 201;\nHttpStatus status = HttpStatus.valueOf(responseCode);\n\nif (status.is2xxSuccessful()) {\n    System.out.println(\"成功：\" + status.value() + \" \" + status.getReasonPhrase());\n}\nif (HttpStatus.BAD_REQUEST.is4xxClientError()) {\n    System.out.println(\"客户端错误\");\n}\nif (HttpStatus.INTERNAL_SERVER_ERROR.is5xxServerError()) {\n    System.out.println(\"服务端错误\");\n}\n```",
+      "pitfalls": "1. HttpStatus 是枚举，不能直接和 int 用 == 比较；要比较数值用 value()，或先 valueOf(int) 再比枚举。\n2. valueOf(int) 遇到非标准码（如网关透传的 499）抛 IllegalArgumentException，这类值请直接用 ResponseEntity.status(int)。\n3. is2xxSuccessful() 只覆盖 2xx；排除成功时别用 !is2xxSuccessful()，4xx/5xx 的合并判断用 isError()。",
+      "sources": [
+        {
+          "label": "HttpStatus Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/HttpStatus.html"
+        }
+      ]
+    },
+    {
+      "id": "media-type",
+      "groupId": "web",
+      "title": "MediaType",
+      "fqcn": "org.springframework.http.MediaType",
+      "since": "3.0",
+      "level": "入门",
+      "readingMinutes": 3,
+      "summary": "表示和解析 MIME 类型，设置 Content-Type、Accept 并判断类型兼容。",
+      "tags": [
+        "Web",
+        "MIME"
+      ],
+      "methods": [
+        {
+          "signature": "static final MediaType APPLICATION_JSON / TEXT_PLAIN / MULTIPART_FORM_DATA (常用 MIME 常量)",
+          "desc": "最常用的类型常量，直接传给 contentType()/accept()。"
+        },
+        {
+          "signature": "static final String APPLICATION_JSON_VALUE (application/json 字符串常量)",
+          "desc": "需要字符串形式的 MIME 时用，比如注解属性或头值。"
+        },
+        {
+          "signature": "static MediaType parseMediaType(String mediaType)",
+          "desc": "解析带参数的 MIME 串，格式不对抛 InvalidMediaTypeException。"
+        },
+        {
+          "signature": "boolean includes(MediaType other)",
+          "desc": "判断当前类型范围是否包含另一个类型，如 text/* 包含 text/plain。"
+        },
+        {
+          "signature": "boolean isCompatibleWith(MediaType other)",
+          "desc": "判断两个具体类型是否兼容，做 Accept 匹配时用。"
+        },
+        {
+          "signature": "static List<MediaType> parseMediaTypes(String mediaTypes)",
+          "desc": "解析逗号分隔的多个类型，处理 Accept 头时用。"
+        },
+        {
+          "signature": "double getQualityValue()",
+          "desc": "取 q 权重值，内容协商时决定优先级。"
+        }
+      ],
+      "example": "```java\nMediaType json = MediaType.parseMediaType(\"application/json;charset=UTF-8\");\nMediaType accept = MediaType.APPLICATION_JSON;\n\nboolean compatible = accept.isCompatibleWith(json);\nboolean includes = MediaType.APPLICATION_JSON.includes(MediaType.APPLICATION_PROBLEM_JSON);\n\nResponseEntity<String> response = ResponseEntity.ok()\n        .contentType(MediaType.APPLICATION_JSON)\n        .body(\"{\\\"ok\\\":true}\");\n```",
+      "pitfalls": "1. APPLICATION_JSON 不带 charset，需要显式字符集时用 parseMediaType(\"application/json;charset=UTF-8\")，手拼字符串容易漏分号。\n2. includes 判断的是「类型范围包含」，两端是否兼容要用 isCompatibleWith，选错会在内容协商时误判。\n3. MediaType 常量是共享对象，想改参数（如加 charset）要用 parseMediaType 生成新对象，别在原地改。",
+      "sources": [
+        {
+          "label": "MediaType Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/MediaType.html"
+        }
+      ]
+    },
+    {
+      "id": "problem-detail",
+      "groupId": "web",
+      "title": "ProblemDetail",
+      "fqcn": "org.springframework.http.ProblemDetail",
+      "since": "6.0",
+      "level": "入门",
+      "readingMinutes": 4,
+      "summary": "RFC 9457 标准错误响应体，替代自定义错误 JSON，统一接口错误格式。",
+      "tags": [
+        "Web",
+        "错误响应"
+      ],
+      "methods": [
+        {
+          "signature": "static ProblemDetail forStatus(HttpStatusCode status)",
+          "desc": "按状态码创建错误体，最快的最小错误响应。"
+        },
+        {
+          "signature": "static ProblemDetail forStatusAndDetail(HttpStatusCode status, String detail)",
+          "desc": "同时带状态码与 detail，最常用的工厂方法。"
+        },
+        {
+          "signature": "void setTitle(String title)",
+          "desc": "设置人类可读的错误标题，前端可直接展示。"
+        },
+        {
+          "signature": "void setDetail(String detail)",
+          "desc": "补充具体错误说明，常放异常消息。"
+        },
+        {
+          "signature": "void setProperty(String name, Object value)",
+          "desc": "加扩展字段，如错误码、字段名，会序列化进 JSON。"
+        },
+        {
+          "signature": "void setInstance(URI instance)",
+          "desc": "标记出错的请求路径，便于排查。"
+        },
+        {
+          "signature": "String getDetail()",
+          "desc": "读取 detail，统一异常处理器里常需要读取后改写。"
+        }
+      ],
+      "example": "```java\n@ExceptionHandler(IllegalArgumentException.class)\npublic ProblemDetail handleIllegalArgument(IllegalArgumentException ex) {\n    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());\n    problem.setTitle(\"参数不合法\");\n    problem.setProperty(\"code\", \"INVALID_ARGUMENT\");\n    problem.setInstance(URI.create(\"/users\"));\n    return problem;\n}\n```",
+      "pitfalls": "1. ProblemDetail 构造函数是 protected，不能 new，必须用 forStatus / forStatusAndDetail 工厂方法创建。\n2. setStatus 只改响应体里的 status 字段，不会改 HTTP 状态行；要同步响应码请返回 ResponseEntity.status(...).body(problem)。\n3. setProperty 的值必须能被 Jackson 序列化，塞异常对象会把堆栈信息泄露给前端。",
+      "sources": [
+        {
+          "label": "ProblemDetail Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/http/ProblemDetail.html"
+        },
+        {
+          "label": "Spring Framework 错误响应参考",
+          "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html"
+        }
+      ]
+    },
+    {
+      "id": "response-entity-exception-handler",
+      "groupId": "web",
+      "title": "ResponseEntity 异常基类",
+      "fqcn": "org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler",
+      "since": "3.2",
+      "level": "进阶",
+      "readingMinutes": 5,
+      "summary": "Spring MVC 全局异常处理基类，把常见 MVC 异常统一转成标准错误响应。",
+      "tags": [
+        "Web",
+        "异常处理"
+      ],
+      "methods": [
+        {
+          "signature": "@ExceptionHandler(IllegalStateException.class) ResponseEntity<Object> handleIllegalState(IllegalStateException ex, WebRequest request)",
+          "desc": "用法示例（非框架 API）：子类里用 @ExceptionHandler 声明业务异常的处理方法。"
+        },
+        {
+          "signature": "protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request)",
+          "desc": "统一收尾响应，覆写它可统一加 traceId 等头。"
+        },
+        {
+          "signature": "protected ResponseEntity<Object> createResponseEntity(Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request)",
+          "desc": "由响应体创建 ResponseEntity，ProblemDetail 会在这里被填入状态。"
+        },
+        {
+          "signature": "protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request)",
+          "desc": "覆写它自定义参数校验失败的响应结构。"
+        },
+        {
+          "signature": "protected ProblemDetail createProblemDetail(Exception ex, HttpStatusCode status, String defaultDetail, String detailMessageCode, Object[] detailMessageArguments, WebRequest request)",
+          "desc": "创建 ProblemDetail 错误体，可改默认 detail 文案。"
+        },
+        {
+          "signature": "final ResponseEntity<Object> handleException(Exception ex, WebRequest request)",
+          "desc": "基类统一入口，final 不能覆写，由框架调用。"
+        }
+      ],
+      "example": "```java\n@RestControllerAdvice\npublic static class GlobalExceptionHandler extends ResponseEntityExceptionHandler {\n\n    @ExceptionHandler(IllegalStateException.class)\n    public ResponseEntity<Object> handleIllegalState(IllegalStateException ex, WebRequest request) {\n        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());\n        return handleExceptionInternal(ex, body, new HttpHeaders(), HttpStatus.CONFLICT, request);\n    }\n\n    @Override\n    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,\n            HttpHeaders headers, HttpStatusCode status, WebRequest request) {\n        ProblemDetail body = createProblemDetail(ex, status, \"参数校验失败\", null, null, request);\n        return createResponseEntity(body, headers, status, request);\n    }\n}\n```",
+      "pitfalls": "1. 只继承基类不会自动处理业务异常，子类要加 @RestControllerAdvice 并自己写 @ExceptionHandler 方法。\n2. handleException 是 final，覆写它编译失败；要统一改响应请覆写 handleExceptionInternal 或 createResponseEntity。\n3. 基类只认识它内置的 MVC 异常，自定义异常不声明处理器会直接冒泡成 500。",
+      "sources": [
+        {
+          "label": "ResponseEntityExceptionHandler Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/mvc/method/annotation/ResponseEntityExceptionHandler.html"
+        }
+      ]
+    },
+    {
+      "id": "uri-components-builder",
+      "groupId": "web",
+      "title": "UriComponentsBuilder",
+      "fqcn": "org.springframework.web.util.UriComponentsBuilder",
+      "since": "3.1",
+      "level": "入门",
+      "readingMinutes": 4,
+      "summary": "安全地拼接 URL、路径变量与查询参数，避免手写字符串导致编码错误。",
+      "tags": [
+        "Web",
+        "URL"
+      ],
+      "methods": [
+        {
+          "signature": "static UriComponentsBuilder fromPath(String path)",
+          "desc": "从路径创建构建器，适合只有相对路径的场景。"
+        },
+        {
+          "signature": "static UriComponentsBuilder fromUriString(String uri)",
+          "desc": "从完整 URL 字符串创建，保留主机与已有参数。"
+        },
+        {
+          "signature": "UriComponentsBuilder path(String path)",
+          "desc": "追加路径段，会做路径转义。"
+        },
+        {
+          "signature": "UriComponentsBuilder queryParam(String name, Object... values)",
+          "desc": "追加查询参数，值会自动编码。"
+        },
+        {
+          "signature": "UriComponents build()",
+          "desc": "构建 UriComponents，此时变量还是占位符形态。"
+        },
+        {
+          "signature": "UriComponents UriComponents.expand(Object... uriVariables)",
+          "desc": "在 build() 得到的结果上按顺序填充变量（该方法声明在 UriComponents 上），得到最终地址。"
+        },
+        {
+          "signature": "UriComponentsBuilder encode()",
+          "desc": "编码路径与参数，中文、空格必须靠它处理。"
+        },
+        {
+          "signature": "String toUriString()",
+          "desc": "直接拿最终 URL 字符串，适合日志或转发场景。"
+        }
+      ],
+      "example": "```java\nURI uri = UriComponentsBuilder.fromUriString(\"https://example.com/api\")\n        .path(\"/users/{id}\")\n        .queryParam(\"expand\", \"roles\")\n        .encode()\n        .buildAndExpand(42)\n        .toUri();\n\nUriComponents components = UriComponentsBuilder.fromUriString(\"https://example.com/users/{id}\").build();\nURI expanded = components.expand(Map.of(\"id\", 42)).toUri();\n\nString raw = UriComponentsBuilder.fromPath(\"/api/users\").toUriString();\n```",
+      "pitfalls": "1. 参数值含中文或空格时要先 encode()，否则生成的 URL 非法；build() 之后再补 encode 已经太晚。\n2. buildAndExpand 返回 UriComponents，build(Object...) 直接返回 URI，两者返回值不同，别混着接。\n3. path() 会把整段当路径模板，参数值里含斜杠会被拆成多段；这种情况用 pathSegment。",
+      "sources": [
+        {
+          "label": "UriComponentsBuilder Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/util/UriComponentsBuilder.html"
+        }
+      ]
+    },
+    {
+      "id": "rest-client",
+      "groupId": "client",
+      "title": "RestClient",
+      "fqcn": "org.springframework.web.client.RestClient",
+      "since": "6.1",
+      "level": "入门",
+      "readingMinutes": 5,
+      "summary": "Spring 6.1 起的同步 HTTP 客户端，链式 API 替代 RestTemplate，适合服务间调用。",
+      "tags": [
+        "客户端",
+        "HTTP"
+      ],
+      "methods": [
+        {
+          "signature": "static RestClient create(String baseUrl); static RestClient.Builder builder()",
+          "desc": "快速创建客户端，或拿 Builder 配置 baseUrl、默认头。"
+        },
+        {
+          "signature": "RestClient.Builder baseUrl(String baseUrl)",
+          "desc": "设置基础地址，后续 uri() 只写相对路径。"
+        },
+        {
+          "signature": "RestClient.Builder defaultHeader(String headerName, String... headerValues)",
+          "desc": "设置所有请求共用的默认头，如鉴权、User-Agent。"
+        },
+        {
+          "signature": "RequestHeadersUriSpec<?> get(); RequestBodyUriSpec post()",
+          "desc": "声明 GET / POST 请求，返回对应的链式规格对象。"
+        },
+        {
+          "signature": "ResponseSpec RequestHeadersSpec.retrieve()",
+          "desc": "开始接收响应，后续用 body()/toEntity() 取出结果。"
+        },
+        {
+          "signature": "RequestBodySpec RequestBodySpec.body(Object body)",
+          "desc": "设置请求体，默认按 JSON 序列化对象。"
+        },
+        {
+          "signature": "ResponseSpec ResponseSpec.onStatus(Predicate<HttpStatusCode> statusPredicate, ResponseSpec.ErrorHandler errorHandler)",
+          "desc": "按状态码自定义异常处理，替代默认抛异常。"
+        },
+        {
+          "signature": "T RequestHeadersSpec.exchange(RequestHeadersSpec.ExchangeFunction<T> exchangeFunction)",
+          "desc": "直接拿到底层请求与响应，完全自定义读取逻辑；回调结束框架自动关闭响应。"
+        }
+      ],
+      "example": "```java\nRestClient client = RestClient.builder()\n        .baseUrl(\"https://api.example.com\")\n        .defaultHeader(\"Authorization\", \"Bearer token\")\n        .build();\n\nUser user = client.get().uri(\"/users/{id}\", 42).retrieve().body(User.class);\nResponseEntity<User> created = client.post()\n        .uri(\"/users\")\n        .contentType(MediaType.APPLICATION_JSON)\n        .body(new User(null, \"Tom\"))\n        .retrieve()\n        .toEntity(User.class);\nString health = client.get().uri(\"/health\").retrieve().body(String.class);\n```",
+      "pitfalls": "1. RestClient.create() 不会读取 Boot 配置，要让超时、拦截器生效，应注入 Boot 自动配置的 RestClient.Builder。\n2. 默认 4xx/5xx 抛 RestClientResponseException；想自己处理用 retrieve().onStatus(...)，并且要在 body() 之前配置。\n3. exchange() 回调结束后框架会自动关闭响应，不要在回调外缓存 ClientHttpResponse 或重复读取 body。",
+      "sources": [
+        {
+          "label": "RestClient Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/client/RestClient.html"
+        }
+      ]
+    },
+    {
+      "id": "rest-template",
+      "groupId": "client",
+      "title": "RestTemplate",
+      "fqcn": "org.springframework.web.client.RestTemplate",
+      "since": "3.0",
+      "level": "入门",
+      "readingMinutes": 4,
+      "summary": "经典同步 HTTP 客户端，方法全、生态成熟，维护老项目时最常遇到。",
+      "tags": [
+        "客户端",
+        "HTTP"
+      ],
+      "methods": [
+        {
+          "signature": "<T> T getForObject(String url, Class<T> responseType, Object... uriVariables)",
+          "desc": "GET 并把响应体直接反序列化成对象。"
+        },
+        {
+          "signature": "<T> ResponseEntity<T> getForEntity(String url, Class<T> responseType, Object... uriVariables)",
+          "desc": "GET 同时拿状态码与响应头，需要判断结果时用。"
+        },
+        {
+          "signature": "<T> T postForObject(String url, Object request, Class<T> responseType, Object... uriVariables)",
+          "desc": "POST 提交对象并反序列化响应体。"
+        },
+        {
+          "signature": "<T> ResponseEntity<T> postForEntity(String url, Object request, Class<T> responseType, Object... uriVariables)",
+          "desc": "POST 并保留完整响应，创建资源后取 Location 常用。"
+        },
+        {
+          "signature": "void put(String url, Object request, Object... uriVariables)",
+          "desc": "PUT 更新资源，没有返回值，失败靠异常判断。"
+        },
+        {
+          "signature": "void delete(String url, Object... uriVariables)",
+          "desc": "DELETE 删除资源，失败会抛 HttpStatusCodeException。"
+        },
+        {
+          "signature": "<T> ResponseEntity<T> exchange(String url, HttpMethod method, HttpEntity<?> requestEntity, Class<T> responseType, Object... uriVariables)",
+          "desc": "自定义方法、请求头与体，最通用的一个方法。"
+        },
+        {
+          "signature": "void setErrorHandler(ResponseErrorHandler errorHandler)",
+          "desc": "替换默认错误处理器，控制 4xx/5xx 是否抛异常。"
+        }
+      ],
+      "example": "```java\nString body = restTemplate.getForObject(\"https://api.example.com/users/{id}\", String.class, 42);\nResponseEntity<User> entity = restTemplate.getForEntity(\"https://api.example.com/users/42\", User.class);\nUser created = restTemplate.postForObject(\"https://api.example.com/users\", new User(null, \"Tom\"), User.class);\nResponseEntity<User> createdEntity = restTemplate.postForEntity(\"https://api.example.com/users\", new User(null, \"Tom\"), User.class);\nrestTemplate.put(\"https://api.example.com/users/42\", new User(42L, \"Tom\"));\nrestTemplate.delete(\"https://api.example.com/users/42\");\nResponseEntity<String> exchanged = restTemplate.exchange(\n        \"https://api.example.com/users/42\", HttpMethod.GET, HttpEntity.EMPTY, String.class);\nrestTemplate.setErrorHandler(new DefaultResponseErrorHandler());\n```",
+      "pitfalls": "1. 默认 4xx/5xx 抛 HttpStatusCodeException；默认处理器不写日志，但会把响应体拼进异常 message，大响应体注意脱敏/截断或 setErrorHandler。\n2. Spring 6.1 起 RestTemplate 进入维护模式，新代码优先 RestClient，但已有项目不必强行迁移。\n3. URL 模板里的 {} 会被整体编码，路径参数本身含 / 时要先用 UriComponentsBuilder 生成 URI，否则路径被拆段。",
+      "sources": [
+        {
+          "label": "RestTemplate Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/client/RestTemplate.html"
+        }
+      ]
+    },
+    {
+      "id": "web-client",
+      "groupId": "client",
+      "title": "WebClient",
+      "fqcn": "org.springframework.web.reactive.function.client.WebClient",
+      "since": "5.0",
+      "level": "进阶",
+      "readingMinutes": 5,
+      "summary": "响应式 HTTP 客户端，返回 Mono/Flux，适合 WebFlux 或高并发调用下游。",
+      "tags": [
+        "客户端",
+        "响应式"
+      ],
+      "methods": [
+        {
+          "signature": "static WebClient create(String baseUrl); static WebClient.Builder builder()",
+          "desc": "快速创建客户端或拿 Builder 做默认配置。"
+        },
+        {
+          "signature": "WebClient.Builder baseUrl(String baseUrl)",
+          "desc": "设置基础地址，后续 uri() 只写相对路径。"
+        },
+        {
+          "signature": "RequestHeadersUriSpec<?> get(); RequestBodyUriSpec post()",
+          "desc": "声明 GET / POST，进入链式请求构建。"
+        },
+        {
+          "signature": "ResponseSpec RequestHeadersSpec.retrieve()",
+          "desc": "进入响应处理阶段，之后用 bodyToMono/bodyToFlux。"
+        },
+        {
+          "signature": "<T> Mono<T> ResponseSpec.bodyToMono(Class<T> elementClass)",
+          "desc": "把响应体转成单个对象，0 或 1 条结果用它。"
+        },
+        {
+          "signature": "<T> Flux<T> ResponseSpec.bodyToFlux(Class<T> elementClass)",
+          "desc": "把响应体转成流，列表或 SSE 场景用它。"
+        },
+        {
+          "signature": "ResponseSpec ResponseSpec.onStatus(Predicate<HttpStatusCode> statusPredicate, Function<ClientResponse, Mono<? extends Throwable>> exceptionFunction)",
+          "desc": "按状态码自定义异常，返回 Mono.error 结束流。"
+        },
+        {
+          "signature": "<V> Mono<V> RequestHeadersSpec.exchangeToMono(Function<ClientResponse, ? extends Mono<V>> responseHandler)",
+          "desc": "拿到完整响应后用 Mono 自定义解码，替代已废弃的 exchange()（尚未移除）。"
+        }
+      ],
+      "example": "```java\nWebClient client = WebClient.builder()\n        .baseUrl(\"https://api.example.com\")\n        .defaultHeader(\"Authorization\", \"Bearer token\")\n        .build();\n\nMono<User> user = client.get().uri(\"/users/{id}\", 42).retrieve().bodyToMono(User.class);\nFlux<User> users = client.get().uri(\"/users\").retrieve().bodyToFlux(User.class);\nMono<ResponseEntity<User>> created = client.post()\n        .uri(\"/users\")\n        .bodyValue(new User(null, \"Tom\"))\n        .retrieve()\n        .toEntity(User.class);\n```",
+      "pitfalls": "1. WebClient 是懒执行的，不 subscribe 或 block 就不会真的发请求，误以为调用没生效。\n2. bodyToMono 返回的 Mono 只能消费一次，重复 block 或重复订阅会抛 IllegalStateException。\n3. exchangeToMono 完成时会自动释放未消费的响应体；需要读 body 就在函数内消费，别订阅后把结果遗弃。已废弃的 exchange() 不要再用。",
+      "sources": [
+        {
+          "label": "WebClient Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/reactive/function/client/WebClient.html"
+        }
+      ]
+    },
+    {
+      "id": "jdbc-template",
+      "groupId": "data",
+      "title": "JdbcTemplate",
+      "fqcn": "org.springframework.jdbc.core.JdbcTemplate",
+      "since": "1.0",
+      "level": "入门",
+      "readingMinutes": 4,
+      "summary": "轻量 JDBC 封装，直接写 SQL，连接与异常都交给它处理。",
+      "tags": [
+        "数据访问",
+        "SQL"
+      ],
+      "methods": [
+        {
+          "signature": "<T> T queryForObject(String sql, Class<T> requiredType, Object... args)",
+          "desc": "查单值或单行单列，查不到会抛异常。"
+        },
+        {
+          "signature": "<T> List<T> query(String sql, RowMapper<T> rowMapper)",
+          "desc": "按行映射查询列表，最灵活的多列查询方式。"
+        },
+        {
+          "signature": "<T> List<T> queryForList(String sql, Class<T> elementType)",
+          "desc": "查单列多行，直接得到同类型列表。"
+        },
+        {
+          "signature": "int update(String sql, Object... args)",
+          "desc": "执行 insert/update/delete，返回受影响行数。"
+        },
+        {
+          "signature": "int[] batchUpdate(String... sql)",
+          "desc": "批量执行 SQL，返回每条语句的影响行数。"
+        },
+        {
+          "signature": "void execute(String sql)",
+          "desc": "执行 DDL 等无返回值语句。"
+        }
+      ],
+      "example": "```java\nInteger total = jdbcTemplate.queryForObject(\"select count(*) from users\", Integer.class);\nList<String> names = jdbcTemplate.query(\"select name from users\", (rs, rowNum) -> rs.getString(\"name\"));\nList<Map<String, Object>> rows = jdbcTemplate.queryForList(\"select * from users\");\nint updated = jdbcTemplate.update(\"update users set name = ? where id = ?\", \"Tom\", 42);\nint[] batch = jdbcTemplate.batchUpdate(\"insert into users(name) values (?)\");\njdbcTemplate.execute(\"create table if not exists audit_log (id int)\");\n```",
+      "pitfalls": "1. queryForObject 查不到行抛 EmptyResultDataAccessException，不是返回 null；单条查询要么 try-catch 要么用 query 拿列表。\n2. 用字符串拼 SQL 会 SQL 注入，必须用 ? 占位符把参数传给框架。\n3. queryForObject(String, Class) 只支持单列，多列结果要用 RowMapper，否则抛 IncorrectResultSetColumnCountException。",
+      "sources": [
+        {
+          "label": "JdbcTemplate Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/jdbc/core/JdbcTemplate.html"
+        }
+      ]
+    },
+    {
+      "id": "jpa-repository",
+      "groupId": "data",
+      "title": "JpaRepository",
+      "fqcn": "org.springframework.data.jpa.repository.JpaRepository",
+      "since": "1.0",
+      "level": "入门",
+      "readingMinutes": 4,
+      "summary": "Spring Data JPA 仓库接口，继承即得增删改查与分页，方法名可直接派生查询。",
+      "tags": [
+        "数据访问",
+        "JPA"
+      ],
+      "methods": [
+        {
+          "signature": "S save(S entity)",
+          "desc": "新增或更新实体，id 为空走 persist，否则 merge。"
+        },
+        {
+          "signature": "List<S> saveAll(Iterable<S> entities)",
+          "desc": "批量保存，返回带主键的实体列表。"
+        },
+        {
+          "signature": "Optional<T> findById(ID id)",
+          "desc": "按主键查询，结果用 Optional 包裹。"
+        },
+        {
+          "signature": "List<T> findAll()",
+          "desc": "查全表，数据量大时不要直接调用。"
+        },
+        {
+          "signature": "boolean existsById(ID id)",
+          "desc": "只判断主键是否存在，比查询再判空省一次反序列化。"
+        },
+        {
+          "signature": "long count()",
+          "desc": "统计总行数，分页 total 也走它。"
+        },
+        {
+          "signature": "void deleteById(ID id)",
+          "desc": "按主键删除，id 不存在时静默忽略（no-op）。"
+        },
+        {
+          "signature": "void deleteAll()",
+          "desc": "删除全部数据，逐条删，大表很慢。"
+        }
+      ],
+      "example": "```java\nUser saved = userRepository.save(new User(null, \"Tom\"));\nList<User> savedAll = userRepository.saveAll(List.of(new User(null, \"Ann\"), new User(null, \"Bob\")));\nOptional<User> found = userRepository.findById(saved.getId());\nList<User> all = userRepository.findAll();\nboolean exists = userRepository.existsById(saved.getId());\nlong total = userRepository.count();\nuserRepository.deleteById(saved.getId());\n```",
+      "pitfalls": "1. save 对已有主键的实体是 merge（先查再改），新增实体必须保证 id 为 null，否则多一次 select 甚至覆盖数据。\n2. findById 返回 Optional，别直接 get()；查不到时 orElseThrow 才是显式处理。\n3. deleteById 在 id 不存在时静默 no-op、不抛异常（实现是 findById(id).ifPresent(this::delete)）；需要强校验先 existsById，批量删除用 deleteAllByIdInBatch 更快。",
+      "sources": [
+        {
+          "label": "JpaRepository Javadoc",
+          "url": "https://docs.spring.io/spring-data/jpa/docs/current/api/org/springframework/data/jpa/repository/JpaRepository.html"
+        }
+      ]
+    },
+    {
+      "id": "pageable-page",
+      "groupId": "data",
+      "title": "Pageable 与 PageRequest",
+      "fqcn": "org.springframework.data.domain.Pageable",
+      "since": "1.0",
+      "level": "入门",
+      "readingMinutes": 4,
+      "summary": "把页码、页大小与排序封装成参数，配合 Repository 返回 Page/Slice；条目同时覆盖 Page、Sort 等分页相关类型。",
+      "tags": [
+        "数据访问",
+        "分页"
+      ],
+      "methods": [
+        {
+          "signature": "static PageRequest PageRequest.of(int page, int size)",
+          "desc": "创建分页请求，页码从 0 开始，size 必须大于 0。"
+        },
+        {
+          "signature": "List<T> Slice.getContent()",
+          "desc": "取当前页数据列表（声明在 Slice 上）。"
+        },
+        {
+          "signature": "long Page.getTotalElements()",
+          "desc": "总记录数，会触发一次 count 查询（声明在 Page 上）。"
+        },
+        {
+          "signature": "int Page.getTotalPages()",
+          "desc": "总页数，前端渲染分页器时用（声明在 Page 上）。"
+        },
+        {
+          "signature": "int Slice.getNumber()",
+          "desc": "当前页码，从 0 开始（声明在 Slice 上）。"
+        },
+        {
+          "signature": "int Slice.getSize()",
+          "desc": "当前页大小，判断是否最后一页时常用（声明在 Slice 上）。"
+        },
+        {
+          "signature": "static Sort Sort.by(String... properties)",
+          "desc": "按属性名排序，可链式 and() 组合多字段。"
+        },
+        {
+          "signature": "static Sort Sort.unsorted()",
+          "desc": "明确表示不排序，避免传 null。"
+        }
+      ],
+      "example": "```java\nPageRequest pageRequest = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, \"id\"));\nPage<User> page = userRepository.findAll(pageRequest);\n\nList<User> content = page.getContent();\nlong totalElements = page.getTotalElements();\nint totalPages = page.getTotalPages();\nint number = page.getNumber();\nint size = page.getSize();\n\nPageable unpaged = PageRequest.of(0, 20, Sort.unsorted());\nPageable nextPage = pageRequest.next();\n```",
+      "pitfalls": "1. 页码从 0 开始，前端习惯传 1，接收时忘记减 1 会直接跳过第一页。\n2. getTotalElements() 需要额外 count 查询，深分页大表很慢；只判断有没有下一页用 Slice 更省。\n3. PageRequest.of 的 size 传 0 抛 IllegalArgumentException，接口参数要先校验。",
+      "sources": [
+        {
+          "label": "Pageable Javadoc",
+          "url": "https://docs.spring.io/spring-data/commons/docs/current/api/org/springframework/data/domain/Pageable.html"
+        }
+      ]
+    },
+    {
+      "id": "jpa-specification",
+      "groupId": "data",
+      "title": "Specification",
+      "fqcn": "org.springframework.data.jpa.domain.Specification",
+      "since": "1.0",
+      "level": "进阶",
+      "readingMinutes": 5,
+      "summary": "用类型安全的条件对象组合动态查询，替代拼接 JPQL 字符串。",
+      "tags": [
+        "数据访问",
+        "JPA"
+      ],
+      "methods": [
+        {
+          "signature": "static Specification<T> Specification.where(Specification<T> spec)",
+          "desc": "已废弃（Spring Data 3.5 起 @Deprecated(forRemoval=true)）：用 unrestricted()/allOf() 表达起始条件。"
+        },
+        {
+          "signature": "static Specification<T> Specification.allOf(Specification<T>... specs)",
+          "desc": "多个条件取交集，空条件会被忽略。"
+        },
+        {
+          "signature": "static Specification<T> Specification.anyOf(Specification<T>... specs)",
+          "desc": "多个条件取并集，构建 OR 组合。"
+        },
+        {
+          "signature": "Specification<T> and(Specification<T> other)",
+          "desc": "与另一个条件取交集，链式追加过滤。"
+        },
+        {
+          "signature": "Specification<T> or(Specification<T> other)",
+          "desc": "与另一个条件取并集。"
+        },
+        {
+          "signature": "static Specification<T> Specification.not(Specification<T> spec)",
+          "desc": "取反条件，表达“不等于”最方便。"
+        },
+        {
+          "signature": "Page<T> JpaSpecificationExecutor.findAll(Specification<T> spec, Pageable pageable)",
+          "desc": "带条件与分页查询返回 Page，仓库接口需同时继承 JpaSpecificationExecutor。"
+        }
+      ],
+      "example": "```java\nSpecification<User> byName = (root, query, cb) -> cb.equal(root.get(\"name\"), \"Tom\");\nSpecification<User> spec = Specification.unrestricted();\nspec = spec.and(byName)\n        .and((root, query, cb) -> cb.greaterThan(root.<Long>get(\"id\"), 0L))\n        .or(Specification.not((root, query, cb) -> cb.isNull(root.get(\"name\"))));\n\nList<User> matched = userRepository.findAll(spec);\nPage<User> paged = userRepository.findAll(spec, PageRequest.of(0, 20));\n```",
+      "pitfalls": "1. and/or 当前接受 null（参数标了 @Nullable），但 4.0 计划移除 null 语义；用 unrestricted()/allOf() 显式表达起始条件，where() 已 deprecated forRemoval 不要用于新代码。\n2. 关联属性要显式 join，root.get(\"orders\").get(\"id\") 会生成隐式连接甚至路径异常。\n3. findAll(Specification) 不带分页会一次性加载全部匹配结果（并非必然全表扫描），线上查询要配 Pageable 或足够强的过滤条件。",
+      "sources": [
+        {
+          "label": "Specification Javadoc",
+          "url": "https://docs.spring.io/spring-data/jpa/docs/current/api/org/springframework/data/jpa/domain/Specification.html"
+        }
+      ]
+    },
+    {
+      "id": "transaction-template",
+      "groupId": "data",
+      "title": "TransactionTemplate",
+      "fqcn": "org.springframework.transaction.support.TransactionTemplate",
+      "since": "1.0",
+      "level": "进阶",
+      "readingMinutes": 4,
+      "summary": "编程式事务模板，把一段代码放进事务里执行，适合无法用注解拆分的场景。",
+      "tags": [
+        "数据访问",
+        "事务"
+      ],
+      "methods": [
+        {
+          "signature": "<T> T execute(TransactionCallback<T> action)",
+          "desc": "在事务中执行回调并返回结果，抛运行时异常默认回滚。"
+        },
+        {
+          "signature": "void TransactionOperations.executeWithoutResult(Consumer<TransactionStatus> action)",
+          "desc": "无返回值的事务执行，省掉 return null；方法声明在 TransactionOperations 上。"
+        },
+        {
+          "signature": "void DefaultTransactionDefinition.setPropagationBehavior(int propagationBehavior)",
+          "desc": "设置传播行为，如 REQUIRES_NEW 开独立事务；继承自 DefaultTransactionDefinition。"
+        },
+        {
+          "signature": "void DefaultTransactionDefinition.setTimeout(int timeout)",
+          "desc": "设置超时秒数，超时会回滚并抛事务异常；继承自 DefaultTransactionDefinition。"
+        }
+      ],
+      "example": "```java\ntransactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);\ntransactionTemplate.setTimeout(30);\n\nString result = transactionTemplate.execute(status -> {\n    userRepository.save(new User(null, \"Tom\"));\n    return \"done\";\n});\n\ntransactionTemplate.executeWithoutResult(status -> {\n    userRepository.deleteAll();\n    status.setRollbackOnly();\n});\n```",
+      "pitfalls": "1. TransactionCallback.doInTransaction 不声明受检异常，回调内抛 RuntimeException/Error 才默认回滚；受检异常需包装成运行时异常或显式 status.setRollbackOnly()。\n2. 回滚只作用于当前事务管理器；外层已提交的事务里再开 REQUIRES_NEW 要确认内层失败是否影响外层。\n3. 不要在事务回调里发 HTTP 请求或做长耗时操作，数据库连接与锁会被一直占着。",
+      "sources": [
+        {
+          "label": "TransactionTemplate Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/transaction/support/TransactionTemplate.html"
+        }
+      ]
+    },
+    {
+      "id": "application-event-publisher",
+      "groupId": "core",
+      "title": "ApplicationEvent 发布器",
+      "fqcn": "org.springframework.context.ApplicationEventPublisher",
+      "since": "1.1",
+      "level": "入门",
+      "readingMinutes": 4,
+      "summary": "在应用内发布事件解耦业务，配合 @EventListener 做同步或事务后处理。",
+      "tags": [
+        "容器",
+        "事件"
+      ],
+      "methods": [
+        {
+          "signature": "void publishEvent(Object event)",
+          "desc": "发布任意事件对象，最常用的重载，监听器按类型匹配。"
+        },
+        {
+          "signature": "default void publishEvent(ApplicationEvent event)",
+          "desc": "发布传统 ApplicationEvent 子类，内部转发给 Object 重载。"
+        },
+        {
+          "signature": "@EventListener void onUserRegistered(UserRegisteredEvent event)",
+          "desc": "用法示例（非框架 API）：同步监听事件，在发布线程里执行。"
+        },
+        {
+          "signature": "@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT) void onUserRegisteredAfterCommit(UserRegisteredEvent event)",
+          "desc": "用法示例（非框架 API）：事务提交后再处理，适合发通知、写审计。"
+        },
+        {
+          "signature": "@TransactionalEventListener(phase = TransactionPhase.AFTER_ROLLBACK) void onUserRegisteredRollback(UserRegisteredEvent event)",
+          "desc": "用法示例（非框架 API）：事务回滚后执行补偿逻辑。"
+        }
+      ],
+      "example": "```java\npublic void register(String email) {\n    User saved = userRepository.save(new User(null, email));\n    publisher.publishEvent(new UserRegisteredEvent(saved.getId()));\n}\n\n@EventListener\npublic void onUserRegistered(UserRegisteredEvent event) {\n    System.out.println(\"注册成功，用户 id=\" + event.userId());\n}\n\n@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)\npublic void onUserRegisteredAfterCommit(UserRegisteredEvent event) {\n    System.out.println(\"事务提交后发送欢迎邮件：\" + event.userId());\n}\n```",
+      "pitfalls": "1. publishEvent(Object) 与 publishEvent(ApplicationEvent) 并存，传普通对象也能发，但监听器按声明类型匹配，类型写错收不到。\n2. 默认监听器同步执行，监听器抛异常会让发布方事务回滚；需要隔离就加 @Async 或改成事务事件。\n3. @TransactionalEventListener 默认只在有事务时触发，发布方不在事务里事件会被丢弃，可用 fallbackExecution = true 兜底。",
+      "sources": [
+        {
+          "label": "ApplicationEventPublisher Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/context/ApplicationEventPublisher.html"
+        }
+      ]
+    },
+    {
+      "id": "environment",
+      "groupId": "core",
+      "title": "Environment",
+      "fqcn": "org.springframework.core.env.Environment",
+      "since": "3.1",
+      "level": "入门",
+      "readingMinutes": 3,
+      "summary": "读取配置属性与激活的 Profile，比 @Value 更灵活，可在代码里动态取配置。",
+      "tags": [
+        "容器",
+        "配置"
+      ],
+      "methods": [
+        {
+          "signature": "String PropertyResolver.getProperty(String key)",
+          "desc": "按 key 读配置，找不到返回 null；方法继承自 PropertyResolver。"
+        },
+        {
+          "signature": "String PropertyResolver.getRequiredProperty(String key)",
+          "desc": "必填配置，找不到直接抛 IllegalStateException；继承自 PropertyResolver。"
+        },
+        {
+          "signature": "<T> T PropertyResolver.getProperty(String key, Class<T> targetType)",
+          "desc": "带类型转换读取，如 Integer.class、Duration.class；继承自 PropertyResolver。"
+        },
+        {
+          "signature": "String[] getActiveProfiles()",
+          "desc": "当前激活的 Profile 列表，启动日志与条件判断用。"
+        },
+        {
+          "signature": "boolean matchesProfiles(String... profileExpressions)",
+          "desc": "按 Profile 表达式匹配，支持 \"prod & !test\" 写法。"
+        }
+      ],
+      "example": "```java\nString port = environment.getProperty(\"server.port\");\nString javaHome = environment.getRequiredProperty(\"java.home\");\nInteger timeout = environment.getProperty(\"app.timeout\", Integer.class);\nString[] activeProfiles = environment.getActiveProfiles();\n\nif (environment.matchesProfiles(\"dev\")) {\n    System.out.println(\"开发环境，端口 \" + port);\n}\n```",
+      "pitfalls": "1. getProperty 找不到只返回 null，getRequiredProperty 才抛异常；关键配置用后者能更早暴露问题。\n2. getProperty(key, Class) 转换失败抛 ConversionFailedException，别假设配置项一定是整数或布尔。\n3. matchesProfiles 接受的是 Profile 表达式（如 \"prod & !test\"），当普通名字数组用会得到意外结果；acceptsProfiles 已废弃，不要再用。",
+      "sources": [
+        {
+          "label": "Environment Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/core/env/Environment.html"
+        }
+      ]
+    },
+    {
+      "id": "object-provider",
+      "groupId": "core",
+      "title": "ObjectProvider",
+      "fqcn": "org.springframework.beans.factory.ObjectProvider",
+      "since": "4.3",
+      "level": "进阶",
+      "readingMinutes": 3,
+      "summary": "延迟、可选地获取 Bean，避免强依赖不存在导致启动失败。",
+      "tags": [
+        "容器",
+        "依赖注入"
+      ],
+      "methods": [
+        {
+          "signature": "T getIfAvailable()",
+          "desc": "有 Bean 就返回，没有返回 null，可选依赖首选。"
+        },
+        {
+          "signature": "T getIfUnique()",
+          "desc": "恰好一个实现时返回，没有或多个都返回 null。"
+        },
+        {
+          "signature": "T getObject()",
+          "desc": "必须存在，否则抛 NoSuchBeanDefinitionException。"
+        },
+        {
+          "signature": "Stream<T> orderedStream()",
+          "desc": "按 @Order 顺序拿到全部实现，做策略链时用。"
+        },
+        {
+          "signature": "Stream<T> stream()",
+          "desc": "拿到全部实现但不保证顺序。"
+        }
+      ],
+      "example": "```java\nUser fallbackUser = userProvider.getIfAvailable(() -> new User(null, \"anonymous\"));\nUser unique = userProvider.getIfUnique();\nUser required = userProvider.getObject();\nList<User> ordered = userProvider.orderedStream().toList();\nuserProvider.ifAvailable(user -> System.out.println(user.getName()));\n```",
+      "pitfalls": "1. getObject() 在 Bean 不存在时抛 NoSuchBeanDefinitionException，可选依赖必须用 getIfAvailable。\n2. getIfUnique() 在存在多个实现时返回 null，多实现场景要用 orderedStream 自己挑。\n3. ObjectProvider 每次调用都会向容器要实例，prototype Bean 会新建对象，别把它当缓存反复取。",
+      "sources": [
+        {
+          "label": "ObjectProvider Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/beans/factory/ObjectProvider.html"
+        }
+      ]
+    },
+    {
+      "id": "binding-result",
+      "groupId": "validation",
+      "title": "BindingResult",
+      "fqcn": "org.springframework.validation.BindingResult",
+      "since": "2.0",
+      "level": "入门",
+      "readingMinutes": 3,
+      "summary": "接收 @Valid 的校验结果，手动读取字段错误并拼装错误响应。",
+      "tags": [
+        "校验",
+        "错误处理"
+      ],
+      "methods": [
+        {
+          "signature": "boolean hasErrors()",
+          "desc": "是否有任何校验错误，入口先判断它。"
+        },
+        {
+          "signature": "int getErrorCount()",
+          "desc": "错误总数，字段错误与全局错误都算。"
+        },
+        {
+          "signature": "FieldError getFieldError()",
+          "desc": "取第一个字段错误，可能为 null，单字段表单省事。"
+        },
+        {
+          "signature": "List<FieldError> getFieldErrors()",
+          "desc": "全部字段错误，返回错误列表时遍历它。"
+        },
+        {
+          "signature": "List<ObjectError> getGlobalErrors()",
+          "desc": "对象级错误（类上的约束），不在字段错误里。"
+        },
+        {
+          "signature": "List<ObjectError> getAllErrors()",
+          "desc": "字段错误与全局错误合并，统一返回时用。"
+        },
+        {
+          "signature": "void rejectValue(String field, String errorCode, String defaultMessage)",
+          "desc": "手动注册字段错误，自定义校验器里常用。"
+        }
+      ],
+      "example": "```java\n@PostMapping(\"/users\")\npublic ResponseEntity<String> create(@Valid @RequestBody User user, BindingResult bindingResult) {\n    if (bindingResult.hasErrors()) {\n        FieldError fieldError = bindingResult.getFieldError();\n        return ResponseEntity.badRequest()\n                .body(fieldError.getField() + \" \" + fieldError.getDefaultMessage());\n    }\n    userRepository.save(user);\n    return ResponseEntity.ok(\"created\");\n}\n```",
+      "pitfalls": "1. BindingResult 必须紧跟在 @Valid 参数后面，否则 Spring 直接抛 MethodArgumentNotValidException，拿不到错误对象。\n2. getFieldError() 只返回第一个且可能为 null，多字段错误要遍历 getFieldErrors。\n3. 类级约束的错误只出现在 getGlobalErrors 里，报告错误时要同时看全局错误。",
+      "sources": [
+        {
+          "label": "BindingResult Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/validation/BindingResult.html"
+        }
+      ]
+    },
+    {
+      "id": "validator",
+      "groupId": "validation",
+      "title": "Validator",
+      "fqcn": "org.springframework.validation.Validator",
+      "since": "1.0",
+      "level": "进阶",
+      "readingMinutes": 4,
+      "summary": "实现自定义校验逻辑，或把校验器注册到容器供数据绑定使用。",
+      "tags": [
+        "校验",
+        "自定义"
+      ],
+      "methods": [
+        {
+          "signature": "boolean supports(Class<?> clazz)",
+          "desc": "声明能校验哪些类型，返回 false 时 validate 不会被调用。"
+        },
+        {
+          "signature": "void validate(Object target, Errors errors)",
+          "desc": "执行校验，错误通过 errors.rejectValue 登记。"
+        },
+        {
+          "signature": "Errors validateObject(Object target)",
+          "desc": "便捷方法，内部 new BeanPropertyBindingResult 后调用 validate。"
+        },
+        {
+          "signature": "static <T> Validator forInstanceOf(Class<T> targetClass, BiConsumer<T, Errors> delegate)",
+          "desc": "用 lambda 快速造校验器，免写实现类。"
+        }
+      ],
+      "example": "```java\npublic class UserValidator implements Validator {\n\n    @Override\n    public boolean supports(Class<?> clazz) {\n        return User.class.isAssignableFrom(clazz);\n    }\n\n    @Override\n    public void validate(Object target, Errors errors) {\n        User user = (User) target;\n        if (!StringUtils.hasText(user.getName())) {\n            errors.rejectValue(\"name\", \"NotBlank\", \"名称不能为空\");\n        }\n    }\n}\n```",
+      "pitfalls": "1. 自己 new 出来的 Validator 不会被 Spring 自动调用，要注册成 Bean 或交给 LocalValidatorFactoryBean。\n2. supports 返回 false 时校验直接被跳过，类型判断写错会出现“怎么校验都没错误”。\n3. Validator 接口本身不支持分组校验，分组场景要用 jakarta.validation 的 @Validated(Group.class) 与 ConstraintValidator。",
+      "sources": [
+        {
+          "label": "Validator Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/validation/Validator.html"
+        }
+      ]
+    },
+    {
+      "id": "mock-mvc",
+      "groupId": "test",
+      "title": "MockMvc",
+      "fqcn": "org.springframework.test.web.servlet.MockMvc",
+      "since": "3.2",
+      "level": "入门",
+      "readingMinutes": 5,
+      "summary": "不启动服务器测试 MVC 接口，直接断言状态码、响应头与响应体。",
+      "tags": [
+        "测试",
+        "MVC"
+      ],
+      "methods": [
+        {
+          "signature": "ResultActions perform(RequestBuilder requestBuilder)",
+          "desc": "执行一次请求，返回可链式断言的 ResultActions。"
+        },
+        {
+          "signature": "static MockHttpServletRequestBuilder MockMvcRequestBuilders.get(String urlTemplate, Object... uriVariables); static MockHttpServletRequestBuilder MockMvcRequestBuilders.post(String urlTemplate, Object... uriVariables)",
+          "desc": "静态工厂，构造 GET / POST 请求，静态导入后直接 get()/post()。"
+        },
+        {
+          "signature": "static MockHttpServletRequestBuilder MockMvcRequestBuilders.put(String urlTemplate, Object... uriVariables)",
+          "desc": "静态工厂，构造 PUT 请求。"
+        },
+        {
+          "signature": "static MockHttpServletRequestBuilder MockMvcRequestBuilders.patch(String urlTemplate, Object... uriVariables)",
+          "desc": "静态工厂，构造 PATCH 请求。"
+        },
+        {
+          "signature": "static MockHttpServletRequestBuilder MockMvcRequestBuilders.delete(String urlTemplate, Object... uriVariables)",
+          "desc": "静态工厂，构造 DELETE 请求。"
+        },
+        {
+          "signature": "ResultActions andExpect(ResultMatcher matcher)",
+          "desc": "追加断言，如状态码、JSON 路径、响应头。"
+        },
+        {
+          "signature": "ResultActions andDo(ResultHandler resultHandler)",
+          "desc": "追加副作用，如 print() 打印请求响应。"
+        },
+        {
+          "signature": "MvcResult andReturn()",
+          "desc": "结束链式调用，拿到完整结果做进一步断言。"
+        }
+      ],
+      "example": "```java\nvoid shouldReturnUser() throws Exception {\n    MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new UserController()).build();\n\n    mockMvc.perform(get(\"/users/1\"))\n            .andExpect(status().isOk())\n            .andDo(print())\n            .andReturn();\n\n    mockMvc.perform(post(\"/users\")\n                    .contentType(MediaType.APPLICATION_JSON)\n                    .content(\"{\\\"name\\\":\\\"Tom\\\"}\"))\n            .andExpect(status().isCreated());\n}\n```",
+      "pitfalls": "1. standaloneSetup 只注册传入的 Controller，@ControllerAdvice 要额外 setControllerAdvice，否则全局异常处理不生效。\n2. POST 请求不设 contentType 时 @RequestBody 收不到 JSON，接口直接 415。\n3. andExpect 链里某个断言抛异常会中断后续断言，复杂场景先 andReturn() 拿 MvcResult 再分析。",
+      "sources": [
+        {
+          "label": "MockMvc Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/test/web/servlet/MockMvc.html"
+        }
+      ]
+    },
+    {
+      "id": "test-rest-template",
+      "groupId": "test",
+      "title": "TestRestTemplate",
+      "fqcn": "org.springframework.boot.test.web.client.TestRestTemplate",
+      "since": "1.4",
+      "level": "入门",
+      "readingMinutes": 4,
+      "summary": "测试里发真实 HTTP 请求，默认走随机端口，验证接口端到端行为。",
+      "tags": [
+        "测试",
+        "HTTP"
+      ],
+      "methods": [
+        {
+          "signature": "<T> ResponseEntity<T> getForEntity(String url, Class<T> responseType, Object... urlVariables)",
+          "desc": "发 GET 请求，拿完整响应做断言。"
+        },
+        {
+          "signature": "<T> T postForObject(String url, Object request, Class<T> responseType, Object... urlVariables)",
+          "desc": "发 POST 请求并直接反序列化响应体。"
+        },
+        {
+          "signature": "<T> ResponseEntity<T> exchange(String url, HttpMethod method, HttpEntity<?> requestEntity, Class<T> responseType, Object... urlVariables)",
+          "desc": "自定义方法、请求头与体，覆盖 PUT/DELETE 等场景。"
+        },
+        {
+          "signature": "String getRootUri()",
+          "desc": "拿到测试服务器的根地址，需要自己拼 URL 时用。"
+        },
+        {
+          "signature": "RestTemplate getRestTemplate()",
+          "desc": "取底层 RestTemplate，做特殊配置或调试时用。"
+        }
+      ],
+      "example": "```java\nResponseEntity<String> response = testRestTemplate.getForEntity(\"/users/1\", String.class);\nString body = testRestTemplate.postForObject(\"/users\", new User(null, \"Tom\"), String.class);\nResponseEntity<User> exchanged = testRestTemplate.exchange(\n        \"/users/1\", HttpMethod.GET, HttpEntity.EMPTY, User.class);\n\nString rootUri = testRestTemplate.getRootUri();\nRestTemplate underlying = testRestTemplate.getRestTemplate();\n```",
+      "pitfalls": "1. TestRestTemplate 只在 @SpringBootTest(webEnvironment = RANDOM_PORT) 下自动配置，普通单元测试里 new 出来没有服务地址。\n2. 它默认不抛 4xx/5xx 异常，返回的 ResponseEntity 要自己断言状态码。\n3. 相对路径必须以 / 开头，否则会按相对地址解析，拼出错误的 URL。",
+      "sources": [
+        {
+          "label": "TestRestTemplate Javadoc",
+          "url": "https://docs.spring.io/spring-boot/3.5.16/api/java/org/springframework/boot/test/web/client/TestRestTemplate.html"
+        }
+      ]
+    },
+    {
+      "id": "assert",
+      "groupId": "util",
+      "title": "Assert",
+      "fqcn": "org.springframework.util.Assert",
+      "since": "1.1",
+      "level": "入门",
+      "readingMinutes": 3,
+      "summary": "参数断言工具，入参检查失败时快速抛 IllegalArgumentException。",
+      "tags": [
+        "工具",
+        "断言"
+      ],
+      "methods": [
+        {
+          "signature": "static void notNull(Object object, String message)",
+          "desc": "对象必须非空，否则抛 IllegalArgumentException。"
+        },
+        {
+          "signature": "static void hasText(String text, String message)",
+          "desc": "字符串必须包含非空白字符，空串与全空白都算失败。"
+        },
+        {
+          "signature": "static void hasLength(String text, String message)",
+          "desc": "字符串长度必须大于 0，空格也算有长度。"
+        },
+        {
+          "signature": "static void notEmpty(Object[] array, String message)",
+          "desc": "数组不能为空；集合、Map 也有对应重载。"
+        },
+        {
+          "signature": "static void isTrue(boolean expression, String message)",
+          "desc": "表达式必须为 true，业务前置条件检查用。"
+        },
+        {
+          "signature": "static void state(boolean expression, String message)",
+          "desc": "状态必须成立，失败抛 IllegalStateException。"
+        }
+      ],
+      "example": "```java\nLong userId = 42L;\nString name = \"Tom\";\nint age = 18;\nObject connection = new Object();\n\nAssert.notNull(userId, \"userId 不能为空\");\nAssert.hasText(name, \"name 不能为空白\");\nAssert.hasLength(name, \"name 长度必须大于 0\");\nAssert.notEmpty(new String[] {\"a\"}, \"数组不能为空\");\nAssert.isTrue(age > 0, \"age 必须大于 0\");\nAssert.state(connection != null, \"连接尚未初始化\");\n```",
+      "pitfalls": "1. Assert 失败只抛 IllegalArgumentException/IllegalStateException，不会带业务错误码；对外错误要换自定义异常。\n2. notEmpty 只接受数组、集合、Map，字符串要用 hasLength 或 hasText，传 String 编译不过。\n3. 断言消息参数是立即求值的，不要在消息里做有副作用或开销大的计算。",
+      "sources": [
+        {
+          "label": "Assert Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/util/Assert.html"
+        }
+      ]
+    },
+    {
+      "id": "string-utils",
+      "groupId": "util",
+      "title": "StringUtils",
+      "fqcn": "org.springframework.util.StringUtils",
+      "since": "1.0",
+      "level": "入门",
+      "readingMinutes": 3,
+      "summary": "字符串判空、裁剪与拼接的静态工具，比手写 null 判断更稳。",
+      "tags": [
+        "工具",
+        "字符串"
+      ],
+      "methods": [
+        {
+          "signature": "static boolean hasText(String str)",
+          "desc": "判断是否含非空白字符，null、空串、全空白都返回 false。"
+        },
+        {
+          "signature": "static boolean hasLength(String str)",
+          "desc": "判断长度是否大于 0，空格算有长度。"
+        },
+        {
+          "signature": "@Deprecated(since=\"6.0\") static String trimWhitespace(String str)",
+          "desc": "已废弃（6.0 起），新代码用 JDK String#strip()；仅维护旧代码时需要认识它。"
+        },
+        {
+          "signature": "static String collectionToDelimitedString(Collection<?> coll, String delim)",
+          "desc": "把集合拼成逗号分隔字符串，跳过 null 元素处理由重载控制。"
+        },
+        {
+          "signature": "static String[] tokenizeToStringArray(String str, String delimiters)",
+          "desc": "按分隔符切分并去掉空项，解析配置串常用。"
+        }
+      ],
+      "example": "```java\nboolean hasText = StringUtils.hasText(\"  \");          // false\nboolean hasLength = StringUtils.hasLength(\" \");       // true\nString trimmed = \" Tom \".strip();   // 6.0 起 StringUtils.trimWhitespace 已废弃，用 JDK String#strip()\nString joined = StringUtils.collectionToDelimitedString(List.of(\"a\", \"b\", \"c\"), \",\");\nString[] tokens = StringUtils.tokenizeToStringArray(\"a,b,,c\", \",\");\n```",
+      "pitfalls": "1. hasText 把全空白串当空，hasLength 只看长度；判断“有内容”用 hasText，别用 hasLength 代替。\n2. trimWhitespace 自 6.0 起已废弃（新代码用 String#strip()），且它返回新字符串、不修改入参，别把返回值丢掉。\n3. tokenizeToStringArray 默认丢弃空白项，需要保留空串时用带 ignoreEmptyTokens 参数的重载并传 false。",
+      "sources": [
+        {
+          "label": "StringUtils Javadoc",
+          "url": "https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/util/StringUtils.html"
+        }
+      ]
+    }
+  ]
+}

@@ -1,9 +1,9 @@
 # 实战专题内容规范（TOPIC-SPEC）
 
-> 本文件是四个新增专题分块（规范 / 面经 / 分层 / 坐标）的**唯一内容契约**。写之前先读完；与本站原有 `CONTENT-SPEC.md`、`COMMAND-SPEC.md` 同级，互不覆盖。
-> 目标：四个分块各自独立、互不混淆；每条内容都能溯源到官方文档或 Maven Central；不允许编造 API、坐标、版本和「面试真题」。
+> 本文件是既有四个专题分块（规范 / 面经 / 分层 / 坐标）的内容契约。第五个分块「Spring Boot Web 项目实例」（`project`，全栈完整项目）的契约见 `docs/PROJECT-SPEC.md`；五个分块统一由 `scripts/validate-topics.mjs` 校验。专题页按两条线展示：工程实战（规范 / 分层 / 坐标 / 项目实例）与求职面试（面经），数据仍按分块独立存储、独立检索。写之前先读完；与本站原有 `CONTENT-SPEC.md`、`COMMAND-SPEC.md` 同级，互不覆盖。
+> 目标：各分块独立、互不混淆；每条内容都能溯源到官方文档或 Maven Central；不允许编造 API、坐标、版本和「面试真题」。
 
-## 1. 四个分块（严格分开）
+## 1. 五个分块（严格分开）
 
 | 分块 | topic id | 数据文件 | 负责 teammate | 篇数 | 入口 |
 | --- | --- | --- | --- | --- | --- |
@@ -11,10 +11,13 @@
 | 面试高频题（面经） | `interview` | `src/data/topics-interview.json` | knowledge-a | 12 | `/topics/interview` |
 | 现代企业分层写法 | `layers` | `src/data/topics-layers.json` | knowledge-b | 9 | `/topics/layers` |
 | 常用 Maven 包坐标用法 | `coordinates` | `src/data/topics-coordinates.json` | content-data | 6 | `/topics/coordinates` |
+| Spring Boot Web 全栈项目实例 | `project` | `src/data/topics-project-a.json` + `topics-project-b.json` | project-writer-a / project-writer-b | 12 | `/topics/project` |
+
+> 第五分块的文件树、接口契约、4 个固定小节与验收口径见 `docs/PROJECT-SPEC.md`；其余规则（JSON 字段、id 唯一、来源白名单、反瞎写）与本文件一致。
 
 红线：
 - **只能写自己负责的那一个 JSON 文件**，不要动别人的文件、不要动前端代码、不要动 `src/data/*.json` 里已有的注解/知识/命令数据。
-- 四个分块内容不得互相混：规范里讲「怎么约定」，面经里讲「面试怎么答」，分层里讲「每层代码怎么写」，坐标里只讲「依赖怎么引、版本谁管、配置怎么写」。不要把坐标表塞进分层文章，也不要把面试答案塞进规范。
+- 分块之间内容不得互相混：工程实战线里，规范讲「怎么约定」、分层讲「每层代码怎么写」、坐标讲「依赖怎么引、版本谁管」、项目实例讲「一个完整项目怎么搭」；求职面试线（面经）单独收面试题，不与工程内容互相搬运。不要把坐标表塞进分层文章，也不要把面试答案塞进规范。
 - 文件顶层必须写 `"topic": "<topic id>"`，`"generatedBy": "<你的名字>"`。
 
 ## 2. JSON 结构
@@ -27,7 +30,7 @@
 }
 ```
 
-### 2.1 通用字段（四个分块都必填）
+### 2.1 通用字段（各分块都必填，`project` 同构）
 
 | 字段 | 类型 | 要求 |
 | --- | --- | --- |
@@ -198,7 +201,7 @@
 
 ## 5. 来源白名单
 
-`docs.spring.io`、`spring.io`、`github.com/spring-projects`（只允许 spring-projects 组织，任意仓库会被校验脚本判错）、`jakarta.ee`、`hibernate.org`、`mybatis.org`、`maven.apache.org`、`repo1.maven.org`、`micrometer.io`、`testcontainers.com`、`projectlombok.org`、`mapstruct.org`、`flywaydb.org`、`liquibase.org`、`redis.io`、`martinfowler.com`、`12factor.net`。
+`docs.spring.io`、`spring.io`、`github.com/spring-projects`（只允许 spring-projects 组织，任意仓库会被校验脚本判错）、`jakarta.ee`、`hibernate.org`、`mybatis.org`、`maven.apache.org`、`repo1.maven.org`、`micrometer.io`、`testcontainers.com`、`projectlombok.org`、`mapstruct.org`、`flywaydb.org`、`liquibase.org`、`redis.io`、`martinfowler.com`、`12factor.net`、`rfc-editor.org`、`docs.docker.com`、`vuejs.org`、`vite.dev`、`nodejs.org`。
 
 Git 命令、Linux 命令属于另一个模块（`/commands`），本专题不写。
 

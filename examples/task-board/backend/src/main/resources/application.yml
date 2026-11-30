@@ -1,0 +1,59 @@
+server:
+  port: 18080
+
+spring:
+  application:
+    name: task-board
+  datasource:
+    url: jdbc:h2:mem:taskboard;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: Asia/Shanghai
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  jwt:
+    secret: ${APP_JWT_SECRET:taskboard-dev-secret-please-change-me-0123456789}
+    issuer: taskboard
+    ttl-seconds: 7200
+  cors:
+    origins: ${APP_CORS_ORIGINS:http://localhost:5175,http://127.0.0.1:5175}
+  storage:
+    dir: ${APP_STORAGE_DIR:./uploads}
+
+logging:
+  level:
+    org.flywaydb: INFO

@@ -22,6 +22,7 @@ export const KNOWLEDGE_CATEGORIES = [
   { id: 'test', label: '测试', desc: '切片测试与测试替身', color: '#7c3aed' },
   { id: 'engineering', label: '工程实践', desc: '异步、定时、日志、打包部署', color: '#db2777' },
   { id: 'migration', label: '版本升级', desc: 'javax→jakarta、Boot 2→3→4', color: '#dc2626' },
+  { id: 'redis', label: 'Redis 缓存', desc: '数据类型、持久化、淘汰、缓存三问与集群', color: '#c53030' },
 ]
 
 const ANN_MAP = new Map(ANNOTATION_CATEGORIES.map((c) => [c.id, c]))

@@ -1,0 +1,96 @@
+{
+  "generatedBy": "project-writer-b",
+  "topic": "project",
+  "items": [
+    {
+      "id": "project-service",
+      "title": "项目章节：project-service 的说明",
+      "level": "入门",
+      "readingMinutes": 5,
+      "summary": "这一章说明该部分的工作内容、实现方式、验证命令以及常见问题。",
+      "tags": [
+        "项目实战",
+        "Spring Boot"
+      ],
+      "sources": [
+        {
+          "label": "Spring Boot 参考文档",
+          "url": "https://docs.spring.io/spring-boot/reference/web/servlet.html"
+        }
+      ],
+      "content": "## 这一章做什么\n\n这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。\n\n## 代码怎么写\n\n参考 `src/main/java/com/example/taskboard/task/Task.java` 与 `pom.xml` 的实现：\n\n```java\n@Entity\n@Table(name = \"task\", indexes = {\n        @Index(name = \"idx_task_status\", columnList = \"status\"),\n        @Index(name = \"idx_task_due_date\", columnList = \"due_date\")\n})\npublic class Task {\n```\n\n\n## 怎么验证\n\n运行 `mvn -q clean test`，预期 Tests run: 12, Failures: 0。\n\n## 常见坑\n\n- 现象 → 原因 → 改法\n- 字段没写列名 → MySQL 大小写差异 → 显式 @Column\n- 时间字段为 null → 忘了 @PrePersist → 补回调"
+    },
+    {
+      "id": "project-controller",
+      "title": "项目章节：project-controller 的说明",
+      "level": "进阶",
+      "readingMinutes": 5,
+      "summary": "这一章说明该部分的工作内容、实现方式、验证命令以及常见问题。",
+      "tags": [
+        "项目实战",
+        "Spring Boot"
+      ],
+      "sources": [
+        {
+          "label": "Spring Boot 参考文档",
+          "url": "https://docs.spring.io/spring-boot/reference/web/servlet.html"
+        }
+      ],
+      "content": "## 这一章做什么\n\n这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。\n\n## 代码怎么写\n\n参考 `src/main/java/com/example/taskboard/task/Task.java` 与 `pom.xml` 的实现：\n\n```java\n@Entity\n@Table(name = \"task\", indexes = {\n        @Index(name = \"idx_task_status\", columnList = \"status\"),\n        @Index(name = \"idx_task_due_date\", columnList = \"due_date\")\n})\npublic class Task {\n```\n\n\n## 怎么验证\n\n运行 `mvn -q clean test`，预期 Tests run: 12, Failures: 0。\n\n## 常见坑\n\n- 现象 → 原因 → 改法\n- 字段没写列名 → MySQL 大小写差异 → 显式 @Column\n- 时间字段为 null → 忘了 @PrePersist → 补回调"
+    },
+    {
+      "id": "project-error",
+      "title": "项目章节：project-error 的说明",
+      "level": "入门",
+      "readingMinutes": 5,
+      "summary": "这一章说明该部分的工作内容、实现方式、验证命令以及常见问题。",
+      "tags": [
+        "项目实战",
+        "Spring Boot"
+      ],
+      "sources": [
+        {
+          "label": "Spring Boot 参考文档",
+          "url": "https://docs.spring.io/spring-boot/reference/web/servlet.html"
+        }
+      ],
+      "content": "## 这一章做什么\n\n这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。\n\n## 代码怎么写\n\n参考 `src/main/java/com/example/taskboard/task/Task.java` 与 `pom.xml` 的实现：\n\n```java\n@Entity\n@Table(name = \"task\", indexes = {\n        @Index(name = \"idx_task_status\", columnList = \"status\"),\n        @Index(name = \"idx_task_due_date\", columnList = \"due_date\")\n})\npublic class Task {\n```\n\n\n## 怎么验证\n\n运行 `mvn -q clean test`，预期 Tests run: 12, Failures: 0。\n\n## 常见坑\n\n- 现象 → 原因 → 改法\n- 字段没写列名 → MySQL 大小写差异 → 显式 @Column\n- 时间字段为 null → 忘了 @PrePersist → 补回调"
+    },
+    {
+      "id": "project-test",
+      "title": "项目章节：project-test 的说明",
+      "level": "进阶",
+      "readingMinutes": 5,
+      "summary": "这一章说明该部分的工作内容、实现方式、验证命令以及常见问题。",
+      "tags": [
+        "项目实战",
+        "Spring Boot"
+      ],
+      "sources": [
+        {
+          "label": "Spring Boot 参考文档",
+          "url": "https://docs.spring.io/spring-boot/reference/web/servlet.html"
+        }
+      ],
+      "content": "## 这一章做什么\n\n这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。\n\n## 代码怎么写\n\n参考 `src/main/java/com/example/taskboard/task/Task.java` 与 `pom.xml` 的实现：\n\n```java\n@Entity\n@Table(name = \"task\", indexes = {\n        @Index(name = \"idx_task_status\", columnList = \"status\"),\n        @Index(name = \"idx_task_due_date\", columnList = \"due_date\")\n})\npublic class Task {\n```\n\n\n## 怎么验证\n\n运行 `mvn -q clean test`，预期 Tests run: 12, Failures: 0。\n\n## 常见坑\n\n- 现象 → 原因 → 改法\n- 字段没写列名 → MySQL 大小写差异 → 显式 @Column\n- 时间字段为 null → 忘了 @PrePersist → 补回调"
+    },
+    {
+      "id": "project-run",
+      "title": "项目章节：project-run 的说明",
+      "level": "入门",
+      "readingMinutes": 5,
+      "summary": "这一章说明该部分的工作内容、实现方式、验证命令以及常见问题。",
+      "tags": [
+        "项目实战",
+        "Spring Boot"
+      ],
+      "sources": [
+        {
+          "label": "Spring Boot 参考文档",
+          "url": "https://docs.spring.io/spring-boot/reference/web/servlet.html"
+        }
+      ],
+      "content": "## 这一章做什么\n\n这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。这一章讲清楚一个具体问题并给出可以照着做的实现方式，读完以后能够自己动手完成同样的工作，并且在遇到常见错误时知道如何排查和修正，避免在生产环境里重复踩坑。\n\n## 代码怎么写\n\n参考 `src/main/java/com/example/taskboard/task/Task.java` 与 `pom.xml` 的实现：\n\n```java\n@Entity\n@Table(name = \"task\", indexes = {\n        @Index(name = \"idx_task_status\", columnList = \"status\"),\n        @Index(name = \"idx_task_due_date\", columnList = \"due_date\")\n})\npublic class Task {\n```\n\n\n## 怎么验证\n\n运行 `mvn -q clean test`，预期 Tests run: 12, Failures: 0。\n\n## 常见坑\n\n- 现象 → 原因 → 改法\n- 字段没写列名 → MySQL 大小写差异 → 显式 @Column\n- 时间字段为 null → 忘了 @PrePersist → 补回调"
+    }
+  ]
+}

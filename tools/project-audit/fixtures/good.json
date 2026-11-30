@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 1,
+  "tool": "project-audit/audit.mjs",
+  "generatedAt": "2026-11-27T05:29:33.243Z",
+  "options": {
+    "dataDir": "D:\\windowsisland\\springboot-cheatsheet\\tools\\project-audit\\fixtures\\good",
+    "projectDir": "D:\\windowsisland\\springboot-cheatsheet\\examples\\task-board",
+    "repoRoot": "D:\\windowsisland\\springboot-cheatsheet",
+    "json": "D:\\windowsisland\\springboot-cheatsheet\\tools\\project-audit\\fixtures\\good.json",
+    "md": "D:\\windowsisland\\springboot-cheatsheet\\tools\\project-audit\\fixtures\\good.md",
+    "skipLinks": true,
+    "refreshLinks": false,
+    "timeout": 20000,
+    "concurrency": 5,
+    "sampleRatio": 0.4,
+    "strict": false,
+    "allowMissing": false,
+    "verbose": false
+  },
+  "summary": {
+    "files": 2,
+    "items": 10,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "byCode": {
+      "LINKS_SKIPPED": 1
+    },
+    "sampleSize": 4,
+    "linkChecks": {
+      "enabled": false,
+      "total": 1,
+      "ok": 0,
+      "failed": 0,
+      "unreachable": 0,
+      "cached": 0
+    },
+    "fence": {
+      "blocks": 10,
+      "matched": 10,
+      "mismatched": 0,
+      "skipped": 0
+    },
+    "verdict": "pass"
+  },
+  "projectChecks": {
+    "projectDir": "D:\\windowsisland\\springboot-cheatsheet\\examples\\task-board",
+    "fileCount": 24,
+    "classes": 21,
+    "annotations": 36,
+    "endpoints": [
+      "DELETE /api/tasks/{id}",
+      "GET /api/tasks",
+      "GET /api/tasks/stats",
+      "GET /api/tasks/{id}",
+      "PATCH /api/tasks/{id}/status",
+      "POST /api/tasks",
+      "PUT /api/tasks/{id}"
+    ],
+    "artifactId": "task-board",
+    "version": "1.0.0",
+    "evidenceDoc": true,
+    "verifyScript": true
+  },
+  "perFile": [
+    {
+      "file": "topics-project-a.json",
+      "author": "project-writer-a",
+      "exists": true,
+      "count": 5
+    },
+    {
+      "file": "topics-project-b.json",
+      "author": "project-writer-b",
+      "exists": true,
+      "count": 5
+    }
+  ],
+  "sample": [
+    {
+      "file": "topics-project-a.json",
+      "id": "project-entity",
+      "title": "项目章节：project-entity 的说明"
+    },
+    {
+      "file": "topics-project-a.json",
+      "id": "project-overview",
+      "title": "项目章节：project-overview 的说明"
+    },
+    {
+      "file": "topics-project-b.json",
+      "id": "project-run",
+      "title": "项目章节：project-run 的说明"
+    },
+    {
+      "file": "topics-project-b.json",
+      "id": "project-service",
+      "title": "项目章节：project-service 的说明"
+    }
+  ],
+  "linkChecks": [],
+  "fenceChecks": [
+    {
+      "id": "project-overview",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/Task.java"
+    },
+    {
+      "id": "project-skeleton",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/Task.java"
+    },
+    {
+      "id": "project-entity",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/Task.java"
+    },
+    {
+      "id": "project-dto",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/Task.java"
+    },
+    {
+      "id": "project-repository",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/Task.java"
+    },
+    {
+      "id": "project-service",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/Task.java"
+    },
+    {
+      "id": "project-controller",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/Task.java"
+    },
+    {
+      "id": "project-error",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/Task.java"
+    },
+    {
+      "id": "project-test",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/Task.java"
+    },
+    {
+      "id": "project-run",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/Task.java"
+    }
+  ],
+  "issues": [
+    {
+      "severity": "info",
+      "code": "LINKS_SKIPPED",
+      "file": "(merged)",
+      "id": null,
+      "message": "--skip-links：1 个来源链接未联网核对"
+    }
+  ]
+}

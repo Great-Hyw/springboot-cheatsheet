@@ -10,10 +10,12 @@ import {
   stats,
 } from '../data'
 import { COMMAND_TOOLS, commandStats, getToolModules } from '../data/commands'
-import { TOPICS, getTopicArticles, topicStats } from '../data/topics'
+import { TOPIC_GROUPS, TOPICS, getTopicArticles, topicStats } from '../data/topics'
+import { SQL_MODULES, sqlModuleCounts, sqlStats } from '../data/sql'
+import { METHOD_GROUPS, methodCounts, methodsStats } from '../data/methods'
 
 const picks = computed(() =>
-  ['ioc-and-di', 'mvc-request-flow', 'transaction-failure', 'auto-configuration']
+  ['ioc-and-di', 'mvc-request-flow', 'transaction-failure', 'auto-configuration', 'redis-basics', 'redis-cache-problems']
     .map((id) => knowledge.find((k) => k.id === id))
     .filter(Boolean),
 )
@@ -49,13 +51,14 @@ const pathSteps = [
       <span class="eyebrow">Spring Boot 3.5 · 说人话的速查手册</span>
       <h1>把 Spring Boot 的注解，<br />讲成<em>人话</em>。</h1>
       <p class="hero-sub">
-        不堆名词、不抄段子。每条注解都写清楚「解决什么问题、什么时候用、容易踩什么坑」，并附上官方文档出处；知识文章负责把散落的点串成线；Linux / Git 命令单独成册，不跟注解混在一起。放在手边，随时查。
+        不堆名词、不抄段子。每条注解都写清楚「解决什么问题、什么时候用、容易踩什么坑」，并附上官方文档出处；知识文章负责把散落的点串成线；SQL 语句、Linux / Git 命令各自成册，不跟注解混在一起。放在手边，随时查。
       </p>
       <div class="hero-actions">
         <RouterLink class="btn btn-primary" to="/annotations">开始查注解 →</RouterLink>
         <RouterLink class="btn" to="/knowledge">读知识库</RouterLink>
         <RouterLink class="btn" to="/topics">看企业实战专题</RouterLink>
         <RouterLink class="btn" to="/commands">查 Linux / Git 命令</RouterLink>
+        <RouterLink class="btn" to="/sql">查 SQL 语句</RouterLink>
       </div>
       <div class="hero-stats">
         <div class="hero-stat">
@@ -73,6 +76,14 @@ const pathSteps = [
         <div class="hero-stat">
           <strong>{{ topicStats.total }}</strong>
           <span>篇企业实战专题</span>
+        </div>
+        <div class="hero-stat">
+          <strong>{{ sqlStats.total }}</strong>
+          <span>条 SQL 语句</span>
+        </div>
+        <div v-if="methodsStats.total" class="hero-stat">
+          <strong>{{ methodsStats.total }}</strong>
+          <span>个常用类</span>
         </div>
       </div>
     </section>
@@ -112,7 +123,10 @@ const pathSteps = [
     <section class="section">
       <div class="section-head">
         <h2 class="section-title">知识库精选 <small>把注解背后的原理讲清楚</small></h2>
-        <RouterLink class="section-more" to="/knowledge">全部文章 →</RouterLink>
+        <div class="section-links">
+          <RouterLink class="section-more" to="/knowledge?category=redis">Redis 缓存 →</RouterLink>
+          <RouterLink class="section-more" to="/knowledge">全部文章 →</RouterLink>
+        </div>
       </div>
       <div class="kn-grid">
         <RouterLink v-for="k in picks" :key="k.id" class="kn-card" :to="`/knowledge/${k.id}`">
@@ -160,27 +174,91 @@ const pathSteps = [
 
     <section class="section">
       <div class="section-head">
-        <h2 class="section-title">企业实战专题 <small>规范 / 面经 / 分层 / 坐标，四块分开</small></h2>
+        <h2 class="section-title">企业实战专题 <small>工程实战四块 + 求职面试一块</small></h2>
         <RouterLink class="section-more" to="/topics">全部专题 →</RouterLink>
       </div>
-      <div class="topic-grid">
-        <RouterLink v-for="t in TOPICS" :key="t.id" class="topic-card" :to="`/topics/${t.id}`">
-          <div class="topic-card__head">
-            <span class="topic-card__icon" :style="{ background: t.color }">{{ t.icon }}</span>
-            <div>
-              <h3>{{ t.label }}</h3>
-              <p class="topic-card__count">{{ topicStats.byTopic[t.id] || 0 }} 篇</p>
+      <div
+        v-for="g in TOPIC_GROUPS.map((x) => ({ ...x, list: TOPICS.filter((t) => t.group === x.id) }))"
+        :key="g.id"
+        class="topic-group"
+      >
+        <div class="topic-group__head">
+          <span class="topic-group__label">{{ g.label }}</span>
+          <span class="topic-group__desc">{{ g.desc }}</span>
+        </div>
+        <div class="topic-grid">
+          <RouterLink v-for="t in g.list" :key="t.id" class="topic-card" :to="`/topics/${t.id}`">
+            <div class="topic-card__head">
+              <span class="topic-card__icon" :style="{ background: t.color }">{{ t.icon }}</span>
+              <div>
+                <h3>{{ t.label }}</h3>
+                <p class="topic-card__count">{{ topicStats.byTopic[t.id] || 0 }} 篇</p>
+              </div>
+              <span class="topic-card__arrow">→</span>
             </div>
-            <span class="topic-card__arrow">→</span>
+            <p class="topic-card__desc">{{ t.desc }}</p>
+            <div class="topic-card__foot">
+              <span class="tag">{{ t.entry }}</span>
+            </div>
+          </RouterLink>
+        </div>
+      </div>
+      <p class="cmd-home-note">
+        两条线各查各的：工程实战按「怎么约定 → 每层怎么写 → 依赖怎么引 → 完整项目怎么搭」排；求职面试单独一块，面试题不与工程内容混排。
+      </p>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">SQL 也顺手 <small>七个模块，按场景查</small></h2>
+        <RouterLink class="section-more" to="/sql">SQL 速查 →</RouterLink>
+      </div>
+      <div class="cmd-mod-grid">
+        <RouterLink
+          v-for="m in SQL_MODULES"
+          :key="m.id"
+          class="cmd-mod-card"
+          :to="{ path: '/sql/list', query: { module: m.id } }"
+        >
+          <div class="cmd-mod-card__top">
+            <strong>
+              <span class="cmd-tool-badge cmd-tool-badge--sm" :style="{ background: m.color }">{{ m.icon }}</span>
+              {{ m.label }}
+            </strong>
+            <span>{{ sqlModuleCounts.get(m.id) || 0 }} 条</span>
           </div>
-          <p class="topic-card__desc">{{ t.desc }}</p>
-          <div class="topic-card__foot">
-            <span class="tag">{{ t.entry }}</span>
-          </div>
+          <p>{{ m.desc }}</p>
         </RouterLink>
       </div>
       <p class="cmd-home-note">
-        规范管「怎么约定」，面经管「怎么答」，分层管「每层代码怎么写」，坐标管「依赖怎么引、版本谁管」——四块内容不互相搬运。
+        语句按「查询 / 增删改 / 建表 / 索引 / 事务 / 函数 / MySQL 运维」分开放，每条都有 MySQL 8.0 手册出处；示例在真实 MySQL 8.0.46 上执行过。
+      </p>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2 class="section-title">常用类与方法 <small>ResponseEntity 这类天天要 import 的 API</small></h2>
+        <RouterLink class="section-more" to="/methods">全部常用类 →</RouterLink>
+      </div>
+      <div class="cmd-mod-grid">
+        <RouterLink
+          v-for="m in METHOD_GROUPS"
+          :key="m.id"
+          class="cmd-mod-card"
+          :to="`/methods#group-${m.id}`"
+        >
+          <div class="cmd-mod-card__top">
+            <strong>
+              <span class="cmd-tool-badge cmd-tool-badge--sm" :style="{ background: m.color }">{{ m.icon }}</span>
+              {{ m.label }}
+            </strong>
+            <span>{{ methodCounts.get(m.id) || 0 }} 个类</span>
+          </div>
+          <p>{{ m.desc }}</p>
+        </RouterLink>
+      </div>
+      <p class="cmd-home-note">
+        方法签名对照 Spring Boot 3.5.16 真实 class 文件用 javap 核对，示例在独立证据工程里 mvn compile 通过——不靠印象写方法名。
       </p>
     </section>
 

@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-11-26",
+  "generatedAt": "2026-11-29",
   "annotationCount": 144,
-  "knowledgeCount": 20,
+  "knowledgeCount": 30,
   "jarsScanned": 115,
   "indexAnnotations": 1109,
-  "docsLinks": 284,
-  "uniqueDocs": 215,
-  "linksOk": 215,
+  "docsLinks": 598,
+  "uniqueDocs": 447,
+  "linksOk": null,
   "autoChecks": null,
   "manualSample": 0.4,
   "auditErrors": 0,
   "auditWarnings": 0,
-  "fixedIssues": 23,
+  "fixedIssues": null,
   "verdict": "自动脚本全量核查 + 40% 人工抽查（详见 docs/QA-REPORT.md）"
 }

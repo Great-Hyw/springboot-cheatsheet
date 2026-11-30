@@ -1,0 +1,210 @@
+# Redis 知识模块审计报告
+
+- 生成时间：2026-11-29T15:24:02.500Z
+- 文件：2/2，条目：10
+- 结论：**needs-fix**（错误 144 / 存疑 39 / 建议 0）
+
+## 每文件统计
+
+| 文件 | 篇数 | 期望 | 缺失/问题 |
+| --- | --- | --- | --- |
+| knowledge-c.json | 5 | 5 | 99 |
+| knowledge-d.json | 5 | 5 | 84 |
+
+## 抽样（40%）
+
+- knowledge-d.json › redis-ops（Redis B 主题文章第 5 篇说明）
+- knowledge-c.json › redis-cache-problems（Redis A 主题文章第 5 篇说明）
+- knowledge-c.json › redis-persistence（Redis A 主题文章第 3 篇说明）
+- knowledge-d.json › redis-distributed-lock（Redis B 主题文章第 1 篇说明）
+
+## 问题清单
+
+### 错误（144）
+
+- `CATEGORY_NOT_REDIS` knowledge-c.json › redis-basics — category 必须是 redis，实际 spring
+- `READING_MINUTES_INVALID` knowledge-c.json › redis-basics — readingMinutes 必须是 2–10 整数：11
+- `TAGS_COUNT` knowledge-c.json › redis-basics — tags 必须 2–5 个：1
+- `CONTENT_CJK_HARD` knowledge-c.json › redis-basics — 正文汉字 31，超出校验阈值 580–1250
+- `SECTION_COUNT` knowledge-c.json › redis-basics — 必须恰好 4 个 ## 小节，实际 3
+- `SECTION_MISSING` knowledge-c.json › redis-basics — 缺少小节 ## 它怎么工作
+- `SECTION_ORDER` knowledge-c.json › redis-basics — 小节顺序错误：第 3 个应为 ## 怎么用，实际 ## 常见坑与边界
+- `SECTION_ORDER` knowledge-c.json › redis-basics — 小节顺序错误：第 4 个应为 ## 常见坑与边界，实际 undefined
+- `FENCE_MISSING` knowledge-c.json › redis-basics — 至少需要 1 个代码/命令围栏
+- `PITFALLS_MIN` knowledge-c.json › redis-basics — 「常见坑与边界」至少 3 条，实际 0
+- `FORBIDDEN_TEXT` knowledge-c.json › redis-basics — 出现禁止用语「CSDN」
+- `FORBIDDEN_TEXT` knowledge-c.json › redis-basics — 出现禁止用语「神器」
+- `FORBIDDEN_TEXT` knowledge-c.json › redis-basics — 出现禁止用语「最强」
+- `SOURCE_HOMEPAGE` knowledge-c.json › redis-basics — 不能只引用首页：https://redis.io/docs/latest/
+- `DUPLICATE_ID` knowledge-c.json › redis-basics — id 重复：redis-basics
+- `CATEGORY_NOT_REDIS` knowledge-c.json › redis-basics — category 必须是 redis，实际 spring
+- `READING_MINUTES_INVALID` knowledge-c.json › redis-basics — readingMinutes 必须是 2–10 整数：11
+- `TAGS_COUNT` knowledge-c.json › redis-basics — tags 必须 2–5 个：1
+- `CONTENT_CJK_HARD` knowledge-c.json › redis-basics — 正文汉字 31，超出校验阈值 580–1250
+- `SECTION_COUNT` knowledge-c.json › redis-basics — 必须恰好 4 个 ## 小节，实际 3
+- `SECTION_MISSING` knowledge-c.json › redis-basics — 缺少小节 ## 它怎么工作
+- `SECTION_ORDER` knowledge-c.json › redis-basics — 小节顺序错误：第 3 个应为 ## 怎么用，实际 ## 常见坑与边界
+- `SECTION_ORDER` knowledge-c.json › redis-basics — 小节顺序错误：第 4 个应为 ## 常见坑与边界，实际 undefined
+- `FENCE_MISSING` knowledge-c.json › redis-basics — 至少需要 1 个代码/命令围栏
+- `PITFALLS_MIN` knowledge-c.json › redis-basics — 「常见坑与边界」至少 3 条，实际 0
+- `FORBIDDEN_TEXT` knowledge-c.json › redis-basics — 出现禁止用语「CSDN」
+- `FORBIDDEN_TEXT` knowledge-c.json › redis-basics — 出现禁止用语「神器」
+- `FORBIDDEN_TEXT` knowledge-c.json › redis-basics — 出现禁止用语「最强」
+- `SOURCE_HOMEPAGE` knowledge-c.json › redis-basics — 不能只引用首页：https://redis.io/docs/latest/
+- `CATEGORY_NOT_REDIS` knowledge-c.json › redis-persistence — category 必须是 redis，实际 spring
+- `READING_MINUTES_INVALID` knowledge-c.json › redis-persistence — readingMinutes 必须是 2–10 整数：11
+- `TAGS_COUNT` knowledge-c.json › redis-persistence — tags 必须 2–5 个：1
+- `CONTENT_CJK_HARD` knowledge-c.json › redis-persistence — 正文汉字 31，超出校验阈值 580–1250
+- `SECTION_COUNT` knowledge-c.json › redis-persistence — 必须恰好 4 个 ## 小节，实际 3
+- `SECTION_MISSING` knowledge-c.json › redis-persistence — 缺少小节 ## 它怎么工作
+- `SECTION_ORDER` knowledge-c.json › redis-persistence — 小节顺序错误：第 3 个应为 ## 怎么用，实际 ## 常见坑与边界
+- `SECTION_ORDER` knowledge-c.json › redis-persistence — 小节顺序错误：第 4 个应为 ## 常见坑与边界，实际 undefined
+- `FENCE_MISSING` knowledge-c.json › redis-persistence — 至少需要 1 个代码/命令围栏
+- `PITFALLS_MIN` knowledge-c.json › redis-persistence — 「常见坑与边界」至少 3 条，实际 0
+- `FORBIDDEN_TEXT` knowledge-c.json › redis-persistence — 出现禁止用语「CSDN」
+- `FORBIDDEN_TEXT` knowledge-c.json › redis-persistence — 出现禁止用语「神器」
+- `FORBIDDEN_TEXT` knowledge-c.json › redis-persistence — 出现禁止用语「最强」
+- `SOURCE_BAD_DOMAIN` knowledge-c.json › redis-persistence — 域名不在白名单：cnblogs.com
+- `SOURCE_NOT_SPECIFIC` knowledge-c.json › redis-persistence — 不是约定的具体页面前缀：https://www.cnblogs.com/x/p/1.html
+- `CATEGORY_NOT_REDIS` knowledge-c.json › redis-expiration-eviction — category 必须是 redis，实际 spring
+- `READING_MINUTES_INVALID` knowledge-c.json › redis-expiration-eviction — readingMinutes 必须是 2–10 整数：11
+- `TAGS_COUNT` knowledge-c.json › redis-expiration-eviction — tags 必须 2–5 个：1
+- `CONTENT_CJK_HARD` knowledge-c.json › redis-expiration-eviction — 正文汉字 31，超出校验阈值 580–1250
+- `SECTION_COUNT` knowledge-c.json › redis-expiration-eviction — 必须恰好 4 个 ## 小节，实际 3
+- `SECTION_MISSING` knowledge-c.json › redis-expiration-eviction — 缺少小节 ## 它怎么工作
+- `SECTION_ORDER` knowledge-c.json › redis-expiration-eviction — 小节顺序错误：第 3 个应为 ## 怎么用，实际 ## 常见坑与边界
+- `SECTION_ORDER` knowledge-c.json › redis-expiration-eviction — 小节顺序错误：第 4 个应为 ## 常见坑与边界，实际 undefined
+- `FENCE_MISSING` knowledge-c.json › redis-expiration-eviction — 至少需要 1 个代码/命令围栏
+- `PITFALLS_MIN` knowledge-c.json › redis-expiration-eviction — 「常见坑与边界」至少 3 条，实际 0
+- `FORBIDDEN_TEXT` knowledge-c.json › redis-expiration-eviction — 出现禁止用语「CSDN」
+- `FORBIDDEN_TEXT` knowledge-c.json › redis-expiration-eviction — 出现禁止用语「神器」
+- `FORBIDDEN_TEXT` knowledge-c.json › redis-expiration-eviction — 出现禁止用语「最强」
+- `SOURCE_HOMEPAGE` knowledge-c.json › redis-expiration-eviction — 不能只引用首页：https://redis.io/docs/latest/
+- `CATEGORY_NOT_REDIS` knowledge-c.json › redis-cache-problems — category 必须是 redis，实际 spring
+- `READING_MINUTES_INVALID` knowledge-c.json › redis-cache-problems — readingMinutes 必须是 2–10 整数：11
+- `TAGS_COUNT` knowledge-c.json › redis-cache-problems — tags 必须 2–5 个：1
+- `CONTENT_CJK_HARD` knowledge-c.json › redis-cache-problems — 正文汉字 31，超出校验阈值 580–1250
+- `SECTION_COUNT` knowledge-c.json › redis-cache-problems — 必须恰好 4 个 ## 小节，实际 3
+- `SECTION_MISSING` knowledge-c.json › redis-cache-problems — 缺少小节 ## 它怎么工作
+- `SECTION_ORDER` knowledge-c.json › redis-cache-problems — 小节顺序错误：第 3 个应为 ## 怎么用，实际 ## 常见坑与边界
+- `SECTION_ORDER` knowledge-c.json › redis-cache-problems — 小节顺序错误：第 4 个应为 ## 常见坑与边界，实际 undefined
+- `FENCE_MISSING` knowledge-c.json › redis-cache-problems — 至少需要 1 个代码/命令围栏
+- `PITFALLS_MIN` knowledge-c.json › redis-cache-problems — 「常见坑与边界」至少 3 条，实际 0
+- `FORBIDDEN_TEXT` knowledge-c.json › redis-cache-problems — 出现禁止用语「CSDN」
+- `FORBIDDEN_TEXT` knowledge-c.json › redis-cache-problems — 出现禁止用语「神器」
+- `FORBIDDEN_TEXT` knowledge-c.json › redis-cache-problems — 出现禁止用语「最强」
+- `SOURCE_HOMEPAGE` knowledge-c.json › redis-cache-problems — 不能只引用首页：https://redis.io/docs/latest/
+- `CATEGORY_NOT_REDIS` knowledge-d.json › redis-distributed-lock — category 必须是 redis，实际 spring
+- `READING_MINUTES_INVALID` knowledge-d.json › redis-distributed-lock — readingMinutes 必须是 2–10 整数：11
+- `TAGS_COUNT` knowledge-d.json › redis-distributed-lock — tags 必须 2–5 个：1
+- `CONTENT_CJK_HARD` knowledge-d.json › redis-distributed-lock — 正文汉字 31，超出校验阈值 580–1250
+- `SECTION_COUNT` knowledge-d.json › redis-distributed-lock — 必须恰好 4 个 ## 小节，实际 3
+- `SECTION_MISSING` knowledge-d.json › redis-distributed-lock — 缺少小节 ## 它怎么工作
+- `SECTION_ORDER` knowledge-d.json › redis-distributed-lock — 小节顺序错误：第 3 个应为 ## 怎么用，实际 ## 常见坑与边界
+- `SECTION_ORDER` knowledge-d.json › redis-distributed-lock — 小节顺序错误：第 4 个应为 ## 常见坑与边界，实际 undefined
+- `FENCE_MISSING` knowledge-d.json › redis-distributed-lock — 至少需要 1 个代码/命令围栏
+- `PITFALLS_MIN` knowledge-d.json › redis-distributed-lock — 「常见坑与边界」至少 3 条，实际 0
+- `FORBIDDEN_TEXT` knowledge-d.json › redis-distributed-lock — 出现禁止用语「CSDN」
+- `FORBIDDEN_TEXT` knowledge-d.json › redis-distributed-lock — 出现禁止用语「神器」
+- `FORBIDDEN_TEXT` knowledge-d.json › redis-distributed-lock — 出现禁止用语「最强」
+- `SOURCE_HOMEPAGE` knowledge-d.json › redis-distributed-lock — 不能只引用首页：https://redis.io/docs/latest/
+- `DUPLICATE_ID` knowledge-d.json › redis-distributed-lock — id 重复：redis-distributed-lock
+- `CATEGORY_NOT_REDIS` knowledge-d.json › redis-distributed-lock — category 必须是 redis，实际 spring
+- `READING_MINUTES_INVALID` knowledge-d.json › redis-distributed-lock — readingMinutes 必须是 2–10 整数：11
+- `TAGS_COUNT` knowledge-d.json › redis-distributed-lock — tags 必须 2–5 个：1
+- `CONTENT_CJK_HARD` knowledge-d.json › redis-distributed-lock — 正文汉字 31，超出校验阈值 580–1250
+- `SECTION_COUNT` knowledge-d.json › redis-distributed-lock — 必须恰好 4 个 ## 小节，实际 3
+- `SECTION_MISSING` knowledge-d.json › redis-distributed-lock — 缺少小节 ## 它怎么工作
+- `SECTION_ORDER` knowledge-d.json › redis-distributed-lock — 小节顺序错误：第 3 个应为 ## 怎么用，实际 ## 常见坑与边界
+- `SECTION_ORDER` knowledge-d.json › redis-distributed-lock — 小节顺序错误：第 4 个应为 ## 常见坑与边界，实际 undefined
+- `FENCE_MISSING` knowledge-d.json › redis-distributed-lock — 至少需要 1 个代码/命令围栏
+- `PITFALLS_MIN` knowledge-d.json › redis-distributed-lock — 「常见坑与边界」至少 3 条，实际 0
+- `FORBIDDEN_TEXT` knowledge-d.json › redis-distributed-lock — 出现禁止用语「CSDN」
+- `FORBIDDEN_TEXT` knowledge-d.json › redis-distributed-lock — 出现禁止用语「神器」
+- `FORBIDDEN_TEXT` knowledge-d.json › redis-distributed-lock — 出现禁止用语「最强」
+- `SOURCE_HOMEPAGE` knowledge-d.json › redis-distributed-lock — 不能只引用首页：https://redis.io/docs/latest/
+- `CATEGORY_NOT_REDIS` knowledge-d.json › redis-spring-data — category 必须是 redis，实际 spring
+- `READING_MINUTES_INVALID` knowledge-d.json › redis-spring-data — readingMinutes 必须是 2–10 整数：11
+- `TAGS_COUNT` knowledge-d.json › redis-spring-data — tags 必须 2–5 个：1
+- `CONTENT_CJK_HARD` knowledge-d.json › redis-spring-data — 正文汉字 31，超出校验阈值 580–1250
+- `SECTION_COUNT` knowledge-d.json › redis-spring-data — 必须恰好 4 个 ## 小节，实际 3
+- `SECTION_MISSING` knowledge-d.json › redis-spring-data — 缺少小节 ## 它怎么工作
+- `SECTION_ORDER` knowledge-d.json › redis-spring-data — 小节顺序错误：第 3 个应为 ## 怎么用，实际 ## 常见坑与边界
+- `SECTION_ORDER` knowledge-d.json › redis-spring-data — 小节顺序错误：第 4 个应为 ## 常见坑与边界，实际 undefined
+- `FENCE_MISSING` knowledge-d.json › redis-spring-data — 至少需要 1 个代码/命令围栏
+- `PITFALLS_MIN` knowledge-d.json › redis-spring-data — 「常见坑与边界」至少 3 条，实际 0
+- `FORBIDDEN_TEXT` knowledge-d.json › redis-spring-data — 出现禁止用语「CSDN」
+- `FORBIDDEN_TEXT` knowledge-d.json › redis-spring-data — 出现禁止用语「神器」
+- `FORBIDDEN_TEXT` knowledge-d.json › redis-spring-data — 出现禁止用语「最强」
+- `SOURCE_BAD_DOMAIN` knowledge-d.json › redis-spring-data — 域名不在白名单：cnblogs.com
+- `SOURCE_NOT_SPECIFIC` knowledge-d.json › redis-spring-data — 不是约定的具体页面前缀：https://www.cnblogs.com/x/p/1.html
+- `CATEGORY_NOT_REDIS` knowledge-d.json › redis-pubsub-streams — category 必须是 redis，实际 spring
+- `READING_MINUTES_INVALID` knowledge-d.json › redis-pubsub-streams — readingMinutes 必须是 2–10 整数：11
+- `TAGS_COUNT` knowledge-d.json › redis-pubsub-streams — tags 必须 2–5 个：1
+- `CONTENT_CJK_HARD` knowledge-d.json › redis-pubsub-streams — 正文汉字 31，超出校验阈值 580–1250
+- `SECTION_COUNT` knowledge-d.json › redis-pubsub-streams — 必须恰好 4 个 ## 小节，实际 3
+- `SECTION_MISSING` knowledge-d.json › redis-pubsub-streams — 缺少小节 ## 它怎么工作
+- `SECTION_ORDER` knowledge-d.json › redis-pubsub-streams — 小节顺序错误：第 3 个应为 ## 怎么用，实际 ## 常见坑与边界
+- `SECTION_ORDER` knowledge-d.json › redis-pubsub-streams — 小节顺序错误：第 4 个应为 ## 常见坑与边界，实际 undefined
+- `FENCE_MISSING` knowledge-d.json › redis-pubsub-streams — 至少需要 1 个代码/命令围栏
+- `PITFALLS_MIN` knowledge-d.json › redis-pubsub-streams — 「常见坑与边界」至少 3 条，实际 0
+- `FORBIDDEN_TEXT` knowledge-d.json › redis-pubsub-streams — 出现禁止用语「CSDN」
+- `FORBIDDEN_TEXT` knowledge-d.json › redis-pubsub-streams — 出现禁止用语「神器」
+- `FORBIDDEN_TEXT` knowledge-d.json › redis-pubsub-streams — 出现禁止用语「最强」
+- `SOURCE_HOMEPAGE` knowledge-d.json › redis-pubsub-streams — 不能只引用首页：https://redis.io/docs/latest/
+- `CATEGORY_NOT_REDIS` knowledge-d.json › redis-ops — category 必须是 redis，实际 spring
+- `READING_MINUTES_INVALID` knowledge-d.json › redis-ops — readingMinutes 必须是 2–10 整数：11
+- `TAGS_COUNT` knowledge-d.json › redis-ops — tags 必须 2–5 个：1
+- `CONTENT_CJK_HARD` knowledge-d.json › redis-ops — 正文汉字 31，超出校验阈值 580–1250
+- `SECTION_COUNT` knowledge-d.json › redis-ops — 必须恰好 4 个 ## 小节，实际 3
+- `SECTION_MISSING` knowledge-d.json › redis-ops — 缺少小节 ## 它怎么工作
+- `SECTION_ORDER` knowledge-d.json › redis-ops — 小节顺序错误：第 3 个应为 ## 怎么用，实际 ## 常见坑与边界
+- `SECTION_ORDER` knowledge-d.json › redis-ops — 小节顺序错误：第 4 个应为 ## 常见坑与边界，实际 undefined
+- `FENCE_MISSING` knowledge-d.json › redis-ops — 至少需要 1 个代码/命令围栏
+- `PITFALLS_MIN` knowledge-d.json › redis-ops — 「常见坑与边界」至少 3 条，实际 0
+- `FORBIDDEN_TEXT` knowledge-d.json › redis-ops — 出现禁止用语「CSDN」
+- `FORBIDDEN_TEXT` knowledge-d.json › redis-ops — 出现禁止用语「神器」
+- `FORBIDDEN_TEXT` knowledge-d.json › redis-ops — 出现禁止用语「最强」
+- `SOURCE_HOMEPAGE` knowledge-d.json › redis-ops — 不能只引用首页：https://redis.io/docs/latest/
+
+### 存疑（39）
+
+- `ID_ORDER` knowledge-c.json › redis-basics — 第 2 篇 id 应为 redis-data-types，实际 redis-basics（顺序不作硬性要求，仅提示）
+- `DUPLICATE_SUMMARY` knowledge-c.json › redis-basics — summary 与其它篇重复
+- `DUPLICATE_SUMMARY` knowledge-c.json › redis-persistence — summary 与其它篇重复
+- `DUPLICATE_SUMMARY` knowledge-c.json › redis-expiration-eviction — summary 与其它篇重复
+- `DUPLICATE_SUMMARY` knowledge-c.json › redis-cache-problems — summary 与其它篇重复
+- `DUPLICATE_SUMMARY` knowledge-d.json › redis-distributed-lock — summary 与其它篇重复
+- `ID_ORDER` knowledge-d.json › redis-distributed-lock — 第 2 篇 id 应为 redis-replication-cluster，实际 redis-distributed-lock（顺序不作硬性要求，仅提示）
+- `DUPLICATE_SUMMARY` knowledge-d.json › redis-distributed-lock — summary 与其它篇重复
+- `DUPLICATE_SUMMARY` knowledge-d.json › redis-spring-data — summary 与其它篇重复
+- `DUPLICATE_SUMMARY` knowledge-d.json › redis-pubsub-streams — summary 与其它篇重复
+- `DUPLICATE_SUMMARY` knowledge-d.json › redis-ops — summary 与其它篇重复
+- `NEAR_DUPLICATE` knowledge-c.json › redis-basics — 与 knowledge-c.json › redis-persistence 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-basics — 与 knowledge-c.json › redis-expiration-eviction 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-basics — 与 knowledge-c.json › redis-cache-problems 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-basics — 与 knowledge-d.json › redis-distributed-lock 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-basics — 与 knowledge-d.json › redis-spring-data 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-basics — 与 knowledge-d.json › redis-pubsub-streams 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-basics — 与 knowledge-d.json › redis-ops 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-persistence — 与 knowledge-c.json › redis-expiration-eviction 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-persistence — 与 knowledge-c.json › redis-cache-problems 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-persistence — 与 knowledge-d.json › redis-distributed-lock 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-persistence — 与 knowledge-d.json › redis-spring-data 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-persistence — 与 knowledge-d.json › redis-pubsub-streams 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-persistence — 与 knowledge-d.json › redis-ops 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-expiration-eviction — 与 knowledge-c.json › redis-cache-problems 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-expiration-eviction — 与 knowledge-d.json › redis-distributed-lock 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-expiration-eviction — 与 knowledge-d.json › redis-spring-data 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-expiration-eviction — 与 knowledge-d.json › redis-pubsub-streams 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-expiration-eviction — 与 knowledge-d.json › redis-ops 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-cache-problems — 与 knowledge-d.json › redis-distributed-lock 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-cache-problems — 与 knowledge-d.json › redis-spring-data 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-cache-problems — 与 knowledge-d.json › redis-pubsub-streams 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-c.json › redis-cache-problems — 与 knowledge-d.json › redis-ops 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-d.json › redis-distributed-lock — 与 knowledge-d.json › redis-spring-data 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-d.json › redis-distributed-lock — 与 knowledge-d.json › redis-pubsub-streams 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-d.json › redis-distributed-lock — 与 knowledge-d.json › redis-ops 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-d.json › redis-spring-data — 与 knowledge-d.json › redis-pubsub-streams 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-d.json › redis-spring-data — 与 knowledge-d.json › redis-ops 高度相似（jaccard 1.00）
+- `NEAR_DUPLICATE` knowledge-d.json › redis-pubsub-streams — 与 knowledge-d.json › redis-ops 高度相似（jaccard 1.00）

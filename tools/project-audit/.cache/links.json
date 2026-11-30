@@ -1,0 +1,77 @@
+{
+  "https://maven.apache.org/guides/introduction/introduction-to-the-pom.html": {
+    "status": 200,
+    "error": "",
+    "fetchedAt": 1795757220559
+  },
+  "https://docs.spring.io/spring-boot/reference/data/sql.html": {
+    "status": 200,
+    "error": "",
+    "fetchedAt": 1795757220561
+  },
+  "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html": {
+    "status": 200,
+    "error": "",
+    "fetchedAt": 1795757220555
+  },
+  "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html": {
+    "status": 200,
+    "error": "",
+    "fetchedAt": 1795757221504
+  },
+  "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-requestmapping.html": {
+    "status": 200,
+    "error": "",
+    "fetchedAt": 1795757221798
+  },
+  "https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html": {
+    "status": 200,
+    "error": "",
+    "fetchedAt": 1795757221390
+  },
+  "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/responseentity.html": {
+    "status": 200,
+    "error": "",
+    "fetchedAt": 1795757222104
+  },
+  "https://docs.spring.io/spring-boot/reference/web/servlet.html": {
+    "status": 200,
+    "error": "",
+    "fetchedAt": 1795757220365
+  },
+  "https://docs.spring.io/spring-boot/3.5/reference/testing/spring-boot-applications.html": {
+    "status": 200,
+    "error": "",
+    "fetchedAt": 1795757222485
+  },
+  "https://jakarta.ee/specifications/bean-validation/3.1/": {
+    "status": 200,
+    "error": "",
+    "fetchedAt": 1795757221157
+  },
+  "https://docs.spring.io/spring-boot/3.5/reference/actuator/endpoints.html": {
+    "status": 200,
+    "error": "",
+    "fetchedAt": 1795757222648
+  },
+  "https://hibernate.org/orm/documentation/": {
+    "status": 200,
+    "error": "",
+    "fetchedAt": 1795757220564
+  },
+  "https://docs.spring.io/spring-boot/3.5/reference/packaging/efficient.html": {
+    "status": 200,
+    "error": "",
+    "fetchedAt": 1795757222754
+  },
+  "https://docs.spring.io/spring-boot/3.5/reference/features/external-config.html": {
+    "status": 200,
+    "error": "",
+    "fetchedAt": 1795757222802
+  },
+  "https://www.rfc-editor.org/rfc/rfc9457": {
+    "status": 200,
+    "error": "",
+    "fetchedAt": 1795757222137
+  }
+}

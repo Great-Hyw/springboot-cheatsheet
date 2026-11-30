@@ -1,0 +1,1116 @@
+{
+  "generatedBy": "content-data",
+  "items": [
+    {
+      "id": "sql-select",
+      "module": "sql-query",
+      "name": "SELECT",
+      "level": "入门",
+      "tagline": "查询的入口，先写列再写表",
+      "plain": "SELECT 是所有查询的入口：先写要取的列，再用 FROM 指定表，最后用 WHERE、ORDER BY、LIMIT 收窄结果。日常九成读操作都是它加几个子句，写 SQL 先从这一条练熟。",
+      "syntax": "SELECT <列名>, ...\nFROM <表名>\n[WHERE <条件>]\n[ORDER BY <列名> [ASC|DESC]]\n[LIMIT <行数>];",
+      "keyPoints": [
+        "SELECT * 会取全部列，线上查询只取需要的列，减少 IO 和网络传输。",
+        "WHERE 在分组前过滤行，HAVING 在分组后过滤分组，两者不要混用。",
+        "SELECT 后面可以用 AS 起别名，ORDER BY、GROUP BY、HAVING 能引用别名，WHERE 不能。",
+        "没有 FROM 也能查，比如 SELECT NOW()、SELECT 1，用来测试表达式。"
+      ],
+      "examples": [
+        {
+          "desc": "查指定列",
+          "sql": "SELECT id, name, email FROM users;"
+        },
+        {
+          "desc": "按注册时间倒序取最近 3 个",
+          "sql": "SELECT id, name, created_at FROM users ORDER BY created_at DESC LIMIT 3;"
+        },
+        {
+          "desc": "按城市过滤",
+          "sql": "SELECT id, name, city FROM users WHERE city = '上海';"
+        }
+      ],
+      "pitfalls": [
+        "SELECT * 遇到表结构变更时容易把大字段带出来，接口里最好显式列名。",
+        "LIMIT 不配 ORDER BY 时返回顺序不保证，分页必须显式排序。"
+      ],
+      "related": [
+        "sql-where",
+        "sql-order-by",
+        "sql-limit"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：SELECT 语句",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/select.html"
+        }
+      ],
+      "tags": [
+        "查询",
+        "select",
+        "基础"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-where",
+      "module": "sql-query",
+      "name": "WHERE",
+      "level": "入门",
+      "tagline": "先过滤行，再做后续处理",
+      "plain": "WHERE 决定哪些行参与后面的分组和排序：写一个返回真假的表达式，只有为真的行留下。等值、范围、模糊匹配、IS NULL、IN 都可以组合，是写查询时最常用的过滤手段。",
+      "syntax": "WHERE <条件表达式>\n[AND <条件表达式>]\n[OR <条件表达式>]",
+      "keyPoints": [
+        "字符串和日期要加引号，数字不要加；类型不一致时 MySQL 会隐式转换，索引可能失效。",
+        "判断空值只能用 IS NULL / IS NOT NULL，= NULL 永远不成立。",
+        "AND 优先级高于 OR，混用时用括号把逻辑分组写清楚。",
+        "在列上套函数（如 DATE(created_at) = ...）通常用不上索引，尽量把函数放到值一侧。"
+      ],
+      "examples": [
+        {
+          "desc": "按年龄过滤",
+          "sql": "SELECT id, name, age FROM users WHERE age >= 18;"
+        },
+        {
+          "desc": "多条件组合",
+          "sql": "SELECT id, name FROM users WHERE city = '上海' AND status = 'active';"
+        },
+        {
+          "desc": "时间范围过滤",
+          "sql": "SELECT id, name, created_at FROM users WHERE created_at >= '2025-03-01 00:00:00';"
+        },
+        {
+          "desc": "空值判断",
+          "sql": "SELECT id, name FROM users WHERE age IS NULL;"
+        }
+      ],
+      "pitfalls": [
+        "WHERE age = NULL 不会返回任何行，空值必须用 IS NULL 判断。",
+        "字符串列和数字比较会触发隐式转换，既可能查错也可能让索引失效。",
+        "OR 条件里只要有一侧没走索引，整体可能变成全表扫描。"
+      ],
+      "related": [
+        "sql-select",
+        "sql-order-by",
+        "sql-having"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：SELECT 语句（WHERE 子句）",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/select.html"
+        }
+      ],
+      "tags": [
+        "过滤",
+        "条件",
+        "where"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-order-by",
+      "module": "sql-query",
+      "name": "ORDER BY",
+      "level": "入门",
+      "tagline": "按指定列给结果排序",
+      "plain": "ORDER BY 决定结果集的顺序，可以按多列排、每列单独指定升序或降序。它不影响返回哪些行，只影响先后；分页、取最新几条、榜单类查询都靠它收尾。",
+      "syntax": "ORDER BY <列名或表达式> [ASC|DESC], ...",
+      "keyPoints": [
+        "ASC 是默认值，DESC 才是倒序；多列排序时前一个值相同才看后一个。",
+        "升序时 NULL 排在最前，降序时排在最后，需要时用 IS NULL 显式控制。",
+        "可以按 SELECT 里的别名或列序号排序，但序号可读性差，改列顺序容易出错。",
+        "排序字段有索引且顺序匹配时能省掉 filesort，否则会把结果放进临时表再排。"
+      ],
+      "examples": [
+        {
+          "desc": "按创建时间倒序",
+          "sql": "SELECT id, name, created_at FROM users ORDER BY created_at DESC;"
+        },
+        {
+          "desc": "多列排序",
+          "sql": "SELECT id, name, age FROM users ORDER BY age DESC, id ASC;"
+        },
+        {
+          "desc": "按别名排序",
+          "sql": "SELECT id, name, age + 1 AS next_age FROM users ORDER BY next_age DESC;"
+        }
+      ],
+      "pitfalls": [
+        "ORDER BY 的列没有索引、结果又大时会产生 filesort，内存不够会落到磁盘，明显变慢。",
+        "用列序号排序（ORDER BY 2）在改 SELECT 列顺序后含义会变，线上不要用。"
+      ],
+      "related": [
+        "sql-select",
+        "sql-limit",
+        "sql-where"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：SELECT 语句（ORDER BY 子句）",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/select.html"
+        }
+      ],
+      "tags": [
+        "排序",
+        "order by"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-limit",
+      "module": "sql-query",
+      "name": "LIMIT",
+      "level": "入门",
+      "tagline": "只取前几行，控制结果条数",
+      "plain": "LIMIT 把结果截断到指定行数，配上偏移量就能做分页：LIMIT 20, 10 表示跳过 20 行再取 10 行。它作用在排序和过滤之后，所以分页查询必须同时写 ORDER BY。",
+      "syntax": "LIMIT [<偏移量>,] <行数>\nLIMIT <行数> OFFSET <偏移量>",
+      "keyPoints": [
+        "LIMIT n 只取 n 行；LIMIT m, n 表示跳过 m 行取 n 行，等价于 LIMIT n OFFSET m。",
+        "不带 ORDER BY 的 LIMIT 返回顺序不保证，分页结果会跳动。",
+        "偏移量越大越慢，MySQL 要扫掉前面所有行；深分页改成记住上一页最后一条的 id 再往后查。",
+        "LIMIT 的参数必须是常量，预处理语句里用 ?、存储过程里用局部变量是例外。"
+      ],
+      "examples": [
+        {
+          "desc": "取最早注册的 3 个用户",
+          "sql": "SELECT id, name FROM users ORDER BY id LIMIT 3;"
+        },
+        {
+          "desc": "跳 2 条再取 3 条（分页第 2 页）",
+          "sql": "SELECT id, name FROM users ORDER BY id LIMIT 2, 3;"
+        },
+        {
+          "desc": "取最新一条",
+          "sql": "SELECT id, name, created_at FROM users ORDER BY created_at DESC LIMIT 1;"
+        }
+      ],
+      "pitfalls": [
+        "大偏移量分页（LIMIT 100000, 20）会越翻越慢，应改用游标式的 WHERE id 条件。",
+        "LIMIT 少了 ORDER BY，两次执行顺序可能不同，分页会重复或漏行。"
+      ],
+      "related": [
+        "sql-order-by",
+        "sql-select",
+        "sql-where"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：SELECT 语句（LIMIT 子句）",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/select.html"
+        }
+      ],
+      "tags": [
+        "分页",
+        "limit"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-distinct",
+      "module": "sql-query",
+      "name": "SELECT DISTINCT",
+      "level": "入门",
+      "tagline": "结果去重，按整行比较",
+      "plain": "DISTINCT 紧跟在 SELECT 后面，把结果里重复的整行去掉。它作用在你选出的所有列上，不是只作用于第一列；只想要某一列的唯一值时，SELECT DISTINCT 那一列即可。",
+      "syntax": "SELECT DISTINCT <列名>, ...\nFROM <表名>\n[WHERE <条件>];",
+      "keyPoints": [
+        "DISTINCT 比较的是 SELECT 选出的整行，选多列时只有组合完全重复才会去掉。",
+        "统计不同值个数用 COUNT(DISTINCT 列)，和 COUNT(*) 含义不同。",
+        "DISTINCT 通常要建临时表或排序去重，结果集大时比 GROUP BY 更贵。",
+        "DISTINCT 和 ORDER BY 一起用时，排序的列必须出现在 SELECT 列表里，否则报错。"
+      ],
+      "examples": [
+        {
+          "desc": "有哪些城市",
+          "sql": "SELECT DISTINCT city FROM users;"
+        },
+        {
+          "desc": "订单出现过哪些状态",
+          "sql": "SELECT DISTINCT status FROM orders;"
+        },
+        {
+          "desc": "城市与状态的组合去重",
+          "sql": "SELECT DISTINCT city, status FROM users;"
+        }
+      ],
+      "pitfalls": [
+        "以为 DISTINCT 只作用于第一列，选多列时结果和预期不一样。",
+        "DISTINCT + ORDER BY 非选择列会直接报错（ORDER BY 的列不在 SELECT 列表）。"
+      ],
+      "related": [
+        "sql-group-by",
+        "sql-select",
+        "sql-order-by"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：SELECT 语句（DISTINCT）",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/select.html"
+        }
+      ],
+      "tags": [
+        "去重",
+        "distinct"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-group-by",
+      "module": "sql-query",
+      "name": "GROUP BY",
+      "level": "入门",
+      "tagline": "按列分组再做聚合统计",
+      "plain": "GROUP BY 把相同值的行分成一组，每组算一个聚合结果，常和 COUNT、SUM、AVG 一起用。分组之后 SELECT 只能选分组列和聚合函数，否则默认 sql_mode 里的 ONLY_FULL_GROUP_BY 会直接报错。",
+      "syntax": "GROUP BY <列名>, ...\n[HAVING <分组条件>]",
+      "keyPoints": [
+        "分组后 SELECT 列表里只能是分组列或聚合函数，MySQL 默认开启 ONLY_FULL_GROUP_BY 会强制检查。",
+        "WHERE 在分组前筛行，HAVING 在分组后筛分组，过滤行优先用 WHERE。",
+        "GROUP BY 的列如果有索引，可能直接利用索引顺序；没有就建临时表再分组。",
+        "NULL 值会被当成同一组统计，和普通值一样计数。"
+      ],
+      "examples": [
+        {
+          "desc": "每个城市有多少用户",
+          "sql": "SELECT city, COUNT(*) AS user_cnt FROM users GROUP BY city;"
+        },
+        {
+          "desc": "每种订单状态多少单",
+          "sql": "SELECT status, COUNT(*) AS order_cnt FROM orders GROUP BY status ORDER BY order_cnt DESC;"
+        },
+        {
+          "desc": "每个用户的下单总额",
+          "sql": "SELECT user_id, SUM(amount) AS total FROM orders GROUP BY user_id;"
+        }
+      ],
+      "pitfalls": [
+        "SELECT 里写了没分组的普通列（如 name），ONLY_FULL_GROUP_BY 下直接报错。",
+        "把本该 WHERE 的行过滤写成 HAVING，会先分组再过滤，白白多算一遍。",
+        "GROUP BY 的列上套函数（如 DATE(created_at)）会让索引失效。"
+      ],
+      "related": [
+        "sql-having",
+        "sql-select",
+        "sql-order-by"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：MySQL 对 GROUP BY 的处理",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/group-by-handling.html"
+        }
+      ],
+      "tags": [
+        "分组",
+        "聚合",
+        "group by"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-having",
+      "module": "sql-query",
+      "name": "HAVING",
+      "level": "入门",
+      "tagline": "分组之后再筛掉整组",
+      "plain": "HAVING 在 GROUP BY 之后过滤分组，条件里可以写 COUNT、SUM 这类聚合值。它和 WHERE 的分工是：WHERE 筛行、HAVING 筛组；能放进 WHERE 的条件就别放到 HAVING 里。",
+      "syntax": "HAVING <聚合或分组条件>",
+      "keyPoints": [
+        "HAVING 只能用分组列、聚合函数或它们的别名，默认 sql_mode 下查普通未聚合列会报错。",
+        "没有 GROUP BY 时整张表被当成一个分组，HAVING 就等价于对聚合结果做一次判断。",
+        "HAVING 在 SELECT 之后执行，所以能用 SELECT 里的聚合别名。",
+        "HAVING 过滤发生在分组之后，被筛掉的分组仍然参与过聚合计算。"
+      ],
+      "examples": [
+        {
+          "desc": "用户数达到 2 的城市",
+          "sql": "SELECT city, COUNT(*) AS user_cnt FROM users GROUP BY city HAVING user_cnt >= 2;"
+        },
+        {
+          "desc": "下单总额达到 300 的用户",
+          "sql": "SELECT user_id, SUM(amount) AS total FROM orders GROUP BY user_id HAVING SUM(amount) >= 300;"
+        },
+        {
+          "desc": "整体统计并过滤",
+          "sql": "SELECT COUNT(*) AS user_cnt FROM users HAVING COUNT(*) >= 5;"
+        }
+      ],
+      "pitfalls": [
+        "把行过滤写成 HAVING 会导致先分组再筛，比 WHERE 慢很多。",
+        "HAVING 里用未聚合又未分组的列，ONLY_FULL_GROUP_BY 下直接报错。"
+      ],
+      "related": [
+        "sql-group-by",
+        "sql-where",
+        "sql-select"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：SELECT 语句（HAVING 子句）",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/select.html"
+        }
+      ],
+      "tags": [
+        "分组过滤",
+        "having"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-inner-join",
+      "module": "sql-query",
+      "name": "INNER JOIN",
+      "level": "进阶",
+      "tagline": "只留两边都匹配上的行",
+      "plain": "INNER JOIN 按连接条件把两张表拼起来，只保留两张表都能匹配到的行。它是默认 JOIN 类型，写清楚 ON 条件、连接列类型一致，才能走索引；漏写 ON 会变成笛卡尔积。",
+      "syntax": "INNER JOIN <表2> ON <连接条件>\n[INNER JOIN <表3> ON <连接条件>]",
+      "keyPoints": [
+        "INNER JOIN 与 CROSS JOIN 在 MySQL 里可以互换写，但语义不同，别靠互换省 ON 条件。",
+        "多表连接时先写的表不一定先查，执行顺序由优化器根据统计信息决定。",
+        "连接列类型、字符集、排序规则一致才能用上索引，不一致会做隐式转换。",
+        "需要保留左表全部行时用 LEFT JOIN，不能用 INNER JOIN 再加条件补救。"
+      ],
+      "examples": [
+        {
+          "desc": "用户和订单内连接",
+          "sql": "SELECT u.id, u.name, o.id AS order_id, o.amount FROM users u INNER JOIN orders o ON o.user_id = u.id;"
+        },
+        {
+          "desc": "三表连接并过滤已支付订单",
+          "sql": "SELECT o.id, u.name, oi.product_name, oi.qty FROM orders o INNER JOIN users u ON u.id = o.user_id INNER JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'paid';"
+        }
+      ],
+      "pitfalls": [
+        "忘写 ON 条件会变成笛卡尔积，两张千行表直接变百万行。",
+        "连接列一个是 INT 一个是 BIGINT 或字符集不同，索引可能用不上。"
+      ],
+      "related": [
+        "sql-left-join",
+        "sql-select",
+        "sql-where"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：JOIN 子句",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/join.html"
+        }
+      ],
+      "tags": [
+        "连接",
+        "join"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-left-join",
+      "module": "sql-query",
+      "name": "LEFT JOIN",
+      "level": "进阶",
+      "tagline": "保留左表全部行，右表补空",
+      "plain": "LEFT JOIN 以左表为准，右表没有匹配的行也会保留，缺失的列补 NULL。查「没有下单的用户」「每个用户的订单数」这类问题时要用它；把右表的过滤条件放错位置会退化成内连接。",
+      "syntax": "LEFT [OUTER] JOIN <表2> ON <连接条件>",
+      "keyPoints": [
+        "左表每行至少出现一次，右表匹配不到时右表列全部为 NULL。",
+        "统计右表行数要用 COUNT(右表列)，COUNT(*) 会把补空行也算成 1。",
+        "右表的过滤条件放在 ON 里，left join 语义才保留；放到 WHERE 里会过滤掉补空行。",
+        "判断右表没匹配用 WHERE 右表主键 IS NULL，这是标准的反连接写法。"
+      ],
+      "examples": [
+        {
+          "desc": "用户及其订单，无订单也保留",
+          "sql": "SELECT u.id, u.name, o.id AS order_id FROM users u LEFT JOIN orders o ON o.user_id = u.id;"
+        },
+        {
+          "desc": "找出没下过单的用户",
+          "sql": "SELECT u.id, u.name FROM users u LEFT JOIN orders o ON o.user_id = u.id WHERE o.id IS NULL;"
+        },
+        {
+          "desc": "每个城市的用户数和订单数",
+          "sql": "SELECT u.city, COUNT(DISTINCT u.id) AS user_cnt, COUNT(o.id) AS order_cnt FROM users u LEFT JOIN orders o ON o.user_id = u.id GROUP BY u.city;"
+        }
+      ],
+      "pitfalls": [
+        "把右表条件写进 WHERE（如 o.status = 'paid'）会丢掉没有订单的用户，应挪到 ON。",
+        "用 COUNT(*) 统计右表行数会把补 NULL 的行算进去，结果偏大。"
+      ],
+      "related": [
+        "sql-inner-join",
+        "sql-group-by",
+        "sql-select"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：JOIN 子句（外连接）",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/join.html"
+        }
+      ],
+      "tags": [
+        "连接",
+        "left join",
+        "反连接"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-union",
+      "module": "sql-query",
+      "name": "UNION",
+      "level": "进阶",
+      "tagline": "把多个查询结果竖着拼起来",
+      "plain": "UNION 把两条或多条 SELECT 的结果上下拼成一个结果集，列数要一致，列名以第一个 SELECT 为准。默认会去掉重复行，UNION ALL 保留全部行、不排序，性能更好。",
+      "syntax": "UNION [ALL | DISTINCT]\nSELECT ...",
+      "keyPoints": [
+        "UNION 默认去重（相当于 UNION DISTINCT），UNION ALL 不去重、开销小。",
+        "列名取第一个 SELECT；对应位置列类型需兼容，由各分支共同决定。",
+        "整条 UNION 的 ORDER BY 和 LIMIT 写在最后，只作用于合并后的结果。",
+        "单条 SELECT 想先排序再合并，必须用括号包起来，否则语法报错。"
+      ],
+      "examples": [
+        {
+          "desc": "上海用户与活跃用户合并去重",
+          "sql": "SELECT id, name FROM users WHERE city = '上海' UNION SELECT id, name FROM users WHERE status = 'active';"
+        },
+        {
+          "desc": "两张表分别计数后合并",
+          "sql": "SELECT 'users' AS tbl, COUNT(*) AS cnt FROM users UNION ALL SELECT 'orders', COUNT(*) FROM orders;"
+        },
+        {
+          "desc": "合并后统一排序",
+          "sql": "SELECT id, name FROM users WHERE city = '上海' UNION ALL SELECT id, name FROM users WHERE city = '深圳' ORDER BY name;"
+        }
+      ],
+      "pitfalls": [
+        "以为 UNION ALL 会去重，结果重复行被带进统计。",
+        "两条 SELECT 列数不一致会直接报错，加列时要同步改两边。",
+        "大结果集用 UNION 去重要建临时表排序，内存不够会落盘。"
+      ],
+      "related": [
+        "sql-select",
+        "sql-distinct",
+        "sql-cte"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：UNION 子句",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/union.html"
+        }
+      ],
+      "tags": [
+        "合并",
+        "union"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-subquery",
+      "module": "sql-query",
+      "name": "SUBQUERY",
+      "level": "进阶",
+      "tagline": "在查询里再套一条查询",
+      "plain": "子查询是写在括号里的另一条 SELECT，可以出现在 WHERE、FROM、SELECT 列表里。按返回形态分标量、列、行、表子查询，不同位置对返回行数要求不同；能改写成 JOIN 的，优先 JOIN。",
+      "syntax": "SUBQUERY（子查询）的常见位置：\nWHERE <列> IN (SELECT <列> FROM <表> WHERE <条件>)\nWHERE <列> = (SELECT <聚合> FROM <表>)\nFROM (SELECT ...) AS <派生表别名>",
+      "keyPoints": [
+        "标量子查询必须返回一行一列，返回多行会报错；IN 子查询返回一列多行。",
+        "相关子查询对外层每一行执行一次，外层结果大时会很慢。",
+        "FROM 里的子查询叫派生表，必须起别名，MySQL 会先物化或合并它。",
+        "很多时候 IN 子查询会被优化器改写成半连接，执行计划不一定比 JOIN 差。"
+      ],
+      "examples": [
+        {
+          "desc": "下单金额达到 300 的用户",
+          "sql": "SELECT id, name FROM users WHERE id IN (SELECT user_id FROM orders WHERE amount >= 300);"
+        },
+        {
+          "desc": "高于平均金额的订单",
+          "sql": "SELECT id, amount FROM orders WHERE amount >= (SELECT AVG(amount) FROM orders);"
+        },
+        {
+          "desc": "每个用户的订单数（标量子查询）",
+          "sql": "SELECT u.id, u.name, (SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id) AS order_cnt FROM users u;"
+        }
+      ],
+      "pitfalls": [
+        "标量子查询返回多行会报错，别拿可能多结果的查询当单值用。",
+        "NOT IN 的子查询只要有 NULL，条件就不成立，一行都查不到；改用 NOT EXISTS。",
+        "相关子查询在外层结果大时相当于逐行执行，注意执行次数。"
+      ],
+      "related": [
+        "sql-exists",
+        "sql-inner-join",
+        "sql-cte"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：子查询",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/subqueries.html"
+        }
+      ],
+      "tags": [
+        "子查询",
+        "subquery"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-exists",
+      "module": "sql-query",
+      "name": "EXISTS",
+      "level": "进阶",
+      "tagline": "只判断子查询有没有结果",
+      "plain": "EXISTS 用来判断括号里的子查询是否返回至少一行：有就为真，没就为假，它不关心返回了什么。写成相关子查询时，外层每行只探测到第一行匹配就停，判断存在性通常比 IN 更省。",
+      "syntax": "EXISTS (SELECT 1 FROM <表> WHERE <关联条件>)\nNOT EXISTS (SELECT 1 FROM <表> WHERE <关联条件>)",
+      "keyPoints": [
+        "EXISTS 只看子查询有没有行，SELECT 后面写 1 或 * 都一样，MySQL 会忽略列表。",
+        "相关 EXISTS 命中第一行就返回，适合判断存在、去重、筛选有/无关联数据。",
+        "NOT EXISTS 对 NULL 安全，不会触发 NOT IN 那种子查询含 NULL 全不成立的问题。",
+        "8.0 优化器可能把 IN 子查询改写成半连接，EXISTS 和 IN 的性能要实际看执行计划。"
+      ],
+      "examples": [
+        {
+          "desc": "有金额 300 以上订单的用户",
+          "sql": "SELECT u.id, u.name FROM users u WHERE EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id AND o.amount >= 300);"
+        },
+        {
+          "desc": "没有下过单的用户",
+          "sql": "SELECT u.id, u.name FROM users u WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id);"
+        }
+      ],
+      "pitfalls": [
+        "以为 EXISTS 会返回子查询的数据，实际只返回布尔判断结果。",
+        "NOT IN 遇到子查询里的 NULL 会一行都不返回，等价场景优先 NOT EXISTS。"
+      ],
+      "related": [
+        "sql-subquery",
+        "sql-inner-join",
+        "sql-left-join"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：EXISTS 与 NOT EXISTS 子查询",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/exists-and-not-exists-subqueries.html"
+        }
+      ],
+      "tags": [
+        "存在判断",
+        "exists"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-cte",
+      "module": "sql-query",
+      "name": "WITH",
+      "level": "进阶",
+      "tagline": "给子查询起名，先定义后使用",
+      "plain": "WITH 定义公共表表达式（CTE），相当于给一段子查询起个名字，再在主查询里多次引用。它只在当前这一条语句里有效，能把多层嵌套拆成可读的分段，但不会自动落成临时表。",
+      "syntax": "WITH <cte名> AS (\n    SELECT ...\n)\nSELECT ... FROM <cte名>;",
+      "keyPoints": [
+        "CTE 的生命周期只在当前语句内，语句结束就没了，不能跨语句复用。",
+        "一条语句可以定义多个 CTE，用逗号分隔，后面的 CTE 能引用前面的。",
+        "CTE 不保证物化，优化器可能合并进主查询，执行次数与写法有关。",
+        "WITH 也可以出现在 UPDATE、DELETE 前面，MySQL 8.0 支持。"
+      ],
+      "examples": [
+        {
+          "desc": "先用 CTE 取出已支付订单再汇总",
+          "sql": "WITH paid_orders AS (SELECT id, user_id, amount FROM orders WHERE status = 'paid') SELECT user_id, SUM(amount) AS total FROM paid_orders GROUP BY user_id;"
+        },
+        {
+          "desc": "多步聚合：用户数达 2 的城市",
+          "sql": "WITH city_cnt AS (SELECT city, COUNT(*) AS cnt FROM users GROUP BY city) SELECT city, cnt FROM city_cnt WHERE cnt >= 2;"
+        }
+      ],
+      "pitfalls": [
+        "以为 CTE 会被缓存成临时表，同一 CTE 被引用两次可能真的执行两次。",
+        "CTE 只在当前语句有效，下一条语句直接引用会报错。"
+      ],
+      "related": [
+        "sql-recursive-cte",
+        "sql-subquery",
+        "sql-union"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：WITH（公共表表达式）",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/with.html"
+        }
+      ],
+      "tags": [
+        "CTE",
+        "with"
+      ],
+      "versionNote": "CTE 在 MySQL 8.0.14 之前不能引用外层查询的列，该限制自 8.0.14 解除。"
+    },
+    {
+      "id": "sql-recursive-cte",
+      "module": "sql-query",
+      "name": "WITH RECURSIVE",
+      "level": "进阶",
+      "tagline": "自己引用自己，适合层级和序列",
+      "plain": "递归 CTE 用 WITH RECURSIVE 定义：先写初始查询，再用 UNION ALL 接一段引用自身的查询，反复执行到没有新行为止。生成连续日期、数字序列、组织树、父子层级时特别顺手。",
+      "syntax": "WITH RECURSIVE <cte名> AS (\n    <初始查询>\n    UNION ALL\n    <引用 cte名 的递归查询>\n)\nSELECT ... FROM <cte名>;",
+      "keyPoints": [
+        "必须写 RECURSIVE 关键字，递归部分通过 UNION ALL 引用 CTE 自己的名字。",
+        "默认递归深度上限由 cte_max_recursion_depth 控制，值为 1000，超过会报错。",
+        "递归查询必须有终止条件，否则靠深度上限兜底，最后报错结束。",
+        "CTE 的列类型由第一段初始查询决定，后面拼接的字符串太长会被截断。"
+      ],
+      "examples": [
+        {
+          "desc": "生成 1 到 5 的数字序列",
+          "sql": "WITH RECURSIVE seq AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM seq WHERE n <= 4) SELECT n FROM seq;"
+        },
+        {
+          "desc": "1 到 5 递归求和",
+          "sql": "WITH RECURSIVE seq AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM seq WHERE n <= 4) SELECT SUM(n) AS total FROM seq;"
+        },
+        {
+          "desc": "递归拼接字符串",
+          "sql": "WITH RECURSIVE seq AS (SELECT 1 AS n, CAST('a' AS CHAR(20)) AS s UNION ALL SELECT n + 1, CONCAT(s, 'a') FROM seq WHERE n <= 3) SELECT n, s FROM seq;"
+        }
+      ],
+      "pitfalls": [
+        "漏写递归终止条件会一直递归，直到撞上 cte_max_recursion_depth 报错。",
+        "列类型由第一个 SELECT 决定，拼接字符串没 CAST 到足够长度会被静默截断。"
+      ],
+      "related": [
+        "sql-cte",
+        "sql-union",
+        "sql-select"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：WITH（递归公共表表达式）",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/with.html"
+        }
+      ],
+      "tags": [
+        "递归",
+        "CTE",
+        "with recursive"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-insert",
+      "module": "sql-dml",
+      "name": "INSERT",
+      "level": "入门",
+      "tagline": "往表里插入新行",
+      "plain": "INSERT 用来新增数据：写清表名、列名列表和对应的值，一次可以插多行。显式写列名最稳，表结构加列时不会因为顺序变化插错；自增主键列通常省略，让数据库自己生成。",
+      "syntax": "INSERT INTO <表名> (<列名>, ...)\nVALUES (<值>, ...), (<值>, ...);",
+      "keyPoints": [
+        "始终显式写列名，表加减列后语句不会因为位置对应关系而插错值。",
+        "一条 INSERT 写多组 VALUES 比循环单条插入快，减少网络往返和事务开销。",
+        "严格模式下没给值且没有默认值的列会直接报错，不会静默填空字符串。",
+        "省略自增列时数据库自动分配，插入后可以用 LAST_INSERT_ID() 取到刚生成的值。"
+      ],
+      "examples": [
+        {
+          "desc": "插入一行",
+          "sql": "INSERT INTO users (name, email, city, age, status) VALUES ('吴九', 'wujiu@example.com', '杭州', 28, 'active');"
+        },
+        {
+          "desc": "一次插入多行",
+          "sql": "INSERT INTO users (name, email) VALUES ('郑十', 'zhengshi@example.com'), ('钱十一', 'qianshiyi@example.com');"
+        }
+      ],
+      "pitfalls": [
+        "不写列名、只靠 VALUES 顺序，表加列或调序后会把值插到错误的列。",
+        "唯一键重复会直接报错；确实要容错时用 INSERT IGNORE 或 ON DUPLICATE KEY UPDATE。",
+        "严格模式下少给非空无默认列会报错，别依赖宽松模式静默补默认值。"
+      ],
+      "related": [
+        "sql-insert-select",
+        "sql-insert-ignore",
+        "sql-upsert"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：INSERT 语句",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/insert.html"
+        }
+      ],
+      "tags": [
+        "插入",
+        "insert"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-insert-select",
+      "module": "sql-dml",
+      "name": "INSERT SELECT",
+      "level": "入门",
+      "tagline": "把查询结果直接写进另一张表",
+      "plain": "INSERT ... SELECT 把一条 SELECT 的结果直接插入目标表，适合数据搬迁、备份、从汇总表回填。列数和类型要对应，目标表的唯一键冲突会按普通插入报错，批量导入前先想好冲突策略。",
+      "syntax": "INSERT INTO <目标表> (<列名>, ...)\nSELECT <列名>, ... FROM <源表> WHERE <条件>;",
+      "keyPoints": [
+        "INSERT 后面不写 VALUES，直接跟 SELECT，列数、顺序、类型要和目标列对应。",
+        "可以边查边插同一张表，MySQL 会先物化查询结果再插入，不会读到一半新数据。",
+        "唯一键冲突会报错；需要跳过或覆盖时配合 IGNORE 或 ON DUPLICATE KEY UPDATE。",
+        "大批量插入会写大量 binlog，主从环境注意单语句体量和锁。"
+      ],
+      "examples": [
+        {
+          "desc": "从用户表复制一份带后缀的数据",
+          "sql": "INSERT INTO users (name, email, city) SELECT CONCAT(name, '_副本'), CONCAT('copy_', id, '@example.com'), city FROM users WHERE id <= 3;"
+        },
+        {
+          "desc": "建归档表并批量写入",
+          "sql": "CREATE TABLE IF NOT EXISTS users_archive (id INT UNSIGNED PRIMARY KEY, name VARCHAR(50), email VARCHAR(100)); INSERT INTO users_archive (id, name, email) SELECT id, name, email FROM users WHERE status = 'active';"
+        },
+        {
+          "desc": "把聚合结果写入统计表",
+          "sql": "CREATE TABLE IF NOT EXISTS city_stats (city VARCHAR(50), user_cnt INT); INSERT INTO city_stats (city, user_cnt) SELECT city, COUNT(*) FROM users GROUP BY city;"
+        }
+      ],
+      "pitfalls": [
+        "目标列和 SELECT 列数量不一致会直接报错，类型不兼容也可能被截断或转换。",
+        "忘写 WHERE 会把源表全部数据搬过去，先 SELECT 同样条件确认行数。",
+        "显式插入自增 id 时，InnoDB 会把计数器抬到最大 id+1，后面新行从更大的值开始。"
+      ],
+      "related": [
+        "sql-insert",
+        "sql-select",
+        "sql-upsert"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：INSERT ... SELECT 语句",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/insert-select.html"
+        }
+      ],
+      "tags": [
+        "批量插入",
+        "insert select"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-update",
+      "module": "sql-dml",
+      "name": "UPDATE",
+      "level": "入门",
+      "tagline": "修改已有行的列值",
+      "plain": "UPDATE 改已有数据：SET 后面写列和新值，WHERE 决定改哪些行。没有 WHERE 就是全表更新，这是最常见的误操作；执行前先用同样的 WHERE 跑一遍 SELECT 确认行数，再在事务里更新。",
+      "syntax": "UPDATE <表名>\nSET <列名> = <值>, ...\n[WHERE <条件>]\n[ORDER BY ...] [LIMIT <行数>];",
+      "keyPoints": [
+        "不写 WHERE 会更新全表，执行前先用 SELECT 验证条件命中的行。",
+        "单表 UPDATE 支持 ORDER BY 和 LIMIT，可以限定只改前几行；多表 UPDATE 不支持。",
+        "SET 里可以用原列值做运算，如 age = age + 1；也能用 DEFAULT 恢复默认值。",
+        "更新条件最好走索引，否则会锁住大量行，影响并发写入。"
+      ],
+      "examples": [
+        {
+          "desc": "按主键改一个用户的城市",
+          "sql": "UPDATE users SET city = '深圳' WHERE id = 3;"
+        },
+        {
+          "desc": "只更新仍然待支付的订单",
+          "sql": "UPDATE orders SET status = 'paid' WHERE id = 2 AND status = 'pending';"
+        },
+        {
+          "desc": "条件批量更新多个列",
+          "sql": "UPDATE users SET status = 'vip', age = age + 1 WHERE city = '上海';"
+        }
+      ],
+      "pitfalls": [
+        "UPDATE 漏写 WHERE 等于全表覆盖，线上必须先备份或在事务里先 SELECT 确认。",
+        "更新 WHERE 用到的列会让后续行不满足条件，结果和预期不一致时注意执行顺序。",
+        "大范围更新长时间持有行锁，可能堵住其他写入，必要时分批提交。"
+      ],
+      "related": [
+        "sql-delete",
+        "sql-where",
+        "sql-select"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：UPDATE 语句",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/update.html"
+        }
+      ],
+      "tags": [
+        "更新",
+        "update"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-delete",
+      "module": "sql-dml",
+      "name": "DELETE",
+      "level": "入门",
+      "tagline": "删除符合条件的行",
+      "plain": "DELETE 按 WHERE 条件删行，是真正把数据删掉、可以回滚的 DML。没有 WHERE 就是全表清空；单表 DELETE 支持 ORDER BY 和 LIMIT 控制删哪些行，删前先 SELECT 同样的条件核对。",
+      "syntax": "DELETE FROM <表名>\n[WHERE <条件>]\n[ORDER BY ...] [LIMIT <行数>];",
+      "keyPoints": [
+        "DELETE 是 DML，放在事务里可以回滚（TRUNCATE 不行）。",
+        "单表 DELETE 支持 ORDER BY + LIMIT，适合分批清理；多表 DELETE 不支持这两个子句。",
+        "DELETE 不重置 AUTO_INCREMENT，删掉的最大 id 不会回收给新行。",
+        "大表一次删太多会生成大事务、锁大量行，按主键分批删更稳。"
+      ],
+      "examples": [
+        {
+          "desc": "按主键删一个用户",
+          "sql": "DELETE FROM users WHERE id = 4;"
+        },
+        {
+          "desc": "删除已取消的订单",
+          "sql": "DELETE FROM orders WHERE status = 'canceled';"
+        },
+        {
+          "desc": "按时间排序只删最早一条待支付订单",
+          "sql": "DELETE FROM orders WHERE status = 'pending' ORDER BY created_at LIMIT 1;"
+        }
+      ],
+      "pitfalls": [
+        "DELETE 漏写 WHERE 会清空整张表，生产环境先备份、先用 SELECT 核对行数。",
+        "大事务删除会长时间持有锁并写大量 binlog，建议按 id 范围分批提交。",
+        "有外键引用时删除父表行会报错或被级联删除，删前确认外键规则。"
+      ],
+      "related": [
+        "sql-delete-join",
+        "sql-truncate",
+        "sql-update"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：DELETE 语句",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/delete.html"
+        }
+      ],
+      "tags": [
+        "删除",
+        "delete"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-replace",
+      "module": "sql-dml",
+      "name": "REPLACE",
+      "level": "进阶",
+      "tagline": "冲突就删掉旧行再插入",
+      "plain": "REPLACE 是 MySQL 的扩展：先按主键或唯一索引试插入，遇到冲突就删掉旧行再插新行。它等价于「删了再插」，没写的列会被重置成默认值，和 ON DUPLICATE KEY UPDATE 的「原地更新」不一样。",
+      "syntax": "REPLACE INTO <表名> (<列名>, ...)\nVALUES (<值>, ...);",
+      "keyPoints": [
+        "REPLACE = 冲突时先 DELETE 再 INSERT，不是原地更新，未写列会丢失原值。",
+        "冲突判断依据主键和所有唯一索引，一张表有多个唯一键时可能删不止一行。",
+        "影响行数是删除行数加插入行数，返回 1 表示只插入、没有删旧行。",
+        "有外键、触发器等依赖时，删除再插入的行为和 UPDATE 完全不同。"
+      ],
+      "examples": [
+        {
+          "desc": "按主键替换整行",
+          "sql": "REPLACE INTO users (id, name, email, city) VALUES (2, '李四', 'lisi@example.com', '广州');"
+        },
+        {
+          "desc": "按唯一邮箱替换，未写的列被重置",
+          "sql": "REPLACE INTO users (email, name, city) VALUES ('zhangsan@example.com', '张三', '北京');"
+        }
+      ],
+      "pitfalls": [
+        "REPLACE 会把没写的列恢复成默认值，像 age、status 这种列的数据会被悄悄清掉。",
+        "一张表有多个唯一索引时，一次 REPLACE 可能删掉多行旧数据。",
+        "REPLACE 先删旧行再插新行，DELETE 触发器会被触发，外键级联和触发器副作用要确认。"
+      ],
+      "related": [
+        "sql-insert",
+        "sql-upsert",
+        "sql-insert-ignore"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：REPLACE 语句",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/replace.html"
+        }
+      ],
+      "tags": [
+        "替换",
+        "replace"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-upsert",
+      "module": "sql-dml",
+      "name": "INSERT ON DUPLICATE KEY UPDATE",
+      "level": "进阶",
+      "tagline": "插入冲突时原地更新",
+      "plain": "INSERT ... ON DUPLICATE KEY UPDATE 是 MySQL 的 upsert：先尝试插入，主键或唯一索引冲突时改为执行 UPDATE。它比 REPLACE 安全，没参与更新的列保持原值，适合计数、状态同步这类幂等写入。",
+      "syntax": "INSERT INTO <表名> (<列名>, ...)\nVALUES (...) [AS <行别名>]\nON DUPLICATE KEY UPDATE <列名> = <值>, ...;",
+      "keyPoints": [
+        "冲突依据主键和唯一索引，没有唯一键时永远走插入分支。",
+        "影响行数：插入为 1，更新为 2，值没变化为 0，可用来判断走了哪个分支。",
+        "MySQL 8.0.20 起用 VALUES() 引用新值已弃用，改用 VALUES(...) AS 别名 再引用别名。",
+        "同一张表有多个唯一索引时，冲突行不确定是哪一条，官方建议避免这种写法。"
+      ],
+      "examples": [
+        {
+          "desc": "存在则更新姓名、城市和年龄",
+          "sql": "INSERT INTO users (email, name, city, age) VALUES ('zhangsan@example.com', '张三', '北京', 30) AS new ON DUPLICATE KEY UPDATE name = new.name, city = new.city, age = new.age;"
+        },
+        {
+          "desc": "邮箱不存在时正常插入",
+          "sql": "INSERT INTO users (email, name, age) VALUES ('xinren@example.com', '新用户', 22) AS new ON DUPLICATE KEY UPDATE name = new.name, age = new.age;"
+        }
+      ],
+      "pitfalls": [
+        "表上没有任何唯一键时，ON DUPLICATE KEY UPDATE 永远不会生效，只会不断插入。",
+        "VALUES() 写法在 8.0.20 之后会出弃用警告，新代码直接用行别名。",
+        "多唯一索引的表上冲突目标不确定，可能更新到你没预期的行。"
+      ],
+      "related": [
+        "sql-insert",
+        "sql-replace",
+        "sql-insert-ignore"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：INSERT ... ON DUPLICATE KEY UPDATE 语句",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/insert-on-duplicate.html"
+        }
+      ],
+      "tags": [
+        "upsert",
+        "幂等写入"
+      ],
+      "versionNote": "MySQL 8.0.20 起 ON DUPLICATE KEY UPDATE 里的 VALUES() 被标记为弃用，官方建议改用行别名（VALUES (...) AS new）引用新值。"
+    },
+    {
+      "id": "sql-truncate",
+      "module": "sql-dml",
+      "name": "TRUNCATE TABLE",
+      "level": "进阶",
+      "tagline": "快速清空整张表且不可回滚",
+      "plain": "TRUNCATE TABLE 直接重建表来清空数据，比逐行 DELETE 快得多，但它属于 DDL：会隐式提交、不能回滚、重置自增，还会丢掉触发器效果。生产环境执行前必须备份，确认表没有被外键引用。",
+      "syntax": "TRUNCATE [TABLE] <表名>;",
+      "keyPoints": [
+        "TRUNCATE 属于 DDL，会隐式提交当前事务，执行后不能用 ROLLBACK 撤销。",
+        "自增计数器会重置到起始值，和 DELETE 只删行不重置不同。",
+        "不触发 ON DELETE 触发器，不能按条件删，只能整表清空。",
+        "需要 DROP 权限；被其他表外键引用的 InnoDB 表无法 TRUNCATE。"
+      ],
+      "examples": [
+        {
+          "desc": "建临时表、写入数据再清空",
+          "sql": "CREATE TABLE IF NOT EXISTS trunc_demo (id INT PRIMARY KEY, name VARCHAR(50)); INSERT INTO trunc_demo VALUES (1, 'a'), (2, 'b'); TRUNCATE TABLE trunc_demo;"
+        },
+        {
+          "desc": "清空示例库的订单明细表",
+          "sql": "TRUNCATE TABLE order_items;"
+        }
+      ],
+      "pitfalls": [
+        "TRUNCATE 不可回滚，误执行等于整表数据丢失，执行前先备份。",
+        "表被外键引用时 TRUNCATE 会报错，此时只能先处理外键或用 DELETE 分批删。",
+        "TRUNCATE 不触发删除触发器，依赖触发器清理关联数据会漏。"
+      ],
+      "related": [
+        "sql-delete",
+        "sql-drop-table",
+        "sql-insert"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：TRUNCATE TABLE 语句",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/truncate-table.html"
+        }
+      ],
+      "tags": [
+        "清空",
+        "truncate"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-insert-ignore",
+      "module": "sql-dml",
+      "name": "INSERT IGNORE",
+      "level": "进阶",
+      "tagline": "插入时把部分错误降级为警告",
+      "plain": "INSERT IGNORE 让插入过程中的可忽略错误变成警告：重复键跳过、类型转换失败按默认值处理，语句继续执行。批量导入容错时很省事，但它会静默吞掉数据问题，生产上要配合 SHOW WARNINGS 检查。",
+      "syntax": "INSERT IGNORE INTO <表名> (<列名>, ...)\nVALUES (<值>, ...);",
+      "keyPoints": [
+        "只忽略部分错误：重复键、超长或非法值、外键约束失败降级为警告，语法和权限错误仍直接报错。",
+        "重复键时跳过该行；被截断、被补默认值的数据不会报错，容易静默出错。",
+        "批量导入后执行 SHOW WARNINGS 或看 warning 计数，确认到底丢了多少行。"
+      ],
+      "examples": [
+        {
+          "desc": "重复邮箱时跳过不报错",
+          "sql": "INSERT IGNORE INTO users (email, name, city) VALUES ('zhangsan@example.com', '张三', '上海');"
+        },
+        {
+          "desc": "NULL 插非空列被降级为警告",
+          "sql": "INSERT IGNORE INTO users (email, name) VALUES ('ignored@example.com', NULL);"
+        }
+      ],
+      "pitfalls": [
+        "IGNORE 会把数据截断、非空列补默认值这类问题降级成警告，接口层容易误以为写入成功。",
+        "外键约束失败也会被 IGNORE 静默跳过，订单、明细这类关联数据导入后要核对行数。"
+      ],
+      "related": [
+        "sql-insert",
+        "sql-upsert",
+        "sql-replace"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：INSERT 语句（IGNORE）",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/insert.html"
+        }
+      ],
+      "tags": [
+        "容错插入",
+        "ignore"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-delete-join",
+      "module": "sql-dml",
+      "name": "DELETE JOIN",
+      "level": "进阶",
+      "tagline": "用连接条件一次删多张表的行",
+      "plain": "多表 DELETE 把 JOIN 和删除合在一起：FROM 前写要删的别名，FROM 后写连接关系，WHERE 决定删哪些行。适合按关联表条件清理数据；没写 WHERE 或写错别名时影响面会很大，执行前先用同样连接 SELECT 验证。",
+      "syntax": "DELETE <别名1> [, <别名2>]\nFROM <表1> AS <别名1>\nJOIN <表2> AS <别名2> ON <连接条件>\nWHERE <条件>;",
+      "keyPoints": [
+        "FROM 前面的别名决定删哪张表；写两个别名就会同时删两张表的数据。",
+        "多表 DELETE 不支持 ORDER BY 和 LIMIT，只能靠 WHERE 精确圈定行。",
+        "另一种写法是 DELETE FROM t1 USING t1 JOIN t2 ...，语义相同，别名写法更常见。",
+        "外键的 ON DELETE 级联会额外删除关联行，删前确认外键规则。"
+      ],
+      "examples": [
+        {
+          "desc": "删除已取消订单的明细",
+          "sql": "DELETE oi FROM order_items oi JOIN orders o ON oi.order_id = o.id WHERE o.status = 'canceled';"
+        },
+        {
+          "desc": "同时删除订单和它的明细",
+          "sql": "DELETE o, oi FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE o.id = 6;"
+        }
+      ],
+      "pitfalls": [
+        "DELETE o, oi 会同时删两张表，只想删一张时别名写全，删前先 SELECT 确认。",
+        "漏写 WHERE 会把连接到的所有行都删掉，多表删除无法用 LIMIT 兜底。",
+        "外键级联删除可能带走更多行，删除顺序和约束规则要先确认。"
+      ],
+      "related": [
+        "sql-delete",
+        "sql-inner-join",
+        "sql-truncate"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 手册：DELETE 语句（多表删除）",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/delete.html"
+        }
+      ],
+      "tags": [
+        "多表删除",
+        "delete join"
+      ],
+      "versionNote": null
+    }
+  ]
+}

@@ -1,0 +1,609 @@
+{
+  "schemaVersion": 1,
+  "tool": "project-audit/audit.mjs",
+  "generatedAt": "2026-11-27T05:29:33.647Z",
+  "options": {
+    "dataDir": "D:\\windowsisland\\springboot-cheatsheet\\tools\\project-audit\\fixtures\\bad",
+    "projectDir": "D:\\windowsisland\\springboot-cheatsheet\\examples\\task-board",
+    "repoRoot": "D:\\windowsisland\\springboot-cheatsheet",
+    "json": "D:\\windowsisland\\springboot-cheatsheet\\tools\\project-audit\\fixtures\\bad.json",
+    "md": "D:\\windowsisland\\springboot-cheatsheet\\tools\\project-audit\\fixtures\\bad.md",
+    "skipLinks": true,
+    "refreshLinks": false,
+    "timeout": 20000,
+    "concurrency": 5,
+    "sampleRatio": 0.4,
+    "strict": false,
+    "allowMissing": false,
+    "verbose": false
+  },
+  "summary": {
+    "files": 2,
+    "items": 10,
+    "errors": 50,
+    "warnings": 10,
+    "infos": 1,
+    "byCode": {
+      "SOURCE_BAD_DOMAIN": 10,
+      "SECTION_STRUCTURE": 10,
+      "CONTENT_CJK": 10,
+      "BANNED_PHRASE": 10,
+      "FENCE_MISMATCH": 10,
+      "INLINE_PATH_MISSING": 10,
+      "LINKS_SKIPPED": 1
+    },
+    "sampleSize": 4,
+    "linkChecks": {
+      "enabled": false,
+      "total": 1,
+      "ok": 0,
+      "failed": 0,
+      "unreachable": 0,
+      "cached": 0
+    },
+    "fence": {
+      "blocks": 10,
+      "matched": 0,
+      "mismatched": 10,
+      "skipped": 0
+    },
+    "verdict": "needs-fix"
+  },
+  "projectChecks": {
+    "projectDir": "D:\\windowsisland\\springboot-cheatsheet\\examples\\task-board",
+    "fileCount": 24,
+    "classes": 21,
+    "annotations": 36,
+    "endpoints": [
+      "DELETE /api/tasks/{id}",
+      "GET /api/tasks",
+      "GET /api/tasks/stats",
+      "GET /api/tasks/{id}",
+      "PATCH /api/tasks/{id}/status",
+      "POST /api/tasks",
+      "PUT /api/tasks/{id}"
+    ],
+    "artifactId": "task-board",
+    "version": "1.0.0",
+    "evidenceDoc": true,
+    "verifyScript": true
+  },
+  "perFile": [
+    {
+      "file": "topics-project-a.json",
+      "author": "project-writer-a",
+      "exists": true,
+      "count": 5
+    },
+    {
+      "file": "topics-project-b.json",
+      "author": "project-writer-b",
+      "exists": true,
+      "count": 5
+    }
+  ],
+  "sample": [
+    {
+      "file": "topics-project-a.json",
+      "id": "project-entity",
+      "title": "项目章节：project-entity 的说明"
+    },
+    {
+      "file": "topics-project-a.json",
+      "id": "project-overview",
+      "title": "项目章节：project-overview 的说明"
+    },
+    {
+      "file": "topics-project-b.json",
+      "id": "project-run",
+      "title": "项目章节：project-run 的说明"
+    },
+    {
+      "file": "topics-project-b.json",
+      "id": "project-service",
+      "title": "项目章节：project-service 的说明"
+    }
+  ],
+  "linkChecks": [],
+  "fenceChecks": [
+    {
+      "id": "project-overview",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MISMATCH",
+      "file": null
+    },
+    {
+      "id": "project-skeleton",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MISMATCH",
+      "file": null
+    },
+    {
+      "id": "project-entity",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MISMATCH",
+      "file": null
+    },
+    {
+      "id": "project-dto",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MISMATCH",
+      "file": null
+    },
+    {
+      "id": "project-repository",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MISMATCH",
+      "file": null
+    },
+    {
+      "id": "project-service",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MISMATCH",
+      "file": null
+    },
+    {
+      "id": "project-controller",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MISMATCH",
+      "file": null
+    },
+    {
+      "id": "project-error",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MISMATCH",
+      "file": null
+    },
+    {
+      "id": "project-test",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MISMATCH",
+      "file": null
+    },
+    {
+      "id": "project-run",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MISMATCH",
+      "file": null
+    }
+  ],
+  "issues": [
+    {
+      "severity": "error",
+      "code": "SOURCE_BAD_DOMAIN",
+      "file": "topics-project-a.json",
+      "id": "project-overview",
+      "message": "sources[0] 域名不在白名单：w3schools.com"
+    },
+    {
+      "severity": "error",
+      "code": "SECTION_STRUCTURE",
+      "file": "topics-project-a.json",
+      "id": "project-overview",
+      "message": "必须 4 个固定小节且顺序为 这一章做什么 / 代码怎么写 / 怎么验证 / 常见坑，实际：代码怎么写 / 怎么验证 / 常见坑"
+    },
+    {
+      "severity": "error",
+      "code": "CONTENT_CJK",
+      "file": "topics-project-a.json",
+      "id": "project-overview",
+      "message": "正文汉字数需 500–1800，实际 60"
+    },
+    {
+      "severity": "error",
+      "code": "BANNED_PHRASE",
+      "file": "topics-project-a.json",
+      "id": "project-overview",
+      "message": "出现禁止话术：全网最全"
+    },
+    {
+      "severity": "warning",
+      "code": "FENCE_MISMATCH",
+      "file": "topics-project-a.json",
+      "id": "project-overview",
+      "message": "代码围栏 #1（java）未在 examples/task-board 找到对应源码片段（首行: public class NotInProject { void nope() {} }）"
+    },
+    {
+      "severity": "error",
+      "code": "INLINE_PATH_MISSING",
+      "file": "topics-project-a.json",
+      "id": "project-overview",
+      "message": "至少 2 处行内代码引用真实工程文件路径，实际有效 0 处"
+    },
+    {
+      "severity": "error",
+      "code": "SOURCE_BAD_DOMAIN",
+      "file": "topics-project-a.json",
+      "id": "project-skeleton",
+      "message": "sources[0] 域名不在白名单：w3schools.com"
+    },
+    {
+      "severity": "error",
+      "code": "SECTION_STRUCTURE",
+      "file": "topics-project-a.json",
+      "id": "project-skeleton",
+      "message": "必须 4 个固定小节且顺序为 这一章做什么 / 代码怎么写 / 怎么验证 / 常见坑，实际：代码怎么写 / 怎么验证 / 常见坑"
+    },
+    {
+      "severity": "error",
+      "code": "CONTENT_CJK",
+      "file": "topics-project-a.json",
+      "id": "project-skeleton",
+      "message": "正文汉字数需 500–1800，实际 60"
+    },
+    {
+      "severity": "error",
+      "code": "BANNED_PHRASE",
+      "file": "topics-project-a.json",
+      "id": "project-skeleton",
+      "message": "出现禁止话术：全网最全"
+    },
+    {
+      "severity": "warning",
+      "code": "FENCE_MISMATCH",
+      "file": "topics-project-a.json",
+      "id": "project-skeleton",
+      "message": "代码围栏 #1（java）未在 examples/task-board 找到对应源码片段（首行: public class NotInProject { void nope() {} }）"
+    },
+    {
+      "severity": "error",
+      "code": "INLINE_PATH_MISSING",
+      "file": "topics-project-a.json",
+      "id": "project-skeleton",
+      "message": "至少 2 处行内代码引用真实工程文件路径，实际有效 0 处"
+    },
+    {
+      "severity": "error",
+      "code": "SOURCE_BAD_DOMAIN",
+      "file": "topics-project-a.json",
+      "id": "project-entity",
+      "message": "sources[0] 域名不在白名单：w3schools.com"
+    },
+    {
+      "severity": "error",
+      "code": "SECTION_STRUCTURE",
+      "file": "topics-project-a.json",
+      "id": "project-entity",
+      "message": "必须 4 个固定小节且顺序为 这一章做什么 / 代码怎么写 / 怎么验证 / 常见坑，实际：代码怎么写 / 怎么验证 / 常见坑"
+    },
+    {
+      "severity": "error",
+      "code": "CONTENT_CJK",
+      "file": "topics-project-a.json",
+      "id": "project-entity",
+      "message": "正文汉字数需 500–1800，实际 60"
+    },
+    {
+      "severity": "error",
+      "code": "BANNED_PHRASE",
+      "file": "topics-project-a.json",
+      "id": "project-entity",
+      "message": "出现禁止话术：全网最全"
+    },
+    {
+      "severity": "warning",
+      "code": "FENCE_MISMATCH",
+      "file": "topics-project-a.json",
+      "id": "project-entity",
+      "message": "代码围栏 #1（java）未在 examples/task-board 找到对应源码片段（首行: public class NotInProject { void nope() {} }）"
+    },
+    {
+      "severity": "error",
+      "code": "INLINE_PATH_MISSING",
+      "file": "topics-project-a.json",
+      "id": "project-entity",
+      "message": "至少 2 处行内代码引用真实工程文件路径，实际有效 0 处"
+    },
+    {
+      "severity": "error",
+      "code": "SOURCE_BAD_DOMAIN",
+      "file": "topics-project-a.json",
+      "id": "project-dto",
+      "message": "sources[0] 域名不在白名单：w3schools.com"
+    },
+    {
+      "severity": "error",
+      "code": "SECTION_STRUCTURE",
+      "file": "topics-project-a.json",
+      "id": "project-dto",
+      "message": "必须 4 个固定小节且顺序为 这一章做什么 / 代码怎么写 / 怎么验证 / 常见坑，实际：代码怎么写 / 怎么验证 / 常见坑"
+    },
+    {
+      "severity": "error",
+      "code": "CONTENT_CJK",
+      "file": "topics-project-a.json",
+      "id": "project-dto",
+      "message": "正文汉字数需 500–1800，实际 60"
+    },
+    {
+      "severity": "error",
+      "code": "BANNED_PHRASE",
+      "file": "topics-project-a.json",
+      "id": "project-dto",
+      "message": "出现禁止话术：全网最全"
+    },
+    {
+      "severity": "warning",
+      "code": "FENCE_MISMATCH",
+      "file": "topics-project-a.json",
+      "id": "project-dto",
+      "message": "代码围栏 #1（java）未在 examples/task-board 找到对应源码片段（首行: public class NotInProject { void nope() {} }）"
+    },
+    {
+      "severity": "error",
+      "code": "INLINE_PATH_MISSING",
+      "file": "topics-project-a.json",
+      "id": "project-dto",
+      "message": "至少 2 处行内代码引用真实工程文件路径，实际有效 0 处"
+    },
+    {
+      "severity": "error",
+      "code": "SOURCE_BAD_DOMAIN",
+      "file": "topics-project-a.json",
+      "id": "project-repository",
+      "message": "sources[0] 域名不在白名单：w3schools.com"
+    },
+    {
+      "severity": "error",
+      "code": "SECTION_STRUCTURE",
+      "file": "topics-project-a.json",
+      "id": "project-repository",
+      "message": "必须 4 个固定小节且顺序为 这一章做什么 / 代码怎么写 / 怎么验证 / 常见坑，实际：代码怎么写 / 怎么验证 / 常见坑"
+    },
+    {
+      "severity": "error",
+      "code": "CONTENT_CJK",
+      "file": "topics-project-a.json",
+      "id": "project-repository",
+      "message": "正文汉字数需 500–1800，实际 60"
+    },
+    {
+      "severity": "error",
+      "code": "BANNED_PHRASE",
+      "file": "topics-project-a.json",
+      "id": "project-repository",
+      "message": "出现禁止话术：全网最全"
+    },
+    {
+      "severity": "warning",
+      "code": "FENCE_MISMATCH",
+      "file": "topics-project-a.json",
+      "id": "project-repository",
+      "message": "代码围栏 #1（java）未在 examples/task-board 找到对应源码片段（首行: public class NotInProject { void nope() {} }）"
+    },
+    {
+      "severity": "error",
+      "code": "INLINE_PATH_MISSING",
+      "file": "topics-project-a.json",
+      "id": "project-repository",
+      "message": "至少 2 处行内代码引用真实工程文件路径，实际有效 0 处"
+    },
+    {
+      "severity": "error",
+      "code": "SOURCE_BAD_DOMAIN",
+      "file": "topics-project-b.json",
+      "id": "project-service",
+      "message": "sources[0] 域名不在白名单：w3schools.com"
+    },
+    {
+      "severity": "error",
+      "code": "SECTION_STRUCTURE",
+      "file": "topics-project-b.json",
+      "id": "project-service",
+      "message": "必须 4 个固定小节且顺序为 这一章做什么 / 代码怎么写 / 怎么验证 / 常见坑，实际：代码怎么写 / 怎么验证 / 常见坑"
+    },
+    {
+      "severity": "error",
+      "code": "CONTENT_CJK",
+      "file": "topics-project-b.json",
+      "id": "project-service",
+      "message": "正文汉字数需 500–1800，实际 60"
+    },
+    {
+      "severity": "error",
+      "code": "BANNED_PHRASE",
+      "file": "topics-project-b.json",
+      "id": "project-service",
+      "message": "出现禁止话术：全网最全"
+    },
+    {
+      "severity": "warning",
+      "code": "FENCE_MISMATCH",
+      "file": "topics-project-b.json",
+      "id": "project-service",
+      "message": "代码围栏 #1（java）未在 examples/task-board 找到对应源码片段（首行: public class NotInProject { void nope() {} }）"
+    },
+    {
+      "severity": "error",
+      "code": "INLINE_PATH_MISSING",
+      "file": "topics-project-b.json",
+      "id": "project-service",
+      "message": "至少 2 处行内代码引用真实工程文件路径，实际有效 0 处"
+    },
+    {
+      "severity": "error",
+      "code": "SOURCE_BAD_DOMAIN",
+      "file": "topics-project-b.json",
+      "id": "project-controller",
+      "message": "sources[0] 域名不在白名单：w3schools.com"
+    },
+    {
+      "severity": "error",
+      "code": "SECTION_STRUCTURE",
+      "file": "topics-project-b.json",
+      "id": "project-controller",
+      "message": "必须 4 个固定小节且顺序为 这一章做什么 / 代码怎么写 / 怎么验证 / 常见坑，实际：代码怎么写 / 怎么验证 / 常见坑"
+    },
+    {
+      "severity": "error",
+      "code": "CONTENT_CJK",
+      "file": "topics-project-b.json",
+      "id": "project-controller",
+      "message": "正文汉字数需 500–1800，实际 60"
+    },
+    {
+      "severity": "error",
+      "code": "BANNED_PHRASE",
+      "file": "topics-project-b.json",
+      "id": "project-controller",
+      "message": "出现禁止话术：全网最全"
+    },
+    {
+      "severity": "warning",
+      "code": "FENCE_MISMATCH",
+      "file": "topics-project-b.json",
+      "id": "project-controller",
+      "message": "代码围栏 #1（java）未在 examples/task-board 找到对应源码片段（首行: public class NotInProject { void nope() {} }）"
+    },
+    {
+      "severity": "error",
+      "code": "INLINE_PATH_MISSING",
+      "file": "topics-project-b.json",
+      "id": "project-controller",
+      "message": "至少 2 处行内代码引用真实工程文件路径，实际有效 0 处"
+    },
+    {
+      "severity": "error",
+      "code": "SOURCE_BAD_DOMAIN",
+      "file": "topics-project-b.json",
+      "id": "project-error",
+      "message": "sources[0] 域名不在白名单：w3schools.com"
+    },
+    {
+      "severity": "error",
+      "code": "SECTION_STRUCTURE",
+      "file": "topics-project-b.json",
+      "id": "project-error",
+      "message": "必须 4 个固定小节且顺序为 这一章做什么 / 代码怎么写 / 怎么验证 / 常见坑，实际：代码怎么写 / 怎么验证 / 常见坑"
+    },
+    {
+      "severity": "error",
+      "code": "CONTENT_CJK",
+      "file": "topics-project-b.json",
+      "id": "project-error",
+      "message": "正文汉字数需 500–1800，实际 60"
+    },
+    {
+      "severity": "error",
+      "code": "BANNED_PHRASE",
+      "file": "topics-project-b.json",
+      "id": "project-error",
+      "message": "出现禁止话术：全网最全"
+    },
+    {
+      "severity": "warning",
+      "code": "FENCE_MISMATCH",
+      "file": "topics-project-b.json",
+      "id": "project-error",
+      "message": "代码围栏 #1（java）未在 examples/task-board 找到对应源码片段（首行: public class NotInProject { void nope() {} }）"
+    },
+    {
+      "severity": "error",
+      "code": "INLINE_PATH_MISSING",
+      "file": "topics-project-b.json",
+      "id": "project-error",
+      "message": "至少 2 处行内代码引用真实工程文件路径，实际有效 0 处"
+    },
+    {
+      "severity": "error",
+      "code": "SOURCE_BAD_DOMAIN",
+      "file": "topics-project-b.json",
+      "id": "project-test",
+      "message": "sources[0] 域名不在白名单：w3schools.com"
+    },
+    {
+      "severity": "error",
+      "code": "SECTION_STRUCTURE",
+      "file": "topics-project-b.json",
+      "id": "project-test",
+      "message": "必须 4 个固定小节且顺序为 这一章做什么 / 代码怎么写 / 怎么验证 / 常见坑，实际：代码怎么写 / 怎么验证 / 常见坑"
+    },
+    {
+      "severity": "error",
+      "code": "CONTENT_CJK",
+      "file": "topics-project-b.json",
+      "id": "project-test",
+      "message": "正文汉字数需 500–1800，实际 60"
+    },
+    {
+      "severity": "error",
+      "code": "BANNED_PHRASE",
+      "file": "topics-project-b.json",
+      "id": "project-test",
+      "message": "出现禁止话术：全网最全"
+    },
+    {
+      "severity": "warning",
+      "code": "FENCE_MISMATCH",
+      "file": "topics-project-b.json",
+      "id": "project-test",
+      "message": "代码围栏 #1（java）未在 examples/task-board 找到对应源码片段（首行: public class NotInProject { void nope() {} }）"
+    },
+    {
+      "severity": "error",
+      "code": "INLINE_PATH_MISSING",
+      "file": "topics-project-b.json",
+      "id": "project-test",
+      "message": "至少 2 处行内代码引用真实工程文件路径，实际有效 0 处"
+    },
+    {
+      "severity": "error",
+      "code": "SOURCE_BAD_DOMAIN",
+      "file": "topics-project-b.json",
+      "id": "project-run",
+      "message": "sources[0] 域名不在白名单：w3schools.com"
+    },
+    {
+      "severity": "error",
+      "code": "SECTION_STRUCTURE",
+      "file": "topics-project-b.json",
+      "id": "project-run",
+      "message": "必须 4 个固定小节且顺序为 这一章做什么 / 代码怎么写 / 怎么验证 / 常见坑，实际：代码怎么写 / 怎么验证 / 常见坑"
+    },
+    {
+      "severity": "error",
+      "code": "CONTENT_CJK",
+      "file": "topics-project-b.json",
+      "id": "project-run",
+      "message": "正文汉字数需 500–1800，实际 60"
+    },
+    {
+      "severity": "error",
+      "code": "BANNED_PHRASE",
+      "file": "topics-project-b.json",
+      "id": "project-run",
+      "message": "出现禁止话术：全网最全"
+    },
+    {
+      "severity": "warning",
+      "code": "FENCE_MISMATCH",
+      "file": "topics-project-b.json",
+      "id": "project-run",
+      "message": "代码围栏 #1（java）未在 examples/task-board 找到对应源码片段（首行: public class NotInProject { void nope() {} }）"
+    },
+    {
+      "severity": "error",
+      "code": "INLINE_PATH_MISSING",
+      "file": "topics-project-b.json",
+      "id": "project-run",
+      "message": "至少 2 处行内代码引用真实工程文件路径，实际有效 0 处"
+    },
+    {
+      "severity": "info",
+      "code": "LINKS_SKIPPED",
+      "file": "(merged)",
+      "id": null,
+      "message": "--skip-links：1 个来源链接未联网核对"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "https://redis.io/docs/latest/develop/data-types/sorted-sets/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/develop/get-started/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/develop/data-types/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/develop/get-started/faq/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/develop/data-types/strings/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/commands/info/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/develop/reference/eviction/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/commands/expire/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/develop/data-types/probabilistic/bloom-filter/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/commands/set/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/operate/oss_and_stack/management/sentinel/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/operate/oss_and_stack/management/replication/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/develop/pubsub/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://docs.spring.io/spring-boot/3.5/reference/data/nosql.html": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/develop/data-types/streams/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/commands/xautoclaim/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/commands/slowlog-get/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://redis.io/docs/latest/commands/scan/": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://docs.spring.io/spring-data/redis/reference/redis/template.html": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://docs.spring.io/spring-data/redis/reference/redis/redis-cache.html": {
+    "status": 200,
+    "at": 1795966425312
+  },
+  "https://github.com/redis/redis/blob/7.4/redis.conf": {
+    "status": 503,
+    "at": 1795966794983
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "generatedBy": "content-linux-a",
+  "items": [
+    {
+      "id": "sql-show-databases",
+      "module": "sql-mysql",
+      "name": "SHOW DATABASES",
+      "level": "入门",
+      "tagline": "列出当前实例的数据库",
+      "plain": "SHOW DATABASES 列出当前账号有权限看到的数据库名，排查环境、确认库是否建好时最常用；结果受权限限制，看不到没有权限的库。",
+      "syntax": "SHOW DATABASES [LIKE <模式>];",
+      "keyPoints": [
+        "只显示当前用户有权限的数据库，没权限的库不会出现",
+        "information_schema 里也有 SCHEMATA 视图可查同样信息",
+        "SHOW DATABASES 是元数据查询，不会锁表"
+      ],
+      "examples": [
+        {
+          "desc": "列出全部数据库",
+          "sql": "SHOW DATABASES;"
+        },
+        {
+          "desc": "按模式过滤",
+          "sql": "SHOW DATABASES LIKE 'sqlqa%';"
+        }
+      ],
+      "pitfalls": [
+        "SELECT * 遇到表结构变更时可能把大字段带出来，接口里最好显式列名",
+        "LIMIT 分页必须配合 ORDER BY，否则翻页结果可能重复或漏行"
+      ],
+      "related": [
+        "sql-show-create-table",
+        "sql-show-engines"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 SHOW DATABASES",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/show-databases.html"
+        }
+      ],
+      "tags": [
+        "查询",
+        "select"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-describe",
+      "module": "sql-mysql",
+      "name": "DESCRIBE",
+      "level": "入门",
+      "tagline": "查看表结构",
+      "plain": "DESCRIBE 等价于 SHOW COLUMNS，快速查看表的列名、类型、是否允许 NULL、键和默认值；排查字段含义和索引情况时比翻建表语句更快。",
+      "syntax": "DESCRIBE <表名>;",
+      "keyPoints": [
+        "DESC 是 DESCRIBE 的简写，效果完全一样",
+        "输出包含 Field、Type、Null、Key、Default、Extra 六列",
+        "看索引细节用 SHOW INDEX，DESCRIBE 只显示每列的键标记"
+      ],
+      "examples": [
+        {
+          "desc": "查看用户表结构",
+          "sql": "DESCRIBE users;"
+        },
+        {
+          "desc": "查看指定列",
+          "sql": "DESCRIBE users 'email';"
+        }
+      ],
+      "pitfalls": [
+        "SELECT * 遇到表结构变更时可能把大字段带出来，接口里最好显式列名",
+        "LIMIT 分页必须配合 ORDER BY，否则翻页结果可能重复或漏行"
+      ],
+      "related": [
+        "sql-show-create-table",
+        "sql-show-index"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 DESCRIBE",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/describe.html"
+        }
+      ],
+      "tags": [
+        "查询",
+        "select"
+      ],
+      "versionNote": null
+    }
+  ]
+}

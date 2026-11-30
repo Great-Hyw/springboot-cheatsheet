@@ -740,6 +740,13 @@ html.dark .pill--advanced {
   color: var(--muted);
   white-space: nowrap;
 }
+.section-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
 .section-more:hover {
   color: var(--accent-strong);
 }
@@ -3156,7 +3163,7 @@ html.dark .search-overlay {
   word-break: break-word;
 }
 /* ============================================================
-   实战专题（规范 / 面经 / 分层 / 坐标）—— 四块独立入口，不混排
+   实战专题（工程实战四块 + 求职面试一块）—— 两条线分开，不混排
    ============================================================ */
 
 .topic-hero {
@@ -3184,6 +3191,40 @@ html.dark .search-overlay {
   font-size: 20px;
   margin-right: 4px;
   font-family: var(--font-mono);
+}
+
+.topic-group {
+  margin-top: 18px;
+}
+.topic-group__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+}
+.topic-group__label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.topic-group__desc {
+  font-size: 13px;
+  color: var(--muted);
+}
+.topic-boundary-group + .topic-boundary-group {
+  margin-top: 14px;
+}
+.side-label--sub {
+  margin-top: 10px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  opacity: 0.72;
 }
 
 .topic-grid {
@@ -3420,5 +3461,40 @@ html.dark .search-overlay {
   .topic-card__head h2,
   .topic-card__head h3 {
     font-size: 15px;
+  }
+}
+/* SQL 模块补充：小徽章、搜索图标与 5 列 hero 统计 */
+.cmd-tool-badge--sm {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+  border-radius: 7px;
+  flex: none;
+}
+.cmd-mod-card__top strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.search-item__icon--sql {
+  background: rgba(43, 108, 176, 0.14);
+  color: #2b6cb0;
+}
+html.dark .search-item__icon--sql {
+  background: rgba(99, 179, 237, 0.16);
+  color: #90cdf4;
+}
+.hero-stats {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+@media (max-width: 1080px) {
+  .hero-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .hero-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -1,0 +1,95 @@
+{
+  "generatedBy": "redis-writer-a",
+  "items": [
+    {
+      "id": "redis-basics",
+      "title": "Redis A 主题文章第 1 篇说明",
+      "category": "spring",
+      "level": "入门",
+      "readingMinutes": 11,
+      "summary": "这一篇用一句话给出结论，并说明它怎么工作、怎么用以及常见的坑与边界。",
+      "tags": [
+        "Redis"
+      ],
+      "sources": [
+        {
+          "label": "Redis 首页",
+          "url": "https://redis.io/docs/latest/"
+        }
+      ],
+      "content": "## 一句话结论\n\nRedis 一点说明。\n\n## 怎么用\n\n看 CSDN 的教程，最强神器。\n\n## 常见坑与边界\n\n- 只有一条坑。"
+    },
+    {
+      "id": "redis-basics",
+      "title": "Redis A 主题文章第 2 篇说明",
+      "category": "spring",
+      "level": "进阶",
+      "readingMinutes": 11,
+      "summary": "这一篇用一句话给出结论，并说明它怎么工作、怎么用以及常见的坑与边界。",
+      "tags": [
+        "Redis"
+      ],
+      "sources": [
+        {
+          "label": "Redis 首页",
+          "url": "https://redis.io/docs/latest/"
+        }
+      ],
+      "content": "## 一句话结论\n\nRedis 一点说明。\n\n## 怎么用\n\n看 CSDN 的教程，最强神器。\n\n## 常见坑与边界\n\n- 只有一条坑。"
+    },
+    {
+      "id": "redis-persistence",
+      "title": "Redis A 主题文章第 3 篇说明",
+      "category": "spring",
+      "level": "进阶",
+      "readingMinutes": 11,
+      "summary": "这一篇用一句话给出结论，并说明它怎么工作、怎么用以及常见的坑与边界。",
+      "tags": [
+        "Redis"
+      ],
+      "sources": [
+        {
+          "label": "某博客",
+          "url": "https://www.cnblogs.com/x/p/1.html"
+        }
+      ],
+      "content": "## 一句话结论\n\nRedis 一点说明。\n\n## 怎么用\n\n看 CSDN 的教程，最强神器。\n\n## 常见坑与边界\n\n- 只有一条坑。"
+    },
+    {
+      "id": "redis-expiration-eviction",
+      "title": "Redis A 主题文章第 4 篇说明",
+      "category": "spring",
+      "level": "进阶",
+      "readingMinutes": 11,
+      "summary": "这一篇用一句话给出结论，并说明它怎么工作、怎么用以及常见的坑与边界。",
+      "tags": [
+        "Redis"
+      ],
+      "sources": [
+        {
+          "label": "Redis 首页",
+          "url": "https://redis.io/docs/latest/"
+        }
+      ],
+      "content": "## 一句话结论\n\nRedis 一点说明。\n\n## 怎么用\n\n看 CSDN 的教程，最强神器。\n\n## 常见坑与边界\n\n- 只有一条坑。"
+    },
+    {
+      "id": "redis-cache-problems",
+      "title": "Redis A 主题文章第 5 篇说明",
+      "category": "spring",
+      "level": "进阶",
+      "readingMinutes": 11,
+      "summary": "这一篇用一句话给出结论，并说明它怎么工作、怎么用以及常见的坑与边界。",
+      "tags": [
+        "Redis"
+      ],
+      "sources": [
+        {
+          "label": "Redis 首页",
+          "url": "https://redis.io/docs/latest/"
+        }
+      ],
+      "content": "## 一句话结论\n\nRedis 一点说明。\n\n## 怎么用\n\n看 CSDN 的教程，最强神器。\n\n## 常见坑与边界\n\n- 只有一条坑。"
+    }
+  ]
+}

@@ -1,0 +1,456 @@
+{
+  "schemaVersion": 1,
+  "tool": "project-audit/audit.mjs",
+  "generatedAt": "2026-11-27T05:27:00.182Z",
+  "options": {
+    "dataDir": "D:\\windowsisland\\springboot-cheatsheet\\src\\data",
+    "projectDir": "D:\\windowsisland\\springboot-cheatsheet\\examples\\task-board",
+    "repoRoot": "D:\\windowsisland\\springboot-cheatsheet",
+    "json": "D:\\windowsisland\\springboot-cheatsheet\\tools\\project-audit\\report.json",
+    "md": "D:\\windowsisland\\springboot-cheatsheet\\tools\\project-audit\\report.md",
+    "skipLinks": false,
+    "refreshLinks": false,
+    "timeout": 20000,
+    "concurrency": 5,
+    "sampleRatio": 0.4,
+    "strict": false,
+    "allowMissing": false,
+    "verbose": false
+  },
+  "summary": {
+    "files": 2,
+    "items": 10,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 2,
+    "byCode": {
+      "ANNOTATION_MENTION_NOT_IN_SOURCE": 2
+    },
+    "sampleSize": 4,
+    "linkChecks": {
+      "enabled": true,
+      "total": 15,
+      "ok": 15,
+      "failed": 0,
+      "unreachable": 0,
+      "cached": 0
+    },
+    "fence": {
+      "blocks": 34,
+      "matched": 25,
+      "mismatched": 0,
+      "skipped": 9
+    },
+    "verdict": "pass"
+  },
+  "projectChecks": {
+    "projectDir": "D:\\windowsisland\\springboot-cheatsheet\\examples\\task-board",
+    "fileCount": 24,
+    "classes": 21,
+    "annotations": 36,
+    "endpoints": [
+      "DELETE /api/tasks/{id}",
+      "GET /api/tasks",
+      "GET /api/tasks/stats",
+      "GET /api/tasks/{id}",
+      "PATCH /api/tasks/{id}/status",
+      "POST /api/tasks",
+      "PUT /api/tasks/{id}"
+    ],
+    "artifactId": "task-board",
+    "version": "1.0.0",
+    "evidenceDoc": true,
+    "verifyScript": true
+  },
+  "perFile": [
+    {
+      "file": "topics-project-a.json",
+      "author": "project-writer-a",
+      "exists": true,
+      "count": 5
+    },
+    {
+      "file": "topics-project-b.json",
+      "author": "project-writer-b",
+      "exists": true,
+      "count": 5
+    }
+  ],
+  "sample": [
+    {
+      "file": "topics-project-a.json",
+      "id": "project-entity",
+      "title": "实体建模：Task 表、枚举与审计字段"
+    },
+    {
+      "file": "topics-project-a.json",
+      "id": "project-overview",
+      "title": "项目全景：要做一个什么 API"
+    },
+    {
+      "file": "topics-project-b.json",
+      "id": "project-run",
+      "title": "跑起来：打包、MySQL profile 与 Actuator"
+    },
+    {
+      "file": "topics-project-b.json",
+      "id": "project-service",
+      "title": "业务层：事务、状态机与业务异常"
+    }
+  ],
+  "linkChecks": [
+    {
+      "url": "https://docs.spring.io/spring-boot/3.5/reference/actuator/endpoints.html",
+      "status": 200,
+      "verdict": "OK",
+      "cached": false,
+      "error": ""
+    },
+    {
+      "url": "https://docs.spring.io/spring-boot/3.5/reference/features/external-config.html",
+      "status": 200,
+      "verdict": "OK",
+      "cached": false,
+      "error": ""
+    },
+    {
+      "url": "https://docs.spring.io/spring-boot/3.5/reference/packaging/efficient.html",
+      "status": 200,
+      "verdict": "OK",
+      "cached": false,
+      "error": ""
+    },
+    {
+      "url": "https://docs.spring.io/spring-boot/3.5/reference/testing/spring-boot-applications.html",
+      "status": 200,
+      "verdict": "OK",
+      "cached": false,
+      "error": ""
+    },
+    {
+      "url": "https://docs.spring.io/spring-boot/reference/data/sql.html",
+      "status": 200,
+      "verdict": "OK",
+      "cached": false,
+      "error": ""
+    },
+    {
+      "url": "https://docs.spring.io/spring-boot/reference/web/servlet.html",
+      "status": 200,
+      "verdict": "OK",
+      "cached": false,
+      "error": ""
+    },
+    {
+      "url": "https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html",
+      "status": 200,
+      "verdict": "OK",
+      "cached": false,
+      "error": ""
+    },
+    {
+      "url": "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html",
+      "status": 200,
+      "verdict": "OK",
+      "cached": false,
+      "error": ""
+    },
+    {
+      "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html",
+      "status": 200,
+      "verdict": "OK",
+      "cached": false,
+      "error": ""
+    },
+    {
+      "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/responseentity.html",
+      "status": 200,
+      "verdict": "OK",
+      "cached": false,
+      "error": ""
+    },
+    {
+      "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-requestmapping.html",
+      "status": 200,
+      "verdict": "OK",
+      "cached": false,
+      "error": ""
+    },
+    {
+      "url": "https://hibernate.org/orm/documentation/",
+      "status": 200,
+      "verdict": "OK",
+      "cached": false,
+      "error": ""
+    },
+    {
+      "url": "https://jakarta.ee/specifications/bean-validation/3.1/",
+      "status": 200,
+      "verdict": "OK",
+      "cached": false,
+      "error": ""
+    },
+    {
+      "url": "https://maven.apache.org/guides/introduction/introduction-to-the-pom.html",
+      "status": 200,
+      "verdict": "OK",
+      "cached": false,
+      "error": ""
+    },
+    {
+      "url": "https://www.rfc-editor.org/rfc/rfc9457",
+      "status": 200,
+      "verdict": "OK",
+      "cached": false,
+      "error": ""
+    }
+  ],
+  "fenceChecks": [
+    {
+      "id": "project-overview",
+      "index": 1,
+      "lang": "text",
+      "verdict": "SKIP",
+      "file": null
+    },
+    {
+      "id": "project-overview",
+      "index": 2,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/TaskStatus.java"
+    },
+    {
+      "id": "project-overview",
+      "index": 3,
+      "lang": "bash",
+      "verdict": "SKIP_BASH"
+    },
+    {
+      "id": "project-skeleton",
+      "index": 1,
+      "lang": "xml",
+      "verdict": "MATCH",
+      "file": "pom.xml"
+    },
+    {
+      "id": "project-skeleton",
+      "index": 2,
+      "lang": "xml",
+      "verdict": "MATCH",
+      "file": "pom.xml"
+    },
+    {
+      "id": "project-skeleton",
+      "index": 3,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/TaskBoardApplication.java"
+    },
+    {
+      "id": "project-skeleton",
+      "index": 4,
+      "lang": "yaml",
+      "verdict": "MATCH",
+      "file": "src/main/resources/application.yml"
+    },
+    {
+      "id": "project-skeleton",
+      "index": 5,
+      "lang": "yaml",
+      "verdict": "MATCH",
+      "file": "src/main/resources/application-mysql.yml"
+    },
+    {
+      "id": "project-skeleton",
+      "index": 6,
+      "lang": "bash",
+      "verdict": "SKIP_BASH"
+    },
+    {
+      "id": "project-skeleton",
+      "index": 7,
+      "lang": "bash",
+      "verdict": "SKIP_BASH"
+    },
+    {
+      "id": "project-entity",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/Task.java"
+    },
+    {
+      "id": "project-entity",
+      "index": 2,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/Task.java"
+    },
+    {
+      "id": "project-entity",
+      "index": 3,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/TaskStatus.java"
+    },
+    {
+      "id": "project-entity",
+      "index": 4,
+      "lang": "bash",
+      "verdict": "SKIP_BASH"
+    },
+    {
+      "id": "project-dto",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/dto/TaskCreateRequest.java"
+    },
+    {
+      "id": "project-dto",
+      "index": 2,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/dto/TaskStatusUpdateRequest.java"
+    },
+    {
+      "id": "project-dto",
+      "index": 3,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/dto/TaskResponse.java"
+    },
+    {
+      "id": "project-dto",
+      "index": 4,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/dto/PageResponse.java"
+    },
+    {
+      "id": "project-dto",
+      "index": 5,
+      "lang": "bash",
+      "verdict": "SKIP_BASH"
+    },
+    {
+      "id": "project-repository",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/TaskRepository.java"
+    },
+    {
+      "id": "project-repository",
+      "index": 2,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/TaskController.java"
+    },
+    {
+      "id": "project-repository",
+      "index": 3,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/TaskController.java"
+    },
+    {
+      "id": "project-repository",
+      "index": 4,
+      "lang": "bash",
+      "verdict": "SKIP_BASH"
+    },
+    {
+      "id": "project-service",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/TaskServiceImpl.java"
+    },
+    {
+      "id": "project-service",
+      "index": 2,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/TaskServiceImpl.java"
+    },
+    {
+      "id": "project-controller",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/TaskController.java"
+    },
+    {
+      "id": "project-controller",
+      "index": 2,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/task/TaskController.java"
+    },
+    {
+      "id": "project-error",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/common/GlobalExceptionHandler.java"
+    },
+    {
+      "id": "project-error",
+      "index": 2,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/main/java/com/example/taskboard/common/GlobalExceptionHandler.java"
+    },
+    {
+      "id": "project-test",
+      "index": 1,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/test/java/com/example/taskboard/task/TaskApiIntegrationTest.java"
+    },
+    {
+      "id": "project-test",
+      "index": 2,
+      "lang": "java",
+      "verdict": "MATCH",
+      "file": "src/test/java/com/example/taskboard/task/TaskRepositoryTest.java"
+    },
+    {
+      "id": "project-run",
+      "index": 1,
+      "lang": "bash",
+      "verdict": "SKIP_BASH"
+    },
+    {
+      "id": "project-run",
+      "index": 2,
+      "lang": "bash",
+      "verdict": "SKIP_BASH"
+    },
+    {
+      "id": "project-run",
+      "index": 3,
+      "lang": "yaml",
+      "verdict": "MATCH",
+      "file": "src/main/resources/application-mysql.yml"
+    }
+  ],
+  "issues": [
+    {
+      "severity": "info",
+      "code": "ANNOTATION_MENTION_NOT_IN_SOURCE",
+      "file": "topics-project-a.json",
+      "id": "project-skeleton",
+      "message": "注解 @ComponentScan 未在工程源码中出现（若文中是“无需/不必使用”则属正常）"
+    },
+    {
+      "severity": "info",
+      "code": "ANNOTATION_MENTION_NOT_IN_SOURCE",
+      "file": "topics-project-a.json",
+      "id": "project-repository",
+      "message": "注解 @Query 未在工程源码中出现（若文中是“无需/不必使用”则属正常）"
+    }
+  ]
+}

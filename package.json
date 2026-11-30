@@ -8,6 +8,11 @@
     "build": "vite build",
     "preview": "vite preview",
     "validate": "node scripts/validate-data.mjs",
+    "validate:sql": "node scripts/validate-sql.mjs",
+    "validate:redis": "node scripts/validate-redis.mjs",
+    "validate:methods": "node scripts/validate-methods.mjs",
+    "validate:topics": "node scripts/validate-topics.mjs",
+    "validate:project": "node scripts/check-project-draft.mjs src/data/topics-project-a.json src/data/topics-project-b.json --all",
     "audit:summary": "node scripts/build-audit-summary.mjs",
     "render-check": "node scripts/render-check.mjs"
   },

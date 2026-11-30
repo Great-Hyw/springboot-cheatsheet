@@ -1,0 +1,91 @@
+{
+  "generatedBy": "content-core",
+  "items": [
+    {
+      "id": "sql-create-index",
+      "module": "sql-index",
+      "name": "CREATE INDEX",
+      "level": "入门",
+      "tagline": "给表的列建索引加速查询",
+      "plain": "CREATE INDEX 用于给已有表的一列或多列建立普通索引，建完查询条件命中前缀时能显著减少扫描行数；大表建索引会占用 IO，建议低峰执行。",
+      "syntax": "CREATE [UNIQUE] INDEX <索引名> ON <表名> (<列名>);",
+      "keyPoints": [
+        "索引名在表内唯一，重复创建会报错，可先查询 information_schema.statistics",
+        "普通索引允许 NULL 和重复值，唯一索引才会强制唯一",
+        "建索引会锁表或占用 IO，大表建议用在线 DDL 或低峰执行"
+      ],
+      "examples": [
+        {
+          "desc": "给城市列建索引",
+          "sql": "CREATE INDEX idx_users_status ON users (status);"
+        },
+        {
+          "desc": "查看执行计划",
+          "sql": "EXPLAIN SELECT * FROM users WHERE status = 'active';"
+        }
+      ],
+      "pitfalls": [
+        "SELECT * 遇到表结构变更时可能把大字段带出来，接口里最好显式列名",
+        "LIMIT 分页必须配合 ORDER BY，否则翻页结果可能重复或漏行"
+      ],
+      "related": [
+        "sql-explain",
+        "sql-composite-index"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 CREATE INDEX",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/create-index.html"
+        }
+      ],
+      "tags": [
+        "查询",
+        "select"
+      ],
+      "versionNote": null
+    },
+    {
+      "id": "sql-start-transaction",
+      "module": "sql-transaction",
+      "name": "START TRANSACTION",
+      "level": "入门",
+      "tagline": "开启一个显式事务",
+      "plain": "START TRANSACTION 开启显式事务，后续语句作为一个整体提交或回滚；InnoDB 下事务保证原子性，不长事务是避免锁等待和回滚段膨胀的关键。",
+      "syntax": "START TRANSACTION;\n...\nCOMMIT; -- 或 ROLLBACK;",
+      "keyPoints": [
+        "START TRANSACTION 与 BEGIN 等价，显式事务需要 COMMIT 或 ROLLBACK 结束",
+        "DDL 语句会隐式提交事务，事务里不要混入建表改表",
+        "事务越长持有的锁越久，尽量缩短事务范围"
+      ],
+      "examples": [
+        {
+          "desc": "开启事务并提交",
+          "sql": "START TRANSACTION;\nSELECT id FROM users WHERE id = 1;\nCOMMIT;"
+        },
+        {
+          "desc": "开启事务后回滚",
+          "sql": "BEGIN;\nUPDATE users SET balance = balance + 1 WHERE id = 1;\nROLLBACK;"
+        }
+      ],
+      "pitfalls": [
+        "SELECT * 遇到表结构变更时可能把大字段带出来，接口里最好显式列名",
+        "LIMIT 分页必须配合 ORDER BY，否则翻页结果可能重复或漏行"
+      ],
+      "related": [
+        "sql-commit-rollback",
+        "sql-savepoint"
+      ],
+      "docs": [
+        {
+          "label": "MySQL 8.0 START TRANSACTION",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/commit.html"
+        }
+      ],
+      "tags": [
+        "查询",
+        "select"
+      ],
+      "versionNote": null
+    }
+  ]
+}

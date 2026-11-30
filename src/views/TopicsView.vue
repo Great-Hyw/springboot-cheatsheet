@@ -1,26 +1,38 @@
 <script setup>
-import { TOPICS, getTopicArticles, topicStats, topics } from '../data/topics'
+import { TOPIC_GROUPS, TOPICS, getTopicArticles, topicCounts, topicStats, topics } from '../data/topics'
+
+const groups = topicGroups()
+function topicGroups() {
+  return TOPIC_GROUPS.map((g) => {
+    const list = TOPICS.filter((t) => t.group === g.id)
+    return { ...g, list, count: list.reduce((n, t) => n + (topicCounts.get(t.id) || 0), 0) }
+  })
+}
 </script>
 
 <template>
   <div class="main-inner main-inner--wide">
     <section class="topic-hero">
-      <span class="eyebrow">企业实战专题 · 四块分开看</span>
+      <span class="eyebrow">企业实战专题 · 两条线五块分开看</span>
       <h1>从「能跑」到「能上线」</h1>
       <p class="hero-sub">
-        注解教你「这个 API 怎么用」，这里四个分块回答更实际的问题：团队怎么约定、面试怎么答、每一层代码怎么写、依赖坐标从哪来。
-        四块分别独立收录、独立检索，不混在一起。
+        注解教你「这个 API 怎么用」，这里按两条线回答更实际的问题：工程实战线（开发规范、企业分层、Maven 坐标、完整项目实例）讲一个项目从约定到上线；求职面试线（面经）单独收面试题。
+        每个分块独立收录、独立检索，不跟其它线混排。
       </p>
       <div class="topic-hero__stats">
+        <span><strong>{{ TOPIC_GROUPS.length }}</strong> 条线</span>
         <span><strong>{{ TOPICS.length }}</strong> 个分块</span>
         <span><strong>{{ topicStats.total }}</strong> 篇内容</span>
-        <span><strong>0</strong> 条编造坐标</span>
       </div>
     </section>
 
-    <section class="section">
+    <section v-for="g in groups" :key="g.id" class="section">
+      <div class="section-head">
+        <h2 class="section-title">{{ g.label }} <small>{{ g.list.length }} 块 · {{ g.count }} 篇</small></h2>
+      </div>
+      <p class="cmd-home-note">{{ g.desc }}</p>
       <div class="topic-grid">
-        <RouterLink v-for="t in TOPICS" :key="t.id" class="topic-card" :to="`/topics/${t.id}`">
+        <RouterLink v-for="t in g.list" :key="t.id" class="topic-card" :to="`/topics/${t.id}`">
           <div class="topic-card__head">
             <span class="topic-card__icon" :style="{ background: t.color }">{{ t.icon }}</span>
             <div>
@@ -40,17 +52,19 @@ import { TOPICS, getTopicArticles, topicStats, topics } from '../data/topics'
 
     <section class="section">
       <div class="section-head">
-        <h2 class="section-title">四块怎么分 <small>别把内容搞混</small></h2>
+        <h2 class="section-title">两条线怎么分 <small>别把内容搞混</small></h2>
       </div>
-      <div class="topic-boundary">
-        <div v-for="t in TOPICS" :key="t.id" class="topic-boundary__item">
-          <strong>{{ t.label }}</strong>
-          <p>{{ t.desc }}</p>
+      <div v-for="g in groups" :key="g.id" class="topic-boundary-group">
+        <p class="side-label">{{ g.label }}</p>
+        <div class="topic-boundary">
+          <div v-for="t in g.list" :key="t.id" class="topic-boundary__item">
+            <strong>{{ t.label }}</strong>
+            <p>{{ t.desc }}</p>
+          </div>
         </div>
       </div>
       <p class="cmd-home-note">
-        规范回答「怎么约定」，面经回答「怎么答」，分层回答「每层代码怎么写」，坐标回答「依赖怎么引、版本谁管」。
-        同一篇内容只归属一个分块，不重复搬运。
+        工程实战线回答「怎么约定 → 每层怎么写 → 依赖怎么引 → 完整项目怎么搭」；求职面试线回答「面试怎么答」。同一篇内容只归属一个分块，不重复搬运。
       </p>
     </section>
 

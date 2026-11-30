@@ -82,6 +82,34 @@ function readAllTopics() {
   return out
 }
 
+function readAllSql() {
+  const dir = path.join(root, 'src', 'data')
+  if (!fs.existsSync(dir)) return []
+  const out = []
+  for (const file of fs.readdirSync(dir)) {
+    if (!file.startsWith('sql-') || !file.endsWith('.json')) continue
+    try {
+      const data = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'))
+      for (const it of data.items || []) if (it?.id) out.push(it.id)
+    } catch {
+      /* 忽略损坏文件 */
+    }
+  }
+  return out
+}
+
+function readAllMethods() {
+  const dir = path.join(root, 'src', 'data')
+  const file = path.join(dir, 'methods.json')
+  if (!fs.existsSync(file)) return []
+  try {
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'))
+    return (data.items || []).map((it) => it?.id).filter(Boolean)
+  } catch {
+    return []
+  }
+}
+
 function readAllCommands() {
   const dir = path.join(root, 'src', 'data')
   if (!fs.existsSync(dir)) return []
@@ -99,12 +127,14 @@ function readAllCommands() {
 }
 
 const checkAll = process.argv.includes('--all')
-const routes = ['/', '/annotations', '/knowledge', '/commands', '/commands/linux', '/commands/git', '/topics', '/topics/conventions', '/topics/interview', '/topics/layers', '/topics/coordinates', '/favorites', '/about']
+const routes = ['/', '/annotations', '/knowledge', '/commands', '/commands/linux', '/commands/git', '/sql', '/sql/list', '/methods', '/topics', '/topics/conventions', '/topics/interview', '/topics/layers', '/topics/coordinates', '/topics/project', '/favorites', '/about']
 if (checkAll) {
   for (const id of readAllIds('annotations-')) routes.push(`/annotations/${id}`)
   for (const id of readAllIds('knowledge-')) routes.push(`/knowledge/${id}`)
   for (const c of readAllCommands()) routes.push(`/commands/${c.tool}/${c.id}`)
   for (const t of readAllTopics()) routes.push(`/topics/${t.topic}/${t.id}`)
+  for (const id of readAllSql()) routes.push(`/sql/${id}`)
+  for (const id of readAllMethods()) routes.push(`/methods/${id}`)
 } else {
   const annId = readFirstId('annotations-')
   const knId = readFirstId('knowledge-')
@@ -114,6 +144,10 @@ if (checkAll) {
   if (knId) routes.push(`/knowledge/${knId}`)
   if (cmd) routes.push(`/commands/${cmd.tool}/${cmd.id}`)
   if (topic) routes.push(`/topics/${topic.topic}/${topic.id}`)
+  const sqlId = readAllSql()[0]
+  if (sqlId) routes.push(`/sql/${sqlId}`)
+  const methodId = readAllMethods()[0]
+  if (methodId) routes.push(`/methods/${methodId}`)
 }
 routes.push('/this-page-does-not-exist')
 
@@ -135,6 +169,10 @@ async function check(route, width, height, label) {
     if (msg.type() === 'error') consoleErrors.push(msg.text())
   })
   page.on('pageerror', (err) => consoleErrors.push(`pageerror: ${err.message}`))
+  const failedResources = new Set()
+  page.on('response', (res) => {
+    if (res.status() >= 400) failedResources.add(`${res.status()} ${res.url()}`)
+  })
   await page.setViewport({ width, height, deviceScaleFactor: 1 })
   const url = `${baseUrl}/#${route}`
   await page.goto(url, { waitUntil: 'networkidle0', timeout: 30000 }).catch((e) => {
@@ -203,6 +241,7 @@ async function check(route, width, height, label) {
     problems.push(`${label} 横向溢出：scrollWidth ${info.scrollWidth} > ${info.innerWidth}，例如 ${JSON.stringify(info.overflow)}`)
   }
   if (consoleErrors.length) problems.push(`${label} 控制台错误：${consoleErrors.join(' | ')}`)
+  if (failedResources.size) problems.push(`${label} 资源加载失败：${[...failedResources].join(' | ')}`)
   if (!info.h1) problems.push(`${label} 缺少 h1`)
 
   const shot = path.join(screensDir, `${label.replace(/[^a-z0-9]+/gi, '_')}.png`)

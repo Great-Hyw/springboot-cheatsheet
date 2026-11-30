@@ -17,7 +17,7 @@ const DATA_DIR = path.join(ROOT, 'src', 'data')
 const INDEX_FILE = path.join(ROOT, 'tools', 'annotation-audit', 'index', 'annotations.txt')
 
 const ANNOTATION_CATEGORIES = new Set(['core', 'aop', 'web', 'validation', 'data', 'async', 'boot', 'test', 'security'])
-const KNOWLEDGE_CATEGORIES = new Set(['principle', 'web', 'data', 'boot', 'test', 'engineering', 'migration'])
+const KNOWLEDGE_CATEGORIES = new Set(['principle', 'web', 'data', 'boot', 'test', 'engineering', 'migration', 'redis'])
 const LEVELS = new Set(['入门', '进阶'])
 const ALLOWED_HOSTS = [
   'docs.spring.io',
@@ -25,6 +25,7 @@ const ALLOWED_HOSTS = [
   'mybatis.org',
   'hibernate.org',
   'github.com',
+  'redis.io',
 ]
 const errors = []
 const warnings = []
@@ -290,7 +291,7 @@ const knowledgeIds = new Map()
 const files = fs.existsSync(DATA_DIR)
   ? fs
       .readdirSync(DATA_DIR)
-      .filter((f) => f.endsWith('.json') && f !== 'audit-summary.json' && !f.startsWith('commands-') && !f.startsWith('topics-'))
+      .filter((f) => f.endsWith('.json') && f !== 'audit-summary.json' && f !== 'methods.json' && !f.startsWith('commands-') && !f.startsWith('topics-') && !f.startsWith('sql-'))
       .sort()
   : []
 if (!files.length) {

@@ -53,7 +53,7 @@ const articles = computed(() => (topic.value ? getTopicArticles(topic.value.id) 
     <div class="empty-state">
       <span class="empty-icon">🧭</span>
       <h3>没有这个专题分块</h3>
-      <p>四个分块分别是：规范 / 面经 / 分层 / 坐标。</p>
+      <p>两条线五个分块：工程实战线是规范 / 分层 / 坐标 / 实例，求职面试线是面经。</p>
       <RouterLink class="btn btn-sm" to="/topics">返回专题首页</RouterLink>
     </div>
   </div>

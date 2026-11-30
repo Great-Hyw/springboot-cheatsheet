@@ -1,0 +1,2572 @@
+{
+  "schemaVersion": 1,
+  "tool": "tools/sql-audit/audit.mjs",
+  "generatedAt": "2026-11-27T05:20:39.483Z",
+  "options": {
+    "dataDir": "D:\\windowsisland\\springboot-cheatsheet\\src\\data",
+    "json": "D:\\windowsisland\\springboot-cheatsheet\\tools\\sql-audit\\report.json",
+    "md": "D:\\windowsisland\\springboot-cheatsheet\\tools\\sql-audit\\report.md",
+    "skipLinks": true,
+    "skipExec": false,
+    "relaxed": false,
+    "allowMissing": false,
+    "strict": false,
+    "verbose": false,
+    "timeout": 25000,
+    "concurrency": 5,
+    "execTimeout": 10000,
+    "sampleRatio": 0.4,
+    "minPerModule": 3
+  },
+  "summary": {
+    "files": 3,
+    "items": 70,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0,
+    "byCode": {},
+    "linkChecks": {
+      "enabled": false,
+      "total": 0,
+      "ok": 0,
+      "failed": 0,
+      "blocked": 0
+    },
+    "exec": {
+      "enabled": true,
+      "version": "8.0.46",
+      "items": 70,
+      "examples": 207,
+      "ok": 207,
+      "failed": 0,
+      "byVerdict": {
+        "OK": 207
+      },
+      "byFile": {
+        "sql-query.json": {
+          "items": 23,
+          "examples": 61,
+          "failures": 0
+        },
+        "sql-ddl.json": {
+          "items": 25,
+          "examples": 77,
+          "failures": 0
+        },
+        "sql-mysql.json": {
+          "items": 22,
+          "examples": 69,
+          "failures": 0
+        }
+      },
+      "ddlShadowItems": 1
+    },
+    "sampleSize": 28,
+    "verdict": "pass"
+  },
+  "perFile": [
+    {
+      "file": "sql-query.json",
+      "exists": true,
+      "count": 23,
+      "expected": 23,
+      "modules": {
+        "sql-query": {
+          "expected": 14,
+          "actual": 14
+        },
+        "sql-dml": {
+          "expected": 9,
+          "actual": 9
+        }
+      }
+    },
+    {
+      "file": "sql-ddl.json",
+      "exists": true,
+      "count": 25,
+      "expected": 25,
+      "modules": {
+        "sql-ddl": {
+          "expected": 10,
+          "actual": 10
+        },
+        "sql-index": {
+          "expected": 7,
+          "actual": 7
+        },
+        "sql-transaction": {
+          "expected": 8,
+          "actual": 8
+        }
+      }
+    },
+    {
+      "file": "sql-mysql.json",
+      "exists": true,
+      "count": 22,
+      "expected": 22,
+      "modules": {
+        "sql-function": {
+          "expected": 11,
+          "actual": 11
+        },
+        "sql-mysql": {
+          "expected": 11,
+          "actual": 11
+        }
+      }
+    }
+  ],
+  "sample": [
+    {
+      "module": "sql-query",
+      "file": "sql-query.json",
+      "id": "sql-union",
+      "name": "UNION"
+    },
+    {
+      "module": "sql-query",
+      "file": "sql-query.json",
+      "id": "sql-subquery",
+      "name": "SUBQUERY"
+    },
+    {
+      "module": "sql-query",
+      "file": "sql-query.json",
+      "id": "sql-cte",
+      "name": "WITH"
+    },
+    {
+      "module": "sql-query",
+      "file": "sql-query.json",
+      "id": "sql-order-by",
+      "name": "ORDER BY"
+    },
+    {
+      "module": "sql-query",
+      "file": "sql-query.json",
+      "id": "sql-where",
+      "name": "WHERE"
+    },
+    {
+      "module": "sql-query",
+      "file": "sql-query.json",
+      "id": "sql-inner-join",
+      "name": "INNER JOIN"
+    },
+    {
+      "module": "sql-dml",
+      "file": "sql-query.json",
+      "id": "sql-replace",
+      "name": "REPLACE"
+    },
+    {
+      "module": "sql-dml",
+      "file": "sql-query.json",
+      "id": "sql-truncate",
+      "name": "TRUNCATE TABLE"
+    },
+    {
+      "module": "sql-dml",
+      "file": "sql-query.json",
+      "id": "sql-insert-select",
+      "name": "INSERT SELECT"
+    },
+    {
+      "module": "sql-dml",
+      "file": "sql-query.json",
+      "id": "sql-delete",
+      "name": "DELETE"
+    },
+    {
+      "module": "sql-ddl",
+      "file": "sql-ddl.json",
+      "id": "sql-create-view",
+      "name": "CREATE VIEW"
+    },
+    {
+      "module": "sql-ddl",
+      "file": "sql-ddl.json",
+      "id": "sql-primary-key",
+      "name": "PRIMARY KEY"
+    },
+    {
+      "module": "sql-ddl",
+      "file": "sql-ddl.json",
+      "id": "sql-foreign-key",
+      "name": "FOREIGN KEY"
+    },
+    {
+      "module": "sql-ddl",
+      "file": "sql-ddl.json",
+      "id": "sql-drop-table",
+      "name": "DROP TABLE"
+    },
+    {
+      "module": "sql-index",
+      "file": "sql-ddl.json",
+      "id": "sql-prefix-index",
+      "name": "PREFIX INDEX"
+    },
+    {
+      "module": "sql-index",
+      "file": "sql-ddl.json",
+      "id": "sql-explain",
+      "name": "EXPLAIN"
+    },
+    {
+      "module": "sql-index",
+      "file": "sql-ddl.json",
+      "id": "sql-index-not-used",
+      "name": "INDEX NOT USED"
+    },
+    {
+      "module": "sql-transaction",
+      "file": "sql-ddl.json",
+      "id": "sql-commit-rollback",
+      "name": "COMMIT"
+    },
+    {
+      "module": "sql-transaction",
+      "file": "sql-ddl.json",
+      "id": "sql-deadlock",
+      "name": "DEADLOCK"
+    },
+    {
+      "module": "sql-transaction",
+      "file": "sql-ddl.json",
+      "id": "sql-select-for-update",
+      "name": "SELECT FOR UPDATE"
+    },
+    {
+      "module": "sql-function",
+      "file": "sql-mysql.json",
+      "id": "sql-rank",
+      "name": "RANK"
+    },
+    {
+      "module": "sql-function",
+      "file": "sql-mysql.json",
+      "id": "sql-round",
+      "name": "ROUND"
+    },
+    {
+      "module": "sql-function",
+      "file": "sql-mysql.json",
+      "id": "sql-null",
+      "name": "IS NULL"
+    },
+    {
+      "module": "sql-function",
+      "file": "sql-mysql.json",
+      "id": "sql-date",
+      "name": "DATE FORMAT"
+    },
+    {
+      "module": "sql-mysql",
+      "file": "sql-mysql.json",
+      "id": "sql-describe",
+      "name": "DESCRIBE"
+    },
+    {
+      "module": "sql-mysql",
+      "file": "sql-mysql.json",
+      "id": "sql-grant",
+      "name": "GRANT"
+    },
+    {
+      "module": "sql-mysql",
+      "file": "sql-mysql.json",
+      "id": "sql-show-engine-innodb",
+      "name": "SHOW ENGINE INNODB STATUS"
+    },
+    {
+      "module": "sql-mysql",
+      "file": "sql-mysql.json",
+      "id": "sql-show-create-table",
+      "name": "SHOW CREATE TABLE"
+    }
+  ],
+  "linkChecks": [],
+  "execChecks": [
+    {
+      "file": "sql-query.json",
+      "id": "sql-select",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "查指定列",
+      "sql": "SELECT id, name, email FROM users;",
+      "errorCode": null,
+      "durationMs": 216,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-select",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "按注册时间倒序取最近 3 个",
+      "sql": "SELECT id, name, created_at FROM users ORDER BY created_at DESC LIMIT 3;",
+      "errorCode": null,
+      "durationMs": 197,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-select",
+      "module": "sql-query",
+      "exampleIndex": 2,
+      "desc": "按城市过滤",
+      "sql": "SELECT id, name, city FROM users WHERE city = '上海';",
+      "errorCode": null,
+      "durationMs": 192,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-where",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "按年龄过滤",
+      "sql": "SELECT id, name, age FROM users WHERE age >= 18;",
+      "errorCode": null,
+      "durationMs": 247,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-where",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "多条件组合",
+      "sql": "SELECT id, name FROM users WHERE city = '上海' AND status = 'active';",
+      "errorCode": null,
+      "durationMs": 240,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-where",
+      "module": "sql-query",
+      "exampleIndex": 2,
+      "desc": "时间范围过滤",
+      "sql": "SELECT id, name, created_at FROM users WHERE created_at >= '2025-03-01 00:00:00';",
+      "errorCode": null,
+      "durationMs": 213,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-where",
+      "module": "sql-query",
+      "exampleIndex": 3,
+      "desc": "空值判断",
+      "sql": "SELECT id, name FROM users WHERE age IS NULL;",
+      "errorCode": null,
+      "durationMs": 220,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-order-by",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "按创建时间倒序",
+      "sql": "SELECT id, name, created_at FROM users ORDER BY created_at DESC;",
+      "errorCode": null,
+      "durationMs": 209,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-order-by",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "多列排序",
+      "sql": "SELECT id, name, age FROM users ORDER BY age DESC, id ASC;",
+      "errorCode": null,
+      "durationMs": 208,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-order-by",
+      "module": "sql-query",
+      "exampleIndex": 2,
+      "desc": "按别名排序",
+      "sql": "SELECT id, name, age + 1 AS next_age FROM users ORDER BY next_age DESC;",
+      "errorCode": null,
+      "durationMs": 199,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-limit",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "取最早注册的 3 个用户",
+      "sql": "SELECT id, name FROM users ORDER BY id LIMIT 3;",
+      "errorCode": null,
+      "durationMs": 226,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-limit",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "跳 2 条再取 3 条（分页第 2 页）",
+      "sql": "SELECT id, name FROM users ORDER BY id LIMIT 2, 3;",
+      "errorCode": null,
+      "durationMs": 224,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-limit",
+      "module": "sql-query",
+      "exampleIndex": 2,
+      "desc": "取最新一条",
+      "sql": "SELECT id, name, created_at FROM users ORDER BY created_at DESC LIMIT 1;",
+      "errorCode": null,
+      "durationMs": 255,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-distinct",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "有哪些城市",
+      "sql": "SELECT DISTINCT city FROM users;",
+      "errorCode": null,
+      "durationMs": 201,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-distinct",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "订单出现过哪些状态",
+      "sql": "SELECT DISTINCT status FROM orders;",
+      "errorCode": null,
+      "durationMs": 203,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-distinct",
+      "module": "sql-query",
+      "exampleIndex": 2,
+      "desc": "城市与状态的组合去重",
+      "sql": "SELECT DISTINCT city, status FROM users;",
+      "errorCode": null,
+      "durationMs": 213,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-group-by",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "每个城市有多少用户",
+      "sql": "SELECT city, COUNT(*) AS user_cnt FROM users GROUP BY city;",
+      "errorCode": null,
+      "durationMs": 190,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-group-by",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "每种订单状态多少单",
+      "sql": "SELECT status, COUNT(*) AS order_cnt FROM orders GROUP BY status ORDER BY order_cnt DESC;",
+      "errorCode": null,
+      "durationMs": 185,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-group-by",
+      "module": "sql-query",
+      "exampleIndex": 2,
+      "desc": "每个用户的下单总额",
+      "sql": "SELECT user_id, SUM(amount) AS total FROM orders GROUP BY user_id;",
+      "errorCode": null,
+      "durationMs": 175,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-having",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "用户数达到 2 的城市",
+      "sql": "SELECT city, COUNT(*) AS user_cnt FROM users GROUP BY city HAVING user_cnt >= 2;",
+      "errorCode": null,
+      "durationMs": 166,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-having",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "下单总额达到 300 的用户",
+      "sql": "SELECT user_id, SUM(amount) AS total FROM orders GROUP BY user_id HAVING SUM(amount) >= 300;",
+      "errorCode": null,
+      "durationMs": 164,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-having",
+      "module": "sql-query",
+      "exampleIndex": 2,
+      "desc": "整体统计并过滤",
+      "sql": "SELECT COUNT(*) AS user_cnt FROM users HAVING COUNT(*) >= 5;",
+      "errorCode": null,
+      "durationMs": 169,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-inner-join",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "用户和订单内连接",
+      "sql": "SELECT u.id, u.name, o.id AS order_id, o.amount FROM users u INNER JOIN orders o ON o.user_id = u.id;",
+      "errorCode": null,
+      "durationMs": 173,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-inner-join",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "三表连接并过滤已支付订单",
+      "sql": "SELECT o.id, u.name, oi.product_name, oi.qty FROM orders o INNER JOIN users u ON u.id = o.user_id INNER JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'paid';",
+      "errorCode": null,
+      "durationMs": 188,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-left-join",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "用户及其订单，无订单也保留",
+      "sql": "SELECT u.id, u.name, o.id AS order_id FROM users u LEFT JOIN orders o ON o.user_id = u.id;",
+      "errorCode": null,
+      "durationMs": 176,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-left-join",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "找出没下过单的用户",
+      "sql": "SELECT u.id, u.name FROM users u LEFT JOIN orders o ON o.user_id = u.id WHERE o.id IS NULL;",
+      "errorCode": null,
+      "durationMs": 186,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-left-join",
+      "module": "sql-query",
+      "exampleIndex": 2,
+      "desc": "每个城市的用户数和订单数",
+      "sql": "SELECT u.city, COUNT(DISTINCT u.id) AS user_cnt, COUNT(o.id) AS order_cnt FROM users u LEFT JOIN orders o ON o.user_id = u.id GROUP BY u.city;",
+      "errorCode": null,
+      "durationMs": 181,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-union",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "上海用户与活跃用户合并去重",
+      "sql": "SELECT id, name FROM users WHERE city = '上海' UNION SELECT id, name FROM users WHERE status = 'active';",
+      "errorCode": null,
+      "durationMs": 160,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-union",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "两张表分别计数后合并",
+      "sql": "SELECT 'users' AS tbl, COUNT(*) AS cnt FROM users UNION ALL SELECT 'orders', COUNT(*) FROM orders;",
+      "errorCode": null,
+      "durationMs": 169,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-union",
+      "module": "sql-query",
+      "exampleIndex": 2,
+      "desc": "合并后统一排序",
+      "sql": "SELECT id, name FROM users WHERE city = '上海' UNION ALL SELECT id, name FROM users WHERE city = '深圳' ORDER BY name;",
+      "errorCode": null,
+      "durationMs": 166,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-subquery",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "下单金额达到 300 的用户",
+      "sql": "SELECT id, name FROM users WHERE id IN (SELECT user_id FROM orders WHERE amount >= 300);",
+      "errorCode": null,
+      "durationMs": 170,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-subquery",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "高于平均金额的订单",
+      "sql": "SELECT id, amount FROM orders WHERE amount >= (SELECT AVG(amount) FROM orders);",
+      "errorCode": null,
+      "durationMs": 167,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-subquery",
+      "module": "sql-query",
+      "exampleIndex": 2,
+      "desc": "每个用户的订单数（标量子查询）",
+      "sql": "SELECT u.id, u.name, (SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id) AS order_cnt FROM users u;",
+      "errorCode": null,
+      "durationMs": 177,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-exists",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "有金额 300 以上订单的用户",
+      "sql": "SELECT u.id, u.name FROM users u WHERE EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id AND o.amount >= 300);",
+      "errorCode": null,
+      "durationMs": 195,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-exists",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "没有下过单的用户",
+      "sql": "SELECT u.id, u.name FROM users u WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id);",
+      "errorCode": null,
+      "durationMs": 173,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-cte",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "先用 CTE 取出已支付订单再汇总",
+      "sql": "WITH paid_orders AS (SELECT id, user_id, amount FROM orders WHERE status = 'paid') SELECT user_id, SUM(amount) AS total FROM paid_orders GROUP BY user_id;",
+      "errorCode": null,
+      "durationMs": 158,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-cte",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "多步聚合：用户数达 2 的城市",
+      "sql": "WITH city_cnt AS (SELECT city, COUNT(*) AS cnt FROM users GROUP BY city) SELECT city, cnt FROM city_cnt WHERE cnt >= 2;",
+      "errorCode": null,
+      "durationMs": 159,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-recursive-cte",
+      "module": "sql-query",
+      "exampleIndex": 0,
+      "desc": "生成 1 到 5 的数字序列",
+      "sql": "WITH RECURSIVE seq AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM seq WHERE n <= 4) SELECT n FROM seq;",
+      "errorCode": null,
+      "durationMs": 202,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-recursive-cte",
+      "module": "sql-query",
+      "exampleIndex": 1,
+      "desc": "1 到 5 递归求和",
+      "sql": "WITH RECURSIVE seq AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM seq WHERE n <= 4) SELECT SUM(n) AS total FROM seq;",
+      "errorCode": null,
+      "durationMs": 202,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-recursive-cte",
+      "module": "sql-query",
+      "exampleIndex": 2,
+      "desc": "递归拼接字符串",
+      "sql": "WITH RECURSIVE seq AS (SELECT 1 AS n, CAST('a' AS CHAR(20)) AS s UNION ALL SELECT n + 1, CONCAT(s, 'a') FROM seq WHERE n <= 3) SELECT n, s FROM seq;",
+      "errorCode": null,
+      "durationMs": 195,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-insert",
+      "module": "sql-dml",
+      "exampleIndex": 0,
+      "desc": "插入一行",
+      "sql": "INSERT INTO users (name, email, city, age, status) VALUES ('吴九', 'wujiu@example.com', '杭州', 28, 'active');",
+      "errorCode": null,
+      "durationMs": 207,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-insert",
+      "module": "sql-dml",
+      "exampleIndex": 1,
+      "desc": "一次插入多行",
+      "sql": "INSERT INTO users (name, email) VALUES ('郑十', 'zhengshi@example.com'), ('钱十一', 'qianshiyi@example.com');",
+      "errorCode": null,
+      "durationMs": 227,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-insert-select",
+      "module": "sql-dml",
+      "exampleIndex": 0,
+      "desc": "从用户表复制一份带后缀的数据",
+      "sql": "INSERT INTO users (name, email, city) SELECT CONCAT(name, '_副本'), CONCAT('copy_', id, '@example.com'), city FROM users WHERE id <= 3;",
+      "errorCode": null,
+      "durationMs": 251,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-insert-select",
+      "module": "sql-dml",
+      "exampleIndex": 1,
+      "desc": "建归档表并批量写入",
+      "sql": "CREATE TABLE IF NOT EXISTS users_archive (id INT UNSIGNED PRIMARY KEY, name VARCHAR(50), email VARCHAR(100)); INSERT INTO users_archive (id, name, email) SELECT id, name, email FROM users WHERE status",
+      "errorCode": null,
+      "durationMs": 254,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-insert-select",
+      "module": "sql-dml",
+      "exampleIndex": 2,
+      "desc": "把聚合结果写入统计表",
+      "sql": "CREATE TABLE IF NOT EXISTS city_stats (city VARCHAR(50), user_cnt INT); INSERT INTO city_stats (city, user_cnt) SELECT city, COUNT(*) FROM users GROUP BY city;",
+      "errorCode": null,
+      "durationMs": 253,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-update",
+      "module": "sql-dml",
+      "exampleIndex": 0,
+      "desc": "按主键改一个用户的城市",
+      "sql": "UPDATE users SET city = '深圳' WHERE id = 3;",
+      "errorCode": null,
+      "durationMs": 252,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-update",
+      "module": "sql-dml",
+      "exampleIndex": 1,
+      "desc": "只更新仍然待支付的订单",
+      "sql": "UPDATE orders SET status = 'paid' WHERE id = 2 AND status = 'pending';",
+      "errorCode": null,
+      "durationMs": 275,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-update",
+      "module": "sql-dml",
+      "exampleIndex": 2,
+      "desc": "条件批量更新多个列",
+      "sql": "UPDATE users SET status = 'vip', age = age + 1 WHERE city = '上海';",
+      "errorCode": null,
+      "durationMs": 279,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-delete",
+      "module": "sql-dml",
+      "exampleIndex": 0,
+      "desc": "按主键删一个用户",
+      "sql": "DELETE FROM users WHERE id = 4;",
+      "errorCode": null,
+      "durationMs": 203,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-delete",
+      "module": "sql-dml",
+      "exampleIndex": 1,
+      "desc": "删除已取消的订单",
+      "sql": "DELETE FROM orders WHERE status = 'canceled';",
+      "errorCode": null,
+      "durationMs": 199,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-delete",
+      "module": "sql-dml",
+      "exampleIndex": 2,
+      "desc": "按时间排序只删最早一条待支付订单",
+      "sql": "DELETE FROM orders WHERE status = 'pending' ORDER BY created_at LIMIT 1;",
+      "errorCode": null,
+      "durationMs": 222,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-replace",
+      "module": "sql-dml",
+      "exampleIndex": 0,
+      "desc": "按主键替换整行",
+      "sql": "REPLACE INTO users (id, name, email, city) VALUES (2, '李四', 'lisi@example.com', '广州');",
+      "errorCode": null,
+      "durationMs": 212,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-replace",
+      "module": "sql-dml",
+      "exampleIndex": 1,
+      "desc": "按唯一邮箱替换，未写的列被重置",
+      "sql": "REPLACE INTO users (email, name, city) VALUES ('zhangsan@example.com', '张三', '北京');",
+      "errorCode": null,
+      "durationMs": 194,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-upsert",
+      "module": "sql-dml",
+      "exampleIndex": 0,
+      "desc": "存在则更新姓名、城市和年龄",
+      "sql": "INSERT INTO users (email, name, city, age) VALUES ('zhangsan@example.com', '张三', '北京', 30) AS new ON DUPLICATE KEY UPDATE name = new.name, city = new.city, age = new.age;",
+      "errorCode": null,
+      "durationMs": 245,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-upsert",
+      "module": "sql-dml",
+      "exampleIndex": 1,
+      "desc": "邮箱不存在时正常插入",
+      "sql": "INSERT INTO users (email, name, age) VALUES ('xinren@example.com', '新用户', 22) AS new ON DUPLICATE KEY UPDATE name = new.name, age = new.age;",
+      "errorCode": null,
+      "durationMs": 223,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-truncate",
+      "module": "sql-dml",
+      "exampleIndex": 0,
+      "desc": "建临时表、写入数据再清空",
+      "sql": "CREATE TABLE IF NOT EXISTS trunc_demo (id INT PRIMARY KEY, name VARCHAR(50)); INSERT INTO trunc_demo VALUES (1, 'a'), (2, 'b'); TRUNCATE TABLE trunc_demo;",
+      "errorCode": null,
+      "durationMs": 295,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-truncate",
+      "module": "sql-dml",
+      "exampleIndex": 1,
+      "desc": "清空示例库的订单明细表",
+      "sql": "TRUNCATE TABLE order_items;",
+      "errorCode": null,
+      "durationMs": 318,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-insert-ignore",
+      "module": "sql-dml",
+      "exampleIndex": 0,
+      "desc": "重复邮箱时跳过不报错",
+      "sql": "INSERT IGNORE INTO users (email, name, city) VALUES ('zhangsan@example.com', '张三', '上海');",
+      "errorCode": null,
+      "durationMs": 236,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-insert-ignore",
+      "module": "sql-dml",
+      "exampleIndex": 1,
+      "desc": "NULL 插非空列被降级为警告",
+      "sql": "INSERT IGNORE INTO users (email, name) VALUES ('ignored@example.com', NULL);",
+      "errorCode": null,
+      "durationMs": 228,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-delete-join",
+      "module": "sql-dml",
+      "exampleIndex": 0,
+      "desc": "删除已取消订单的明细",
+      "sql": "DELETE oi FROM order_items oi JOIN orders o ON oi.order_id = o.id WHERE o.status = 'canceled';",
+      "errorCode": null,
+      "durationMs": 246,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-query.json",
+      "id": "sql-delete-join",
+      "module": "sql-dml",
+      "exampleIndex": 1,
+      "desc": "同时删除订单和它的明细",
+      "sql": "DELETE o, oi FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE o.id = 6;",
+      "errorCode": null,
+      "durationMs": 248,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-create-database",
+      "module": "sql-ddl",
+      "exampleIndex": 0,
+      "desc": "创建库并显式指定 utf8mb4 字符集",
+      "sql": "CREATE DATABASE IF NOT EXISTS shop CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;",
+      "errorCode": null,
+      "durationMs": 251,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-create-database",
+      "module": "sql-ddl",
+      "exampleIndex": 1,
+      "desc": "查看库的字符集和排序规则",
+      "sql": "SHOW CREATE DATABASE shop;",
+      "errorCode": null,
+      "durationMs": 262,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-create-table",
+      "module": "sql-ddl",
+      "exampleIndex": 0,
+      "desc": "用户表：自增主键、唯一邮箱、非空和默认值",
+      "sql": "CREATE TABLE IF NOT EXISTS users (\n    id INT UNSIGNED NOT NULL AUTO_INCREMENT,\n    name VARCHAR(50) NOT NULL,\n    email VARCHAR(100) NOT NULL,\n    age TINYINT UNSIGNED DEFAULT NULL,\n    city VARCHAR(",
+      "errorCode": null,
+      "durationMs": 348,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-create-table",
+      "module": "sql-ddl",
+      "exampleIndex": 1,
+      "desc": "订单表：组合索引加指向 users 的外键",
+      "sql": "CREATE TABLE IF NOT EXISTS orders (\n    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,\n    user_id INT UNSIGNED NOT NULL,\n    amount DECIMAL(10,2) NOT NULL,\n    status VARCHAR(16) NOT NULL DEFAULT 'pendi",
+      "errorCode": null,
+      "durationMs": 283,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-create-table",
+      "module": "sql-ddl",
+      "exampleIndex": 2,
+      "desc": "订单明细表：引用 orders 的外键",
+      "sql": "CREATE TABLE IF NOT EXISTS order_items (\n    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,\n    order_id BIGINT UNSIGNED NOT NULL,\n    sku VARCHAR(40) NOT NULL,\n    qty INT UNSIGNED NOT NULL DEFAULT 1,\n ",
+      "errorCode": null,
+      "durationMs": 276,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-data-types",
+      "module": "sql-ddl",
+      "exampleIndex": 0,
+      "desc": "建表时按数据特点选类型",
+      "sql": "CREATE TABLE IF NOT EXISTS demo_types (\n    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,\n    price DECIMAL(10,2) NOT NULL DEFAULT 0.00,\n    title VARCHAR(100) NOT NULL,\n    remark TEXT,\n    created_at ",
+      "errorCode": null,
+      "durationMs": 305,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-data-types",
+      "module": "sql-ddl",
+      "exampleIndex": 1,
+      "desc": "对比 DECIMAL 和 DOUBLE 的计算精度",
+      "sql": "SELECT CAST('0.1' AS DECIMAL(10,2)) + CAST('0.2' AS DECIMAL(10,2)) AS exact_sum,\n       CAST(0.1 AS DOUBLE) + CAST(0.2 AS DOUBLE) AS approx_sum;",
+      "errorCode": null,
+      "durationMs": 248,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-primary-key",
+      "module": "sql-ddl",
+      "exampleIndex": 0,
+      "desc": "用自增整数做单列主键",
+      "sql": "CREATE TABLE IF NOT EXISTS demo_pk (\n    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,\n    name VARCHAR(50) NOT NULL,\n    PRIMARY KEY (id)\n);",
+      "errorCode": null,
+      "durationMs": 279,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-primary-key",
+      "module": "sql-ddl",
+      "exampleIndex": 1,
+      "desc": "插入三行，主键自动递增",
+      "sql": "INSERT INTO demo_pk (name) VALUES ('一'), ('二'), ('三');",
+      "errorCode": null,
+      "durationMs": 253,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-primary-key",
+      "module": "sql-ddl",
+      "exampleIndex": 2,
+      "desc": "查看自增主键分配到的值",
+      "sql": "SELECT id, name FROM demo_pk;",
+      "errorCode": null,
+      "durationMs": 235,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-constraints",
+      "module": "sql-ddl",
+      "exampleIndex": 0,
+      "desc": "在列定义上写非空、唯一、默认值和 CHECK",
+      "sql": "CREATE TABLE IF NOT EXISTS demo_constraints (\n    id INT UNSIGNED NOT NULL AUTO_INCREMENT,\n    email VARCHAR(100) NOT NULL,\n    age TINYINT UNSIGNED DEFAULT NULL,\n    status ENUM('active', 'disabled')",
+      "errorCode": null,
+      "durationMs": 296,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-constraints",
+      "module": "sql-ddl",
+      "exampleIndex": 1,
+      "desc": "插入符合约束的数据",
+      "sql": "INSERT INTO demo_constraints (email, age) VALUES ('a@example.com', 30), ('b@example.com', NULL);",
+      "errorCode": null,
+      "durationMs": 220,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-constraints",
+      "module": "sql-ddl",
+      "exampleIndex": 2,
+      "desc": "查看表上的约束定义",
+      "sql": "SHOW CREATE TABLE demo_constraints;",
+      "errorCode": null,
+      "durationMs": 203,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-foreign-key",
+      "module": "sql-ddl",
+      "exampleIndex": 0,
+      "desc": "先建被引用的父表",
+      "sql": "CREATE TABLE IF NOT EXISTS demo_fk_parent (\n    id INT UNSIGNED NOT NULL AUTO_INCREMENT,\n    name VARCHAR(30) NOT NULL,\n    PRIMARY KEY (id)\n);",
+      "errorCode": null,
+      "durationMs": 282,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-foreign-key",
+      "module": "sql-ddl",
+      "exampleIndex": 1,
+      "desc": "子表声明外键，父行删除时级联删子行",
+      "sql": "CREATE TABLE IF NOT EXISTS demo_fk_child (\n    id INT UNSIGNED NOT NULL AUTO_INCREMENT,\n    parent_id INT UNSIGNED NOT NULL,\n    PRIMARY KEY (id),\n    CONSTRAINT fk_child_parent FOREIGN KEY (parent_id",
+      "errorCode": null,
+      "durationMs": 317,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-foreign-key",
+      "module": "sql-ddl",
+      "exampleIndex": 2,
+      "desc": "插入父行，再用 LAST_INSERT_ID 插子行",
+      "sql": "INSERT INTO demo_fk_parent (name) VALUES ('A');\nINSERT INTO demo_fk_child (parent_id) VALUES (LAST_INSERT_ID());",
+      "errorCode": null,
+      "durationMs": 291,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-foreign-key",
+      "module": "sql-ddl",
+      "exampleIndex": 3,
+      "desc": "删父行，子行被级联删除",
+      "sql": "DELETE FROM demo_fk_parent WHERE id = 1;\nSELECT COUNT(*) AS child_left FROM demo_fk_child;",
+      "errorCode": null,
+      "durationMs": 470,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-alter-table",
+      "module": "sql-ddl",
+      "exampleIndex": 0,
+      "desc": "先建一张演示表",
+      "sql": "CREATE TABLE IF NOT EXISTS demo_alter (\n    id INT UNSIGNED NOT NULL AUTO_INCREMENT,\n    amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,\n    PRIMARY KEY (id)\n);",
+      "errorCode": null,
+      "durationMs": 303,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-alter-table",
+      "module": "sql-ddl",
+      "exampleIndex": 1,
+      "desc": "加一列可空的备注字段",
+      "sql": "ALTER TABLE demo_alter ADD COLUMN note VARCHAR(100) NULL;",
+      "errorCode": null,
+      "durationMs": 327,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-alter-table",
+      "module": "sql-ddl",
+      "exampleIndex": 2,
+      "desc": "改列类型并补上非空和默认值",
+      "sql": "ALTER TABLE demo_alter MODIFY COLUMN note VARCHAR(200) NOT NULL DEFAULT '';",
+      "errorCode": null,
+      "durationMs": 311,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-alter-table",
+      "module": "sql-ddl",
+      "exampleIndex": 3,
+      "desc": "加索引，再删掉这列",
+      "sql": "ALTER TABLE demo_alter ADD INDEX idx_note (note);\nALTER TABLE demo_alter DROP COLUMN note;",
+      "errorCode": null,
+      "durationMs": 350,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-drop-table",
+      "module": "sql-ddl",
+      "exampleIndex": 0,
+      "desc": "先建两张演示表",
+      "sql": "CREATE TABLE IF NOT EXISTS demo_drop_a (id INT PRIMARY KEY);\nCREATE TABLE IF NOT EXISTS demo_drop_b (id INT PRIMARY KEY);",
+      "errorCode": null,
+      "durationMs": 305,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-drop-table",
+      "module": "sql-ddl",
+      "exampleIndex": 1,
+      "desc": "一条语句删除多张表",
+      "sql": "DROP TABLE IF EXISTS demo_drop_a, demo_drop_b;",
+      "errorCode": null,
+      "durationMs": 256,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-drop-table",
+      "module": "sql-ddl",
+      "exampleIndex": 2,
+      "desc": "只删临时表，不碰正式表",
+      "sql": "CREATE TEMPORARY TABLE IF NOT EXISTS tmp_demo (id INT PRIMARY KEY);\nDROP TEMPORARY TABLE IF EXISTS tmp_demo;",
+      "errorCode": null,
+      "durationMs": 284,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-create-view",
+      "module": "sql-ddl",
+      "exampleIndex": 0,
+      "desc": "封装「只看活跃用户」的查询",
+      "sql": "CREATE OR REPLACE VIEW v_active_users AS\nSELECT id, name, email, city\nFROM users\nWHERE status = 'active';",
+      "errorCode": null,
+      "durationMs": 246,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-create-view",
+      "module": "sql-ddl",
+      "exampleIndex": 1,
+      "desc": "像表一样查视图",
+      "sql": "SELECT id, name FROM v_active_users;",
+      "errorCode": null,
+      "durationMs": 241,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-create-view",
+      "module": "sql-ddl",
+      "exampleIndex": 2,
+      "desc": "用视图封装按用户汇总的订单金额",
+      "sql": "CREATE OR REPLACE VIEW v_order_total AS\nSELECT o.user_id, SUM(o.amount) AS total\nFROM orders o\nGROUP BY o.user_id;",
+      "errorCode": null,
+      "durationMs": 232,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-create-view",
+      "module": "sql-ddl",
+      "exampleIndex": 3,
+      "desc": "按汇总结果过滤",
+      "sql": "SELECT * FROM v_order_total WHERE total >= 500;",
+      "errorCode": null,
+      "durationMs": 226,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-charset-collation",
+      "module": "sql-ddl",
+      "exampleIndex": 0,
+      "desc": "建库时指定 utf8mb4 和 0900 排序规则",
+      "sql": "CREATE DATABASE IF NOT EXISTS demo_charset CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;",
+      "errorCode": null,
+      "durationMs": 235,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-charset-collation",
+      "module": "sql-ddl",
+      "exampleIndex": 1,
+      "desc": "到列级别单独指定字符集和排序规则",
+      "sql": "CREATE TABLE IF NOT EXISTS demo_charset.t1 (\n    id INT PRIMARY KEY,\n    nickname VARCHAR(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci\n);",
+      "errorCode": null,
+      "durationMs": 208,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-charset-collation",
+      "module": "sql-ddl",
+      "exampleIndex": 2,
+      "desc": "查看服务端默认字符集和排序规则",
+      "sql": "SHOW VARIABLES LIKE 'character_set_server';\nSHOW VARIABLES LIKE 'collation_server';",
+      "errorCode": null,
+      "durationMs": 217,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-create-index",
+      "module": "sql-index",
+      "exampleIndex": 0,
+      "desc": "给用户的城市列建普通索引",
+      "sql": "CREATE INDEX idx_users_city ON users (city);",
+      "errorCode": null,
+      "durationMs": 230,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-create-index",
+      "module": "sql-index",
+      "exampleIndex": 1,
+      "desc": "给订单创建时间建索引，加速按时间范围查询",
+      "sql": "CREATE INDEX idx_orders_created_at ON orders (created_at);",
+      "errorCode": null,
+      "durationMs": 216,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-create-index",
+      "module": "sql-index",
+      "exampleIndex": 2,
+      "desc": "确认查询走了新建的索引",
+      "sql": "EXPLAIN SELECT id, name FROM users WHERE city = '上海';",
+      "errorCode": null,
+      "durationMs": 195,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-composite-index",
+      "module": "sql-index",
+      "exampleIndex": 0,
+      "desc": "建一张演示表",
+      "sql": "CREATE TABLE IF NOT EXISTS demo_composite (\n    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,\n    user_id INT UNSIGNED NOT NULL,\n    status VARCHAR(16) NOT NULL,\n    amount DECIMAL(10,2) NOT NULL,\n    P",
+      "errorCode": null,
+      "durationMs": 240,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-composite-index",
+      "module": "sql-index",
+      "exampleIndex": 1,
+      "desc": "建 (user_id, status) 组合索引并插入几行数据",
+      "sql": "CREATE INDEX idx_dc_user_status ON demo_composite (user_id, status);\nINSERT INTO demo_composite (user_id, status, amount) VALUES (1, 'paid', 10.00), (2, 'paid', 20.00), (1, 'pending', 30.00);",
+      "errorCode": null,
+      "durationMs": 240,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-composite-index",
+      "module": "sql-index",
+      "exampleIndex": 2,
+      "desc": "从最左列 user_id 查，能命中索引",
+      "sql": "EXPLAIN SELECT * FROM demo_composite WHERE user_id = 1;",
+      "errorCode": null,
+      "durationMs": 202,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-composite-index",
+      "module": "sql-index",
+      "exampleIndex": 3,
+      "desc": "只查 status 跳过最左列，索引失效走全表扫描",
+      "sql": "EXPLAIN SELECT * FROM demo_composite WHERE status = 'paid';",
+      "errorCode": null,
+      "durationMs": 194,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-explain",
+      "module": "sql-index",
+      "exampleIndex": 0,
+      "desc": "看按 user_id 查询的执行计划",
+      "sql": "EXPLAIN SELECT * FROM orders WHERE user_id = 1;",
+      "errorCode": null,
+      "durationMs": 203,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-explain",
+      "module": "sql-index",
+      "exampleIndex": 1,
+      "desc": "只按 status 查，组合索引最左前缀不满足",
+      "sql": "EXPLAIN SELECT * FROM orders WHERE status = 'paid';",
+      "errorCode": null,
+      "durationMs": 204,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-explain",
+      "module": "sql-index",
+      "exampleIndex": 2,
+      "desc": "用树形格式看更细的计划",
+      "sql": "EXPLAIN FORMAT=TREE SELECT id, amount FROM orders WHERE user_id = 1;",
+      "errorCode": null,
+      "durationMs": 230,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-covering-index",
+      "module": "sql-index",
+      "exampleIndex": 0,
+      "desc": "查询列都在 (user_id, status) 索引里，Extra 显示 Using index",
+      "sql": "EXPLAIN SELECT user_id, status FROM orders WHERE user_id = 1;",
+      "errorCode": null,
+      "durationMs": 238,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-covering-index",
+      "module": "sql-index",
+      "exampleIndex": 1,
+      "desc": "id 是主键，也在二级索引里，同样能覆盖",
+      "sql": "EXPLAIN SELECT id, user_id, status FROM orders WHERE user_id = 1;",
+      "errorCode": null,
+      "durationMs": 249,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-covering-index",
+      "module": "sql-index",
+      "exampleIndex": 2,
+      "desc": "SELECT * 要回表取其他列，覆盖索引用不上",
+      "sql": "EXPLAIN SELECT * FROM orders WHERE user_id = 1;",
+      "errorCode": null,
+      "durationMs": 252,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-index-not-used",
+      "module": "sql-index",
+      "exampleIndex": 0,
+      "desc": "列上套 DATE() 函数，索引失效",
+      "sql": "EXPLAIN SELECT * FROM users WHERE DATE(created_at) = '2026-01-01';",
+      "errorCode": null,
+      "durationMs": 262,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-index-not-used",
+      "module": "sql-index",
+      "exampleIndex": 1,
+      "desc": "前导通配的 LIKE 无法用索引定位",
+      "sql": "EXPLAIN SELECT * FROM users WHERE email LIKE '%example.com';",
+      "errorCode": null,
+      "durationMs": 266,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-index-not-used",
+      "module": "sql-index",
+      "exampleIndex": 2,
+      "desc": "字符串列和数字比较触发隐式转换",
+      "sql": "EXPLAIN SELECT * FROM users WHERE email = 123;",
+      "errorCode": null,
+      "durationMs": 248,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-index-hint",
+      "module": "sql-index",
+      "exampleIndex": 0,
+      "desc": "只允许使用组合索引",
+      "sql": "EXPLAIN SELECT * FROM orders USE INDEX (idx_orders_user_status) WHERE user_id = 1;",
+      "errorCode": null,
+      "durationMs": 241,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-index-hint",
+      "module": "sql-index",
+      "exampleIndex": 1,
+      "desc": "排除组合索引，看优化器改走什么",
+      "sql": "EXPLAIN SELECT * FROM orders IGNORE INDEX (idx_orders_user_status) WHERE user_id = 1;",
+      "errorCode": null,
+      "durationMs": 274,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-index-hint",
+      "module": "sql-index",
+      "exampleIndex": 2,
+      "desc": "强制用组合索引，但条件不满足最左前缀时仍然失效",
+      "sql": "EXPLAIN SELECT * FROM orders FORCE INDEX (idx_orders_user_status) WHERE status = 'paid';",
+      "errorCode": null,
+      "durationMs": 216,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-prefix-index",
+      "module": "sql-index",
+      "exampleIndex": 0,
+      "desc": "给用户名前 3 个字符建前缀索引",
+      "sql": "CREATE INDEX idx_users_name_prefix ON users (name(3));",
+      "errorCode": null,
+      "durationMs": 301,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-prefix-index",
+      "module": "sql-index",
+      "exampleIndex": 1,
+      "desc": "前缀匹配能用上这个索引",
+      "sql": "EXPLAIN SELECT id, name FROM users WHERE name LIKE '张%';",
+      "errorCode": null,
+      "durationMs": 203,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-prefix-index",
+      "module": "sql-index",
+      "exampleIndex": 2,
+      "desc": "前导通配的 LIKE 用不上前缀索引",
+      "sql": "EXPLAIN SELECT id FROM users WHERE name LIKE '%三';",
+      "errorCode": null,
+      "durationMs": 199,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-start-transaction",
+      "module": "sql-transaction",
+      "exampleIndex": 0,
+      "desc": "开启事务、插入一行、回滚掉",
+      "sql": "CREATE TABLE IF NOT EXISTS demo_tx (id INT UNSIGNED NOT NULL AUTO_INCREMENT, amount DECIMAL(10,2) NOT NULL, PRIMARY KEY (id));\nSTART TRANSACTION;\nINSERT INTO demo_tx (amount) VALUES (100.00);\nROLLBACK",
+      "errorCode": null,
+      "durationMs": 220,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-start-transaction",
+      "module": "sql-transaction",
+      "exampleIndex": 1,
+      "desc": "只读事务里只做查询",
+      "sql": "START TRANSACTION READ ONLY;\nSELECT COUNT(*) AS total FROM demo_tx;\nCOMMIT;",
+      "errorCode": null,
+      "durationMs": 243,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-start-transaction",
+      "module": "sql-transaction",
+      "exampleIndex": 2,
+      "desc": "事务结束后自动提交状态恢复为 1",
+      "sql": "SELECT @@autocommit;",
+      "errorCode": null,
+      "durationMs": 266,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-commit-rollback",
+      "module": "sql-transaction",
+      "exampleIndex": 0,
+      "desc": "提交后修改永久生效",
+      "sql": "START TRANSACTION;\nINSERT INTO demo_tx (amount) VALUES (200.00);\nCOMMIT;",
+      "errorCode": null,
+      "durationMs": 239,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-commit-rollback",
+      "module": "sql-transaction",
+      "exampleIndex": 1,
+      "desc": "回滚撤销本次更新",
+      "sql": "START TRANSACTION;\nUPDATE demo_tx SET amount = 300.00 WHERE amount = 200.00;\nROLLBACK;",
+      "errorCode": null,
+      "durationMs": 215,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-commit-rollback",
+      "module": "sql-transaction",
+      "exampleIndex": 2,
+      "desc": "确认回滚后还是原来的 200，没有被改成 300",
+      "sql": "SELECT amount FROM demo_tx ORDER BY id DESC LIMIT 1;",
+      "errorCode": null,
+      "durationMs": 238,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-savepoint",
+      "module": "sql-transaction",
+      "exampleIndex": 0,
+      "desc": "回滚到保存点，保留保存点之前的插入",
+      "sql": "START TRANSACTION;\nINSERT INTO demo_tx (amount) VALUES (10.00);\nSAVEPOINT sp1;\nINSERT INTO demo_tx (amount) VALUES (20.00);\nROLLBACK TO SAVEPOINT sp1;\nCOMMIT;",
+      "errorCode": null,
+      "durationMs": 242,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-savepoint",
+      "module": "sql-transaction",
+      "exampleIndex": 1,
+      "desc": "验证只留下了 10.00，20.00 被撤销",
+      "sql": "SELECT amount FROM demo_tx WHERE amount IN (10.00, 20.00);",
+      "errorCode": null,
+      "durationMs": 217,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-savepoint",
+      "module": "sql-transaction",
+      "exampleIndex": 2,
+      "desc": "释放保存点后继续提交",
+      "sql": "START TRANSACTION;\nSAVEPOINT sp_a;\nRELEASE SAVEPOINT sp_a;\nCOMMIT;",
+      "errorCode": null,
+      "durationMs": 232,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-isolation-level",
+      "module": "sql-transaction",
+      "exampleIndex": 0,
+      "desc": "查看当前会话隔离级别",
+      "sql": "SELECT @@transaction_isolation;",
+      "errorCode": null,
+      "durationMs": 215,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-isolation-level",
+      "module": "sql-transaction",
+      "exampleIndex": 1,
+      "desc": "改当前会话后续事务的隔离级别",
+      "sql": "SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED;",
+      "errorCode": null,
+      "durationMs": 242,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-isolation-level",
+      "module": "sql-transaction",
+      "exampleIndex": 2,
+      "desc": "只对下一条事务生效的写法",
+      "sql": "SET TRANSACTION ISOLATION LEVEL READ COMMITTED;",
+      "errorCode": null,
+      "durationMs": 213,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-select-for-update",
+      "module": "sql-transaction",
+      "exampleIndex": 0,
+      "desc": "事务里锁住一行再更新",
+      "sql": "START TRANSACTION;\nSELECT id, amount FROM orders WHERE id = 1 FOR UPDATE;\nUPDATE orders SET status = 'paid' WHERE id = 1;\nCOMMIT;",
+      "errorCode": null,
+      "durationMs": 219,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-select-for-update",
+      "module": "sql-transaction",
+      "exampleIndex": 1,
+      "desc": "跳过已被其他事务锁住的行",
+      "sql": "START TRANSACTION;\nSELECT id FROM orders WHERE status = 'pending' ORDER BY id LIMIT 3 FOR UPDATE SKIP LOCKED;\nCOMMIT;",
+      "errorCode": null,
+      "durationMs": 239,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-select-for-update",
+      "module": "sql-transaction",
+      "exampleIndex": 2,
+      "desc": "NOWAIT：拿不到锁立刻报错，不排队",
+      "sql": "START TRANSACTION;\nSELECT id FROM orders WHERE id = 2 FOR UPDATE NOWAIT;\nCOMMIT;",
+      "errorCode": null,
+      "durationMs": 229,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-select-for-share",
+      "module": "sql-transaction",
+      "exampleIndex": 0,
+      "desc": "用共享锁读一行",
+      "sql": "START TRANSACTION;\nSELECT id, status FROM orders WHERE id = 2 FOR SHARE;\nCOMMIT;",
+      "errorCode": null,
+      "durationMs": 265,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-select-for-share",
+      "module": "sql-transaction",
+      "exampleIndex": 1,
+      "desc": "共享锁加 NOWAIT",
+      "sql": "START TRANSACTION;\nSELECT id FROM orders WHERE id = 2 FOR SHARE NOWAIT;\nCOMMIT;",
+      "errorCode": null,
+      "durationMs": 266,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-select-for-share",
+      "module": "sql-transaction",
+      "exampleIndex": 2,
+      "desc": "读任务队列时跳过已锁行",
+      "sql": "START TRANSACTION;\nSELECT id FROM orders WHERE status = 'pending' FOR SHARE SKIP LOCKED;\nCOMMIT;",
+      "errorCode": null,
+      "durationMs": 240,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-deadlock",
+      "module": "sql-transaction",
+      "exampleIndex": 0,
+      "desc": "查看最近一次死锁的详细信息",
+      "sql": "SHOW ENGINE INNODB STATUS;",
+      "errorCode": null,
+      "durationMs": 202,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-deadlock",
+      "module": "sql-transaction",
+      "exampleIndex": 1,
+      "desc": "确认死锁检测是否开启",
+      "sql": "SHOW VARIABLES LIKE 'innodb_deadlock_detect';",
+      "errorCode": null,
+      "durationMs": 205,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-deadlock",
+      "module": "sql-transaction",
+      "exampleIndex": 2,
+      "desc": "是否把所有死锁都写进错误日志",
+      "sql": "SHOW VARIABLES LIKE 'innodb_print_all_deadlocks';",
+      "errorCode": null,
+      "durationMs": 191,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-lock-wait-timeout",
+      "module": "sql-transaction",
+      "exampleIndex": 0,
+      "desc": "查看默认锁等待超时时间",
+      "sql": "SHOW VARIABLES LIKE 'innodb_lock_wait_timeout';",
+      "errorCode": null,
+      "durationMs": 214,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-lock-wait-timeout",
+      "module": "sql-transaction",
+      "exampleIndex": 1,
+      "desc": "只把当前会话的超时改成 10 秒",
+      "sql": "SET SESSION innodb_lock_wait_timeout = 10;",
+      "errorCode": null,
+      "durationMs": 215,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-ddl.json",
+      "id": "sql-lock-wait-timeout",
+      "module": "sql-transaction",
+      "exampleIndex": 2,
+      "desc": "确认会话变量已生效",
+      "sql": "SELECT @@innodb_lock_wait_timeout;",
+      "errorCode": null,
+      "durationMs": 211,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-count",
+      "module": "sql-function",
+      "exampleIndex": 0,
+      "desc": "数全表行数",
+      "sql": "SELECT COUNT(*) FROM users;",
+      "errorCode": null,
+      "durationMs": 219,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-count",
+      "module": "sql-function",
+      "exampleIndex": 1,
+      "desc": "数有邮箱的用户（跳过 NULL）",
+      "sql": "SELECT COUNT(*) AS total, COUNT(email) AS with_email FROM users;",
+      "errorCode": null,
+      "durationMs": 206,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-count",
+      "module": "sql-function",
+      "exampleIndex": 2,
+      "desc": "按状态分组计数并排序",
+      "sql": "SELECT status, COUNT(*) AS cnt FROM users GROUP BY status ORDER BY cnt DESC;",
+      "errorCode": null,
+      "durationMs": 199,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-aggregate",
+      "module": "sql-function",
+      "exampleIndex": 0,
+      "desc": "汇总订单金额",
+      "sql": "SELECT SUM(amount) AS total, AVG(amount) AS avg_amount, MIN(amount) AS min_amount, MAX(amount) AS max_amount FROM orders;",
+      "errorCode": null,
+      "durationMs": 214,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-aggregate",
+      "module": "sql-function",
+      "exampleIndex": 1,
+      "desc": "按日期分组汇总",
+      "sql": "SELECT DATE(created_at) AS d, SUM(amount) AS total FROM orders GROUP BY DATE(created_at) ORDER BY d;",
+      "errorCode": null,
+      "durationMs": 211,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-aggregate",
+      "module": "sql-function",
+      "exampleIndex": 2,
+      "desc": "去重后求和",
+      "sql": "SELECT SUM(DISTINCT amount) FROM orders;",
+      "errorCode": null,
+      "durationMs": 214,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-round",
+      "module": "sql-function",
+      "exampleIndex": 0,
+      "desc": "金额保留两位",
+      "sql": "SELECT ROUND(123.456, 2) AS a, ROUND(123.456) AS b;",
+      "errorCode": null,
+      "durationMs": 197,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-round",
+      "module": "sql-function",
+      "exampleIndex": 1,
+      "desc": "负数位数舍入到十位",
+      "sql": "SELECT ROUND(1234.56, -1) AS a;",
+      "errorCode": null,
+      "durationMs": 208,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-round",
+      "module": "sql-function",
+      "exampleIndex": 2,
+      "desc": "精确值与浮点值对比",
+      "sql": "SELECT ROUND(2.5) AS exact_half, ROUND(2.5e0) AS approx_half;",
+      "errorCode": null,
+      "durationMs": 200,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-string",
+      "module": "sql-function",
+      "exampleIndex": 0,
+      "desc": "拼接展示字符串",
+      "sql": "SELECT CONCAT(name, '-', status) AS label FROM users;",
+      "errorCode": null,
+      "durationMs": 196,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-string",
+      "module": "sql-function",
+      "exampleIndex": 1,
+      "desc": "取手机号后四位",
+      "sql": "SELECT SUBSTRING(phone, -4) AS tail FROM users WHERE phone IS NOT NULL;",
+      "errorCode": null,
+      "durationMs": 193,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-string",
+      "module": "sql-function",
+      "exampleIndex": 2,
+      "desc": "中文字符数与字节数",
+      "sql": "SELECT CHAR_LENGTH('中文') AS chars, LENGTH('中文') AS bytes;",
+      "errorCode": null,
+      "durationMs": 188,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-string",
+      "module": "sql-function",
+      "exampleIndex": 3,
+      "desc": "替换分隔符",
+      "sql": "SELECT REPLACE('a-b-c', '-', '/') AS r;",
+      "errorCode": null,
+      "durationMs": 191,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-date",
+      "module": "sql-function",
+      "exampleIndex": 0,
+      "desc": "格式化为年月日",
+      "sql": "SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS d FROM users;",
+      "errorCode": null,
+      "durationMs": 189,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-date",
+      "module": "sql-function",
+      "exampleIndex": 1,
+      "desc": "按月统计订单",
+      "sql": "SELECT DATE_FORMAT(created_at, '%Y-%m') AS ym, COUNT(*) AS cnt FROM orders GROUP BY ym ORDER BY ym;",
+      "errorCode": null,
+      "durationMs": 196,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-date",
+      "module": "sql-function",
+      "exampleIndex": 2,
+      "desc": "日期加减与相差天数",
+      "sql": "SELECT DATE_ADD('2026-01-31', INTERVAL 1 MONTH) AS plus_month, DATEDIFF('2026-03-01', '2026-02-20') AS diff_days;",
+      "errorCode": null,
+      "durationMs": 205,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-null",
+      "module": "sql-function",
+      "exampleIndex": 0,
+      "desc": "查没填邮箱的用户",
+      "sql": "SELECT id, name FROM users WHERE email IS NULL;",
+      "errorCode": null,
+      "durationMs": 213,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-null",
+      "module": "sql-function",
+      "exampleIndex": 1,
+      "desc": "演示 = NULL 查不到数据",
+      "sql": "SELECT id FROM users WHERE email = NULL;",
+      "errorCode": null,
+      "durationMs": 183,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-null",
+      "module": "sql-function",
+      "exampleIndex": 2,
+      "desc": "NULL 安全比较与兜底",
+      "sql": "SELECT NULL <=> NULL AS eq, COALESCE(NULL, 0) AS fallback;",
+      "errorCode": null,
+      "durationMs": 160,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-null",
+      "module": "sql-function",
+      "exampleIndex": 3,
+      "desc": "固定 NULL 的排序位置",
+      "sql": "SELECT id, email FROM users ORDER BY email IS NULL, email;",
+      "errorCode": null,
+      "durationMs": 158,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-case",
+      "module": "sql-function",
+      "exampleIndex": 0,
+      "desc": "状态码翻译成中文",
+      "sql": "SELECT id, CASE status WHEN 'active' THEN '正常' WHEN 'disabled' THEN '停用' ELSE '未知' END AS status_cn FROM users;",
+      "errorCode": null,
+      "durationMs": 184,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-case",
+      "module": "sql-function",
+      "exampleIndex": 1,
+      "desc": "按金额分档并分组统计",
+      "sql": "SELECT CASE WHEN amount >= 1000 THEN '大额' WHEN amount >= 100 THEN '中额' ELSE '小额' END AS tier, COUNT(*) AS cnt FROM orders GROUP BY tier ORDER BY cnt DESC;",
+      "errorCode": null,
+      "durationMs": 188,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-case",
+      "module": "sql-function",
+      "exampleIndex": 2,
+      "desc": "按是否填写邮箱打标",
+      "sql": "SELECT id, CASE WHEN email IS NULL THEN '未填' ELSE '已填' END AS email_state FROM users;",
+      "errorCode": null,
+      "durationMs": 193,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-json",
+      "module": "sql-function",
+      "exampleIndex": 0,
+      "desc": "取 JSON 字段并去掉引号",
+      "sql": "SELECT id, JSON_UNQUOTE(JSON_EXTRACT(profile, '$.name')) AS name FROM users;",
+      "errorCode": null,
+      "durationMs": 192,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-json",
+      "module": "sql-function",
+      "exampleIndex": 1,
+      "desc": "按 JSON 字段过滤",
+      "sql": "SELECT id FROM users WHERE JSON_UNQUOTE(JSON_EXTRACT(profile, '$.city')) = '上海';",
+      "errorCode": null,
+      "durationMs": 197,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-json",
+      "module": "sql-function",
+      "exampleIndex": 2,
+      "desc": "判断数组是否包含元素",
+      "sql": "SELECT id FROM users WHERE JSON_CONTAINS(JSON_EXTRACT(profile, '$.tags'), '\"vip\"');",
+      "errorCode": null,
+      "durationMs": 202,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-json",
+      "module": "sql-function",
+      "exampleIndex": 3,
+      "desc": "取数组第一个元素",
+      "sql": "SELECT JSON_EXTRACT(profile, '$.tags[0]') AS first_tag FROM users WHERE id = 1;",
+      "errorCode": null,
+      "durationMs": 203,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-row-number",
+      "module": "sql-function",
+      "exampleIndex": 0,
+      "desc": "给用户按注册时间编号",
+      "sql": "SELECT id, name, ROW_NUMBER() OVER (ORDER BY created_at) AS rn FROM users;",
+      "errorCode": null,
+      "durationMs": 207,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-row-number",
+      "module": "sql-function",
+      "exampleIndex": 1,
+      "desc": "取每个用户最新一条订单",
+      "sql": "SELECT * FROM (SELECT o.*, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at DESC) AS rn FROM orders o) t WHERE rn = 1;",
+      "errorCode": null,
+      "durationMs": 185,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-row-number",
+      "module": "sql-function",
+      "exampleIndex": 2,
+      "desc": "编号在每个用户内重新开始",
+      "sql": "SELECT id, user_id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY amount DESC) AS rn FROM orders;",
+      "errorCode": null,
+      "durationMs": 166,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-rank",
+      "module": "sql-function",
+      "exampleIndex": 0,
+      "desc": "按金额排名",
+      "sql": "SELECT id, amount, RANK() OVER (ORDER BY amount DESC) AS rnk FROM orders;",
+      "errorCode": null,
+      "durationMs": 189,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-rank",
+      "module": "sql-function",
+      "exampleIndex": 1,
+      "desc": "对比 RANK 与 DENSE_RANK",
+      "sql": "SELECT amount, RANK() OVER (ORDER BY amount DESC) AS rnk, DENSE_RANK() OVER (ORDER BY amount DESC) AS drnk FROM orders;",
+      "errorCode": null,
+      "durationMs": 190,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-rank",
+      "module": "sql-function",
+      "exampleIndex": 2,
+      "desc": "每个用户按金额排名",
+      "sql": "SELECT user_id, id, amount, RANK() OVER (PARTITION BY user_id ORDER BY amount DESC) AS rnk FROM orders;",
+      "errorCode": null,
+      "durationMs": 167,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-sum-over",
+      "module": "sql-function",
+      "exampleIndex": 0,
+      "desc": "按日期累计下单金额",
+      "sql": "SELECT id, DATE(created_at) AS d, amount, SUM(amount) OVER (ORDER BY DATE(created_at)) AS running_total FROM orders;",
+      "errorCode": null,
+      "durationMs": 156,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-sum-over",
+      "module": "sql-function",
+      "exampleIndex": 1,
+      "desc": "每个用户累计消费",
+      "sql": "SELECT user_id, id, amount, SUM(amount) OVER (PARTITION BY user_id ORDER BY created_at) AS running_total FROM orders;",
+      "errorCode": null,
+      "durationMs": 152,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-sum-over",
+      "module": "sql-function",
+      "exampleIndex": 2,
+      "desc": "用 ROWS 帧按行累计",
+      "sql": "SELECT id, amount, SUM(amount) OVER (ORDER BY created_at ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_total FROM orders;",
+      "errorCode": null,
+      "durationMs": 152,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-databases",
+      "module": "sql-mysql",
+      "exampleIndex": 0,
+      "desc": "列出所有可见库",
+      "sql": "SHOW DATABASES;",
+      "errorCode": null,
+      "durationMs": 155,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-databases",
+      "module": "sql-mysql",
+      "exampleIndex": 1,
+      "desc": "过滤库名",
+      "sql": "SHOW DATABASES LIKE '%schema%';",
+      "errorCode": null,
+      "durationMs": 155,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-databases",
+      "module": "sql-mysql",
+      "exampleIndex": 2,
+      "desc": "从 information_schema 查",
+      "sql": "SELECT SCHEMA_NAME FROM information_schema.SCHEMATA;",
+      "errorCode": null,
+      "durationMs": 155,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-create-table",
+      "module": "sql-mysql",
+      "exampleIndex": 0,
+      "desc": "查看用户表完整建表语句",
+      "sql": "SHOW CREATE TABLE users;",
+      "errorCode": null,
+      "durationMs": 170,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-create-table",
+      "module": "sql-mysql",
+      "exampleIndex": 1,
+      "desc": "查看订单表的建表语句",
+      "sql": "SHOW CREATE TABLE orders;",
+      "errorCode": null,
+      "durationMs": 150,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-index",
+      "module": "sql-mysql",
+      "exampleIndex": 0,
+      "desc": "列出表上所有索引",
+      "sql": "SHOW INDEX FROM users;",
+      "errorCode": null,
+      "durationMs": 162,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-index",
+      "module": "sql-mysql",
+      "exampleIndex": 1,
+      "desc": "只看主键索引",
+      "sql": "SHOW INDEX FROM users WHERE Key_name = 'PRIMARY';",
+      "errorCode": null,
+      "durationMs": 156,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-index",
+      "module": "sql-mysql",
+      "exampleIndex": 2,
+      "desc": "从 information_schema 批量查看",
+      "sql": "SELECT TABLE_NAME, INDEX_NAME, COLUMN_NAME, SEQ_IN_INDEX FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users';",
+      "errorCode": null,
+      "durationMs": 154,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-describe",
+      "module": "sql-mysql",
+      "exampleIndex": 0,
+      "desc": "查看表结构",
+      "sql": "DESCRIBE users;",
+      "errorCode": null,
+      "durationMs": 160,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-describe",
+      "module": "sql-mysql",
+      "exampleIndex": 1,
+      "desc": "只看某一列",
+      "sql": "DESCRIBE users email;",
+      "errorCode": null,
+      "durationMs": 153,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-describe",
+      "module": "sql-mysql",
+      "exampleIndex": 2,
+      "desc": "带注释和权限的完整列信息",
+      "sql": "SHOW FULL COLUMNS FROM users;",
+      "errorCode": null,
+      "durationMs": 156,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-variables",
+      "module": "sql-mysql",
+      "exampleIndex": 0,
+      "desc": "查慢查询相关变量",
+      "sql": "SHOW VARIABLES LIKE 'slow_query%';",
+      "errorCode": null,
+      "durationMs": 163,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-variables",
+      "module": "sql-mysql",
+      "exampleIndex": 1,
+      "desc": "查全局字符集设置",
+      "sql": "SHOW GLOBAL VARIABLES LIKE 'character_set%';",
+      "errorCode": null,
+      "durationMs": 166,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-variables",
+      "module": "sql-mysql",
+      "exampleIndex": 2,
+      "desc": "用 SELECT 精确取一个值",
+      "sql": "SELECT @@GLOBAL.max_connections AS max_conn;",
+      "errorCode": null,
+      "durationMs": 154,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-processlist",
+      "module": "sql-mysql",
+      "exampleIndex": 0,
+      "desc": "列出所有连接",
+      "sql": "SHOW FULL PROCESSLIST;",
+      "errorCode": null,
+      "durationMs": 155,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-processlist",
+      "module": "sql-mysql",
+      "exampleIndex": 1,
+      "desc": "找执行超过 60 秒的会话",
+      "sql": "SELECT id, user, time, state, info FROM information_schema.PROCESSLIST WHERE time >= 60 ORDER BY time DESC;",
+      "errorCode": null,
+      "durationMs": 161,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-processlist",
+      "module": "sql-mysql",
+      "exampleIndex": 2,
+      "desc": "按状态统计连接数",
+      "sql": "SELECT state, COUNT(*) AS cnt FROM information_schema.PROCESSLIST GROUP BY state;",
+      "errorCode": null,
+      "durationMs": 152,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-engine-innodb",
+      "module": "sql-mysql",
+      "exampleIndex": 0,
+      "desc": "查看 InnoDB 监控报告",
+      "sql": "SHOW ENGINE INNODB STATUS;",
+      "errorCode": null,
+      "durationMs": 156,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-engine-innodb",
+      "module": "sql-mysql",
+      "exampleIndex": 1,
+      "desc": "查当前锁等待关系",
+      "sql": "SELECT * FROM performance_schema.data_lock_waits;",
+      "errorCode": null,
+      "durationMs": 157,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-engine-innodb",
+      "module": "sql-mysql",
+      "exampleIndex": 2,
+      "desc": "查当前活动事务",
+      "sql": "SELECT trx_id, trx_state, trx_started, trx_query FROM information_schema.INNODB_TRX;",
+      "errorCode": null,
+      "durationMs": 154,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-grant",
+      "module": "sql-mysql",
+      "exampleIndex": 0,
+      "desc": "创建只读账号",
+      "sql": "CREATE USER IF NOT EXISTS 'app_ro'@'localhost' IDENTIFIED BY 'App_ro#2026';",
+      "errorCode": null,
+      "durationMs": 159,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-grant",
+      "module": "sql-mysql",
+      "exampleIndex": 1,
+      "desc": "在已 USE 的库下授单表查询权",
+      "sql": "GRANT SELECT ON users TO 'app_ro'@'localhost';",
+      "errorCode": null,
+      "durationMs": 170,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-grant",
+      "module": "sql-mysql",
+      "exampleIndex": 2,
+      "desc": "核对账号现有权限",
+      "sql": "SHOW GRANTS FOR 'app_ro'@'localhost';",
+      "errorCode": null,
+      "durationMs": 159,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-grant",
+      "module": "sql-mysql",
+      "exampleIndex": 3,
+      "desc": "在已 USE 的库下收回查询权限",
+      "sql": "REVOKE SELECT ON users FROM 'app_ro'@'localhost';",
+      "errorCode": null,
+      "durationMs": 164,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-engines",
+      "module": "sql-mysql",
+      "exampleIndex": 0,
+      "desc": "列出所有存储引擎",
+      "sql": "SHOW ENGINES;",
+      "errorCode": null,
+      "durationMs": 159,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-show-engines",
+      "module": "sql-mysql",
+      "exampleIndex": 1,
+      "desc": "从 information_schema 查引擎与事务支持",
+      "sql": "SELECT ENGINE, SUPPORT, TRANSACTIONS FROM information_schema.ENGINES;",
+      "errorCode": null,
+      "durationMs": 158,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-slow-query",
+      "module": "sql-mysql",
+      "exampleIndex": 0,
+      "desc": "开启慢查询日志",
+      "sql": "SET GLOBAL slow_query_log = ON;",
+      "errorCode": null,
+      "durationMs": 172,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-slow-query",
+      "module": "sql-mysql",
+      "exampleIndex": 1,
+      "desc": "把阈值调到 1 秒并确认",
+      "sql": "SET GLOBAL long_query_time = 1; SHOW GLOBAL VARIABLES LIKE 'long_query_time';",
+      "errorCode": null,
+      "durationMs": 163,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-slow-query",
+      "module": "sql-mysql",
+      "exampleIndex": 2,
+      "desc": "确认输出目标",
+      "sql": "SHOW GLOBAL VARIABLES LIKE 'log_output';",
+      "errorCode": null,
+      "durationMs": 155,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-slow-query",
+      "module": "sql-mysql",
+      "exampleIndex": 3,
+      "desc": "从日志表里取慢 SQL",
+      "sql": "SELECT start_time, query_time, sql_text FROM mysql.slow_log ORDER BY start_time DESC LIMIT 10;",
+      "errorCode": null,
+      "durationMs": 157,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-optimize-table",
+      "module": "sql-mysql",
+      "exampleIndex": 0,
+      "desc": "优化单张表",
+      "sql": "OPTIMIZE TABLE orders;",
+      "errorCode": null,
+      "durationMs": 298,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-optimize-table",
+      "module": "sql-mysql",
+      "exampleIndex": 1,
+      "desc": "批量优化多张表",
+      "sql": "OPTIMIZE TABLE users, orders;",
+      "errorCode": null,
+      "durationMs": 408,
+      "verdict": "OK"
+    },
+    {
+      "file": "sql-mysql.json",
+      "id": "sql-optimize-table",
+      "module": "sql-mysql",
+      "exampleIndex": 2,
+      "desc": "确认独立表空间设置",
+      "sql": "SHOW GLOBAL VARIABLES LIKE 'innodb_file_per_table';",
+      "errorCode": null,
+      "durationMs": 162,
+      "verdict": "OK"
+    }
+  ],
+  "issues": []
+}
