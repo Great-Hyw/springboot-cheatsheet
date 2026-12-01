@@ -1,7 +1,21 @@
-# 依赖
+# 依赖（npm install 重新装，不进仓库）
 node_modules/
 
-# render-check 截图与临时产物
+# 构建产物（需要跟踪 dist 时删掉这一行；用 CI 构建就不跟踪）
+# dist/
+
+# 本地验证脚本、截图与日志（可随时重跑生成）
 tmp/
+*.log
+
 # 示例工程本地环境变量
 .env
+examples/task-board/.env
+
+# 审计工具的运行产物：依赖 jar、编译 class、缓存抓取结果、临时文件
+tools/**/lib/
+tools/**/*.class
+tools/**/target/
+tools/.tmp/
+tools/evidence/cache/
+tools/download.log

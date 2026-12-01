@@ -1,7 +1,0 @@
-
-SQL 审计：3 文件，70 条；错误 0 / 存疑 0 / 建议 64；抽样 28；结论 pass
-链接：64 个，200 64，404 0，其他 0
-执行：207 条 SQL，通过 207，失败 0
-报告：D:\windowsisland\springboot-cheatsheet\tools\sql-audit\report.json
-
-EXIT=0

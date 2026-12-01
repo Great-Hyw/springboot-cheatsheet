@@ -1,7 +1,0 @@
-[ERROR] Failed to execute goal org.apache.maven.plugins:maven-clean-plugin:3.4.1:clean (default-clean) on project task-board: Failed to clean project: Failed to delete D:\windowsisland\springboot-cheatsheet\examples\task-board\target\task-board-1.0.0.jar: D:\windowsisland\springboot-cheatsheet\examples\task-board\target\task-board-1.0.0.jar: 另一个程序正在使用此文件，进程无法访问。 -> [Help 1]
-[ERROR] 
-[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
-[ERROR] Re-run Maven using the -X switch to enable full debug logging.
-[ERROR] 
-[ERROR] For more information about the errors and possible solutions, please read the following articles:
-[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoExecutionException
