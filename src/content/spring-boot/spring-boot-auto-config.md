@@ -3,91 +3,193 @@ id: spring-boot-auto-config
 topic: spring-boot
 title: 自动配置原理：从启用到条件装配
 level: 进阶
-readingMinutes: 6
-summary: 讲清 @EnableAutoConfiguration 如何读 imports 文件、用条件注解筛选配置类，以及用户配置为何优先。
-tags: [自动配置, 条件注解, EnableAutoConfiguration]
+readingMinutes: 10
+summary: 拆解 @EnableAutoConfiguration 的导入、过滤与排序，说明自动配置类怎么写，以及用户自定义 Bean 为什么优先、条件评估报告怎么看。
+tags: [自动配置, AutoConfiguration, 条件装配]
 sources:
   - https://docs.spring.io/spring-boot/3.5/reference/using/auto-configuration.html
   - https://docs.spring.io/spring-boot/3.5/reference/features/developing-auto-configuration.html
+  - https://docs.spring.io/spring-boot/3.5/reference/features/spring-application.html
+related:
+  - project/project-skeleton
+  - interview/interview-auto-configuration
+  - spring-boot/spring-boot-conditional
 ---
 
 ## 一句话答案
 
-`@SpringBootApplication` 是 `@SpringBootConfiguration`、`@EnableAutoConfiguration`、`@ComponentScan` 三个注解的组合，真正负责自动配置的是 `@EnableAutoConfiguration`。它把一批预先写好的配置类作为候选加载进来，每个候选配置类上用 `@Conditional` 系列注解判断「这个类在不在 classpath、容器里有没有对应的 bean、开关开没开」，条件满足才注册 bean。用户自己定义的 bean 先于自动配置生效，所以默认配置通常会自动退让。
+自动配置的本质是「按约定加载一批普通配置类，再由条件注解决定装不装」。`@SpringBootApplication` 里的 `@EnableAutoConfiguration` 导入 `AutoConfigurationImportSelector`，它读取 `META-INF/spring/...AutoConfiguration.imports` 拿到候选类列表，先做快速过滤、再去重排序，最后交给容器像普通 `@Configuration` 一样解析。所以「自动配置」没有魔法，只是候选类多、条件和排序有约定。
 
 ## 展开讲
 
-### 组合注解拆开看
+### 1. 三个注解合成启动入口
 
-`@SpringBootConfiguration` 本质是一个 `@Configuration`，标记这是配置类的入口；`@ComponentScan` 扫描启动类所在包及子包里的组件；`@EnableAutoConfiguration` 才是自动配置的开关。三者职责分开，所以只想要自动配置、不要组件扫描时，可以单独用 `@EnableAutoConfiguration`。
+`@SpringBootApplication` 由 `@SpringBootConfiguration`、`@EnableAutoConfiguration`、`@ComponentScan` 组成。自动配置只跟 `@EnableAutoConfiguration` 有关，它通过 `@Import(AutoConfigurationImportSelector.class)` 引入选择器。
 
-### Boot 3 的登记文件
+选择器的执行链是：`getAutoConfigurationEntry` → `ImportCandidates.load` 读取 imports 文件 → 用 `AutoConfigurationImportFilter` 做快速过滤（主要是 `OnClassCondition`、`OnWebApplicationCondition`，避免加载 classpath 上不存在的类）→ 去重 → 用 `AutoConfigurationSorter` 按 `@AutoConfigureOrder`、`@AutoConfigureBefore`、`@AutoConfigureAfter` 排序 → 返回类名列表。
 
-候选配置类不是靠扫描发现的，而是写在 jar 里的 `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` 文件中，一行一个类的全限定名，`#` 开头是注释。这是 Spring Boot 3 的约定；Boot 2 时代用的是 `spring.factories`，两个版本不要混着写。每个候选类通常标注 `@AutoConfiguration`（它本身是 `@Configuration` 的派生），内部用 `@Bean` 方法提供默认 bean。
+### 2. 自动配置类长什么样
 
-### 条件注解在做筛选
+一个典型的自动配置类：
 
-条件注解解决的是「装了依赖但没配、或者配了别的实现」这类组合问题。常见的有三类：`@ConditionalOnClass` 判断类是否在 classpath；`@ConditionalOnMissingBean` 判断容器里是否还没有某个 bean；`@ConditionalOnProperty` 判断配置项是否存在或等于某个值。它们都基于 `@Conditional` 扩展而来，其余如 Web 环境条件、资源条件、SpEL 条件也是同一套机制。
+```text
+@AutoConfiguration(after = DataSourceAutoConfiguration.class)
+@ConditionalOnClass(JdbcTemplate.class)
+@ConditionalOnSingleCandidate(DataSource.class)
+@EnableConfigurationProperties(JdbcProperties.class)
+public class JdbcTemplateAutoConfiguration {
 
-一个最小的自动配置类长这样（真实代码需要 Spring 依赖，这里用 JDK 模拟判断顺序）：
-
-```java
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Set;
-
-/**
- * 用 JDK 模拟自动配置的条件判断：类在不在、用户是否已定义同名 bean，决定默认配置装不装。
- * 真实实现由 @ConditionalOnClass / @ConditionalOnMissingBean 完成，这里只演示判断顺序。
- */
-public class AutoConfigConditionDemo {
-
-    record Candidate(String className, String beanName) {
-    }
-
-    static List<String> load(List<Candidate> candidates, Set<String> classpath, Set<String> userBeans) {
-        List<String> loaded = new ArrayList<>();
-        for (Candidate candidate : candidates) {
-            boolean classPresent = classpath.contains(candidate.className());
-            boolean userDefined = userBeans.contains(candidate.beanName());
-            if (classPresent && !userDefined) {
-                loaded.add(candidate.className());
-            }
-        }
-        return loaded;
-    }
-
-    public static void main(String[] args) {
-        // 用户 bean 先注册，自动配置后评估，@ConditionalOnMissingBean 才能看见并退让
-        Set<String> userBeans = new LinkedHashSet<>(Set.of("dataSource"));
-        Set<String> classpath = Set.of(
-                "com.zaxxer.hikari.HikariDataSource",
-                "org.springframework.web.client.RestClient");
-        List<Candidate> candidates = List.of(
-                new Candidate("com.zaxxer.hikari.HikariDataSource", "dataSource"),
-                new Candidate("org.springframework.web.client.RestClient", "restClient"));
-        System.out.println(load(candidates, classpath, userBeans));
+    @Bean
+    @ConditionalOnMissingBean
+    public JdbcTemplate jdbcTemplate(DataSource dataSource, JdbcProperties properties) {
+        return new JdbcTemplate(dataSource);
     }
 }
 ```
 
-### 覆盖与排序
+三层条件各有分工：类级条件决定「整包配置要不要参与」，`@ConditionalOnMissingBean` 决定「用户已经自己定义时是否退让」，`@AutoConfigureAfter/Before` 决定「和别的自动配置的先后」。少了退让条件，用户自定义的 bean 就会被顶掉或冲突。
 
-官方明确：自动配置类保证在用户定义的 bean 之后加载，所以 `@ConditionalOnMissingBean` 才敢用来做「你没配我就配」的默认值。要覆盖默认行为，最直接的是自己声明同类型 bean；整个配置类都不想要，可以在 `@SpringBootApplication(exclude = ...)` 里排除，类不在 classpath 时用 `excludeName` 写全限定名，也可以用 `spring.autoconfigure.exclude` 属性。
+### 3. 为什么用户自定义 Bean 优先
 
-`@AutoConfigureBefore`、`@AutoConfigureAfter`、`@AutoConfigureOrder` 调整的是自动配置类之间的登记顺序，用来处理「B 的默认值依赖 A 先注册」这类情况；它们不决定 bean 的实例化顺序，bean 什么时候创建仍由依赖关系决定。排查某个自动配置为什么没生效，启动时加 `--debug`，条件评估报告会逐条列出匹配和不匹配的原因。
+自动配置类被当作配置类导入，但它的处理顺序在用户自己的配置类之后（`AutoConfigurationImportSelector` 用 `DeferredImportSelector` 实现延迟导入）。容器解析 `@ConditionalOnMissingBean` 时，只检查「已经处理过的 BeanDefinition」，此时用户定义的 bean 已经登记，所以自动配置看到「已有就不注册」，用户赢。
+
+反过来，如果条件判断依赖的 bean 在自动配置之后才注册，`@ConditionalOnMissingBean` 就会误判。这也是官方要求「自动配置之间用 order 明确先后」的原因。
+
+### 4. 条件评估与排查
+
+启动加 `--debug`，或把 `org.springframework.boot.autoconfigure.logging.ConditionEvaluationReportLoggingListener` 的日志级别调到 DEBUG，会打印一份条件评估报告：哪些自动配置匹配、哪些没匹配、没匹配的原因（缺类、缺 bean、属性不满足）。Actuator 的 `conditions` 端点也能在线看同一份报告。
+
+常见排查路径是：bean 不存在 → 查它属于哪个自动配置 → 看报告里该配置为什么没匹配 → 缺类就补依赖、缺 bean 就查上游、属性不满足就改配置。比在代码里到处打断点快。
+
+### 5. 用纯 JDK 模拟一次条件筛选
+
+下面的代码模拟「候选自动配置 + 条件过滤」的过程，条件包括类是否存在、属性是否满足、是否已有用户 Bean：
+
+```java
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 模拟自动配置候选类的筛选：类条件、属性条件、缺 bean 条件依次评估。
+ * 真实实现还会做去重、排序和快速过滤，这里只演示判定逻辑。
+ */
+public class AutoConfigConditionDemo {
+
+    static final class ConditionContext {
+        final Map<String, Boolean> classpath = new LinkedHashMap<>();
+        final Map<String, String> properties = new LinkedHashMap<>();
+        final Map<String, List<String>> beans = new LinkedHashMap<>();
+    }
+
+    interface Condition {
+        String name();
+
+        boolean matches(ConditionContext context);
+    }
+
+    record Candidate(String name, List<Condition> conditions) {
+    }
+
+    static Condition onClass(String className) {
+        return new Condition() {
+            public String name() {
+                return "@ConditionalOnClass(" + className + ")";
+            }
+
+            public boolean matches(ConditionContext context) {
+                return Boolean.TRUE.equals(context.classpath.get(className));
+            }
+        };
+    }
+
+    static Condition onProperty(String key, String value) {
+        return new Condition() {
+            public String name() {
+                return "@ConditionalOnProperty(" + key + "=" + value + ")";
+            }
+
+            public boolean matches(ConditionContext context) {
+                return value.equals(context.properties.get(key));
+            }
+        };
+    }
+
+    static Condition onMissingBean(String type) {
+        return new Condition() {
+            public String name() {
+                return "@ConditionalOnMissingBean(" + type + ")";
+            }
+
+            public boolean matches(ConditionContext context) {
+                return context.beans.getOrDefault(type, List.of()).isEmpty();
+            }
+        };
+    }
+
+    static List<String> select(ConditionContext context, List<Candidate> candidates) {
+        List<String> selected = new ArrayList<>();
+        for (Candidate candidate : candidates) {
+            String failed = null;
+            for (Condition condition : candidate.conditions()) {
+                if (!condition.matches(context)) {
+                    failed = condition.name();
+                    break;
+                }
+            }
+            if (failed == null) {
+                selected.add(candidate.name());
+            } else {
+                System.out.println("跳过 " + candidate.name() + "，原因: " + failed);
+            }
+        }
+        return selected;
+    }
+
+    public static void main(String[] args) {
+        ConditionContext context = new ConditionContext();
+        context.classpath.put("org.springframework.jdbc.core.JdbcTemplate", true);
+        context.classpath.put("org.springframework.data.redis.core.RedisTemplate", false);
+        context.properties.put("app.cache.enabled", "true");
+        context.beans.put("DataSource", List.of("dataSource"));
+
+        List<Candidate> candidates = List.of(
+                new Candidate("JdbcTemplateAutoConfiguration", List.of(
+                        onClass("org.springframework.jdbc.core.JdbcTemplate"),
+                        onMissingBean("JdbcTemplate"))),
+                new Candidate("RedisAutoConfiguration", List.of(
+                        onClass("org.springframework.data.redis.core.RedisTemplate"))),
+                new Candidate("CacheAutoConfiguration", List.of(
+                        onProperty("app.cache.enabled", "true"),
+                        onMissingBean("CacheManager"))));
+
+        System.out.println("最终装配: " + select(context, candidates));
+    }
+}
+```
+
+### 6. 排除与覆盖
+
+排除自动配置有三种方式：启动类上 `@SpringBootApplication(exclude = RedisAutoConfiguration.class)`、注解 `@EnableAutoConfiguration(exclude = ...)`、配置项 `spring.autoconfigure.exclude`。排除的是「自动配置类」，不是依赖本身；如果只是不想要默认 bean，优先用自己定义 bean 加 `@ConditionalOnMissingBean` 退让，比排除更稳，也更容易被后续模块兼容。
+
+### 7. 和相邻模块的关系
+
+候选类怎么来、starter 怎么聚合依赖，见 `spring-boot-starter`；条件注解的细节（`@Conditional`、`Condition#matches`、评估顺序）见 `spring-boot-conditional`；自动配置在 refresh 的哪一步生效，见 `spring-container-refresh`；项目骨架怎么组织自己的自动配置，见 `project/project-skeleton`。
 
 ## 追问与加分点
 
-- **为什么不能靠组件扫描加载自动配置类**：官方要求自动配置类只从 imports 文件加载，不要开着组件扫描去扫它们。扫描会改变加载顺序，还可能让本应退让的默认配置抢先注册。
-- **`@ConditionalOnClass` 为什么不建议直接写在 `@Bean` 方法上**：方法的返回类型本身就是条件目标，等条件生效时 JVM 可能已经加载了该类，类不存在就会直接失败。官方建议把类条件放在独立的 `@Configuration` 类上，把 `@Bean` 方法隔离进去。
-- **`@ConditionalOnBean` 为什么不可靠**：它只根据「到目前为止已处理的 bean 定义」判断，顺序不同结果可能不同。官方因此建议在自动配置类上只用 `@ConditionalOnBean` 和 `@ConditionalOnMissingBean`。
-- **自动配置不是「什么都配好」**：它是有条件地帮你配默认值，条件不满足时什么都不会发生，理解这一点比背注解列表更有用。
+- **@ConditionalOnMissingBean 为什么只能用在自动配置类里**：它的语义是「按已处理的定义退让」，在普通配置类里依赖处理顺序，容易得到不确定结果；官方建议只在自动配置中使用。
+- **自动配置为什么不用组件扫描**：扫描依赖包路径，而自动配置类在依赖 jar 里、包路径不受控；用 imports 文件显式登记更可控，也便于过滤和排序。
+- **`@AutoConfigureBefore/After` 与 `@Order` 的区别**：前者约束自动配置之间的相对顺序，后者是通用排序；对自动配置类，官方优先用 `@AutoConfigureOrder` 系列。
+- **排除自动配置后为什么还会生效**：检查是不是有别的 starter 传递引入了它，或配置项写在了 profile 文件里没被加载；排除项对同一配置类的多个注册入口都要覆盖。
+- **条件报告能定位到什么程度**：能告诉你哪个条件没满足、缺哪个类/属性；但「为什么缺」需要自己对照依赖树和配置来源。
+- **自定义自动配置怎么注册**：写 `@AutoConfiguration` 类，在 `AutoConfiguration.imports` 中登记，用 `ApplicationContextRunner` 测条件组合。
 
 ## 别踩的坑
 
-- 把 Boot 3 的注册文件写成 `spring.factories`：新版自动配置不会读它，自定义配置类会静默失效。版本差异要写进文档和注释。
-- 以为自动配置优先级高：用户 bean 永远先注册，`@ConditionalOnMissingBean` 的存在就是为了让默认值退让；反过来，想强制覆盖时不要指望改条件注解的顺序。
-- `exclude` 里写了一个 classpath 上不存在的类，启动会直接报错；这时应该用 `excludeName` 或属性方式，用字符串表达类名。
-- 把 `@AutoConfigureAfter` 当成 bean 初始化顺序的保证：它只影响配置类登记顺序，真正决定创建顺序的是依赖注入关系。
+- **自动配置类没加 `@ConditionalOnMissingBean`**：现象是用户自定义 bean 被覆盖或启动报重复定义；原因是自动配置无条件注册；修法是给可替换 bean 加退让条件。
+- **依赖条件字段的注册顺序**：现象是「本地能跑、换环境不生效」，条件时有时无；原因是自动配置之间没有声明先后；修法是补 `@AutoConfigureAfter/Before`。
+- **以为排除一个自动配置就排除了依赖**：现象是排除后仍加载出相关类或冲突；原因是依赖还在 classpath，别的配置也会引用；修法是按需排除或整体移除依赖。
+- **把 `@ConditionalOnClass` 写成字符串类名拼错**：现象是该自动配置永远不生效且没有明显报错；原因是条件只是不匹配，不报错；修法是用 `--debug` 看条件报告，或直接引用 Class 对象获得编译期检查。
+- **在自动配置里 `new` 依赖对象而不走容器**：现象是配置属性、生命周期回调都不生效；原因是对象不受容器管理；修法是注入 `ObjectProvider` 或让 Binder 绑定。

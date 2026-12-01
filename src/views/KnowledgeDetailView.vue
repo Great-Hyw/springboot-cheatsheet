@@ -9,6 +9,8 @@ import { getKnowledge, knowledge, knowledgeCategory } from '../data'
 import { highlightElement } from '../utils/highlight'
 import { useFavorites } from '../composables/useFavorites'
 import BackButton from '../components/BackButton.vue'
+import RelatedKnowledge from '../components/RelatedKnowledge.vue'
+import { getKnowledgeRelated } from '../data/related-knowledge'
 
 const route = useRoute()
 const { isFav, toggleFav } = useFavorites()
@@ -16,6 +18,8 @@ const { isFav, toggleFav } = useFavorites()
 const article = computed(() => getKnowledge(String(route.params.id)))
 const category = computed(() => (article.value ? knowledgeCategory(article.value.category) : null))
 const fav = computed(() => (article.value ? isFav('knowledge', article.value.id) : false))
+// 知识库文章 → 相关专题：映射维护在 src/data/related-knowledge.js（未列出的 id 不渲染）
+const relatedRefs = computed(() => (article.value ? getKnowledgeRelated(article.value.id) : []))
 
 const html = ref('')
 const toc = ref([])
@@ -93,7 +97,7 @@ function toggleFavorite() {
 </script>
 
 <template>
-  <div v-if="article" class="main-inner main-inner--wide">
+  <div v-if="article" class="main-inner main-inner--wide doc-v4">
     <BackButton fallback="/knowledge" />
     <nav class="breadcrumb" aria-label="面包屑">
       <RouterLink to="/knowledge">知识库</RouterLink>
@@ -104,7 +108,7 @@ function toggleFavorite() {
     </nav>
 
     <div class="doc-layout">
-      <article class="doc-body">
+      <article class="doc-body" :style="{ '--doc-accent': category.color }">
         <header class="doc-head">
           <div class="doc-kicker">
             <span class="cat-dot" :style="{ background: category.color }"></span>
@@ -138,6 +142,13 @@ function toggleFavorite() {
             本文按官方文档与源码行为整理，代码示例只演示关键用法，省略了 import、getter/setter 等样板代码。
           </p>
         </section>
+
+        <!-- 相关专题：知识库讲原理，专题讲实现，用同一套 RelatedKnowledge 串联（无映射不渲染） -->
+        <RelatedKnowledge
+          :refs="relatedRefs"
+          direction="knowledge"
+          :accent="category.color"
+        />
 
         <nav class="detail-nav" aria-label="上下篇">
           <RouterLink v-if="prev" class="detail-nav__item" :to="`/knowledge/${prev.id}`">

@@ -75,6 +75,9 @@ function toItem(path, raw) {
     readingMinutes: Number(data.readingMinutes) || 6,
     summary: String(data.summary || ''),
     tags: Array.isArray(data.tags) ? data.tags : [],
+    // 关联知识：frontmatter 里写 related: [spring-core/spring-ioc-di, project/project-auth]
+    // 由 topics.js 的 resolveRelated 统一解析成可跳转的卡片。
+    related: Array.isArray(data.related) ? data.related.map((x) => String(x).trim()).filter(Boolean) : [],
     sources,
     content: body.trim(),
   }

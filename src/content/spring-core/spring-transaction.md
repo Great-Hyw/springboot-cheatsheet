@@ -3,107 +3,143 @@ id: spring-transaction
 topic: spring-core
 title: 事务失效：代理、传播与回滚规则
 level: 进阶
-readingMinutes: 8
-summary: 从代理调用讲起，说清传播行为、readOnly、回滚规则，以及自调用、private、异常类型、多线程让事务不生效的原因。
-tags: [事务, @Transactional, 传播行为, 回滚]
+readingMinutes: 9
+summary: 把 @Transactional 还原成事务拦截器，说明调用链、七种传播行为与四类典型失效场景，并给出可落地的排查顺序。
+tags: [事务, 传播行为, 代理失效]
 sources:
   - https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html
   - https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html
   - https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/rolling-back.html
+related:
+  - project/project-service
+  - interview/interview-transaction-failure
+  - spring-core/spring-aop
 ---
 
 ## 一句话答案
 
-`@Transactional` 的实质是「容器给 Bean 套一层事务代理」：方法被外部调用时，代理开启事务、执行业务、按规则提交或回滚。事务是否生效，取决于调用有没有经过代理，以及异常类型有没有命中回滚规则。默认只对 RuntimeException 和 Error 回滚，受检异常要显式写 `rollbackFor = Exception.class`。
+`@Transactional` 不是方法自带的魔法，而是 AOP 代理加一个事务拦截器：代理在调用前后向 `PlatformTransactionManager` 申请事务、提交或回滚。所以事务失效大多不是注解写错了，而是「调用没有经过代理」，或者「传播行为、回滚规则、连接管理器」三者之一和预期不一致。
 
 ## 展开讲
 
 本文引用的 Spring Framework 参考文档为 latest 页面，语义已按 Framework 6.2 基线核对。
 
-**它是什么。** 声明式事务。注解本身不做事，真正起作用的是 BeanPostProcessor 生成的事务代理，加上一个 `PlatformTransactionManager`（Spring Boot 会按数据访问技术配好 `DataSourceTransactionManager` 或 `JpaTransactionManager`）。代理在方法前后做 begin、commit、rollback，业务代码只写业务逻辑。
+### 1. 从注解到拦截器的四步
 
-**代理有没有被经过。** 只有外部调用进入代理才会被拦截。同类方法互相调用走的是 this，private 方法代理看不到，final 方法 CGLIB 子类不能覆盖，这几种都不生效。文档写得很明确：自调用即使被调用的方法上有注解，也不会开启事务；只有 AspectJ 模式直接织入字节码才不受这个限制。
+1. `@EnableTransactionManagement`（Boot 的 `TransactionAutoConfiguration` 会自动等价开启）导入 `ProxyTransactionManagementConfiguration`。
+2. 该配置注册 `BeanFactoryTransactionAttributeSourceAdvisor`，它持有一个 `TransactionAttributeSource`（解析 `@Transactional` 的属性）和一个 `TransactionInterceptor`。
+3. 后置处理器把 Advisor 织入候选 Bean，生成代理。
+4. 调用时进入 `TransactionInterceptor#invokeWithinTransaction`，由它决定开启、加入、提交还是回滚。
 
-**异常有没有触发回滚。** 默认回滚运行时异常和 Error，受检异常默认不回滚。要改就配 `rollbackFor`、`noRollbackFor`，类级和方法级都能写，方法级优先。只读属性 `readOnly` 给的是优化提示而不是强制只读：某些 ORM 和驱动会据此调整 flush 模式，另一些直接忽略，所以千万别拿它当权限控制。
+所以判断「事务是否生效」的本质问题是：这次调用有没有穿过代理。和 `spring-aop` 里的代理生成是同一套机制，区别只是拦截器换成了事务拦截器。
 
-**事务边界在哪个线程。** 事务状态绑定在当前线程的 `TransactionSynchronizationManager` 上。新开线程不在同一个事务里，`@Async` 方法里的事务是独立的，它抛异常也不会回滚外层，反过来外层回滚也管不到它。
+### 2. 一次事务方法调用发生什么
 
-**传播行为怎么选。** 默认 `REQUIRED`：有事务就加入，没有就新建。`REQUIRES_NEW` 永远新建独立物理事务，和外层互不影响，但官方有明确警告：除非连接池容量比并发线程数至少多 1，否则不要用，外层线程等内层连接会把连接池耗死。`NESTED` 用同一个物理事务加 savepoint，回滚到保存点而不影响外层。
+1. 代理拦截到调用，`invokeWithinTransaction` 从 `TransactionAttributeSource` 拿到传播行为、隔离级别、超时、只读、`rollbackFor` 等属性。
+2. 通过 `PlatformTransactionManager#getTransaction` 开事务：`REQUIRED` 且已有事务时加入，否则新建；新建时从数据源取连接、关自动提交、绑定到 `TransactionSynchronizationManager`。
+3. 执行业务方法。
+4. 正常返回则 `commit`；抛异常则看是否在回滚规则内，在就 `rollback`，不在就 `commit` 后把异常继续抛出。
+5. 最后清理线程绑定（连接、同步器），避免连接泄漏。
 
-下面这段纯 Java 模拟事务代理和自调用，能直观看到「内层注解为什么没有被执行」：
+这也是为什么「事务方法里 catch 掉异常再返回」会失效：异常没有传回拦截器，它看到的是正常返回。
+
+### 3. 七种传播行为的一句话版本
+
+- `REQUIRED`（默认）：有事务就加入，没有就新建。
+- `REQUIRES_NEW`：挂起当前事务，自己开新的，内外互不影响。
+- `NESTED`：在当前事务里打保存点，内层失败只回滚到保存点。
+- `SUPPORTS`：有事务就加入，没有就以非事务方式执行。
+- `NOT_SUPPORTED`：挂起当前事务，以非事务方式执行。
+- `MANDATORY`：必须有事务，没有就抛异常。
+- `NEVER`：必须没有事务，有就抛异常。
+
+容易踩的是 `REQUIRES_NEW` 和 `NESTED` 看起来都像「内层独立」，但前者是新连接、外层挂起，后者是同一连接上的保存点；数据库不支持保存点时 `NESTED` 会退化成新事务或失败。传播行为的完整语义与边界建议对照参考文档 tx-propagation 一节。
+
+### 4. 四类典型失效
+
+**代理不生效**：自调用 `this.method()`、`private`/`final`/`static` 方法（CGLIB 不能覆写 final，JDK 代理要求接口）、对象是 `new` 出来的、同类内部调用。这些情况下调用没有穿过代理，注解等于注释。
+
+**异常没传到拦截器**：`try/catch` 吞掉异常、在 catch 里 return。默认回滚规则只认 `RuntimeException` 和 `Error`（参考文档 rolling-back 一节），受检异常想回滚必须 `@Transactional(rollbackFor = Exception.class)`。
+
+**管理器/连接不匹配**：多数据源时用错 `TransactionManager`、数据库引擎本身不支持事务（例如某些 MySQL 老表的 MyISAM）、`@Transactional` 标在接口而代理方式是 CGLIB 导致属性解析不到。
+
+**传播边界理解错**：内层 `REQUIRES_NEW` 失败被外层 catch，外层以为「已经回滚了」，其实内层独立提交/回滚；或者 `NESTED` 失败没有抛出，外层根本不知道要回滚到保存点。
+
+### 5. 一个纯 Java 的调用路径演示
+
+下面的代码模拟「代理拦截 → 目标方法 → 自调用绕过代理」的差别，不依赖 Spring：
 
 ```java
 public class TxSelfInvocationDemo {
     interface OrderService {
-        void createOrder();
+        void create();
 
-        void createOrderAndLog();
+        void doCreate();
     }
 
     static class OrderServiceImpl implements OrderService {
-        public void createOrder() {
-            System.out.println("  [tx?] insert order");
+        @Override
+        public void create() {
+            System.out.println("create: 直接调用 this.doCreate()，没有经过代理");
+            this.doCreate();
         }
 
-        public void createOrderAndLog() {
-            System.out.println("  createOrderAndLog 进入");
-            this.createOrder();
-            System.out.println("  this.createOrder() 没有经过代理");
+        @Override
+        public void doCreate() {
+            System.out.println("doCreate: 真正需要事务的写入逻辑");
         }
     }
 
-    static class TransactionProxy implements OrderService {
+    static class TxProxy implements OrderService {
         private final OrderService target;
-        private int txCount;
 
-        TransactionProxy(OrderService target) {
+        TxProxy(OrderService target) {
             this.target = target;
         }
 
-        public void createOrder() {
-            begin();
-            target.createOrder();
-            commit();
+        @Override
+        public void create() {
+            System.out.println("[代理] 开启事务");
+            target.create();
+            System.out.println("[代理] 提交");
         }
 
-        public void createOrderAndLog() {
-            begin();
-            target.createOrderAndLog();
-            commit();
-        }
-
-        private void begin() {
-            System.out.println("begin tx #" + (++txCount));
-        }
-
-        private void commit() {
-            System.out.println("commit tx #" + txCount);
+        @Override
+        public void doCreate() {
+            System.out.println("[代理] 开启事务");
+            target.doCreate();
+            System.out.println("[代理] 提交");
         }
     }
 
     public static void main(String[] args) {
-        OrderService proxy = new TransactionProxy(new OrderServiceImpl());
-        proxy.createOrderAndLog();
-        proxy.createOrder();
+        OrderService proxy = new TxProxy(new OrderServiceImpl());
+        proxy.create();
+        System.out.println("--- 外部调用 doCreate，走代理 ---");
+        proxy.doCreate();
     }
 }
 ```
 
-调用 `createOrderAndLog()` 只看到一次 begin/commit，它内部 `this.createOrder()` 并没有再开一个事务；直接调 `createOrder()` 才会走代理自己的 begin/commit。把内层方法标成 `REQUIRES_NEW` 也一样被忽略，因为没有经过代理这一层。
+输出能直观看到：`create()` 里的 `this.doCreate()` 只打印了一次「开启事务」，因为自调用没有回到代理；而从外部直接调 `doCreate()` 时，代理才真正介入。
+
+### 6. 和相邻模块的关系
+
+事务代理是 AOP 的特例（见 `spring-aop`）；代理对象和早期引用的关系会影响事务是否织入（见 `spring-circular-dependency`）；项目里事务边界通常落在 service 层（见 `project/project-service`）；面试里更关注「失效场景怎么排查」（见 `interview/interview-transaction-failure`）。
 
 ## 追问与加分点
 
-- **自调用怎么破**：最干净的是把内层方法拆到另一个 Bean，用注入的代理调用；也可以在启动类开 `exposeProxy` 后用 `AopContext.currentProxy()`，或者注入自身代理，但都比拆类难维护。
-- **事务提交后再做副作用**：用 `TransactionSynchronization#afterCommit` 或 `@TransactionalEventListener(phase = AFTER_COMMIT)`，别在事务里发消息、调远程接口。
-- **多数据源下的传播**：`@Transactional` 默认绑定一个事务管理器，多数据源要显式指定 `transactionManager`，跨库一致性不在它的能力范围内。
-- **回滚标记的用法**：异常被 catch 住又不想抛时，调 `TransactionAspectSupport.currentTransactionStatus().setRollbackOnly()`，否则事务照常提交。
-- **编程式事务**：需要细粒度控制时用 `TransactionTemplate`，它把 begin/commit 收进回调，避免手写 try-catch。
+- **同类方法互相调用怎么让事务生效**：把方法拆到另一个 Bean，用 `AopContext.currentProxy()`（需 `exposeProxy = true`），或注入自身代理；最稳的是拆服务。
+- **`REQUIRES_NEW` 会带来什么风险**：新连接意味着连接池可能被吃满，内外事务不一致时更难补偿，日志和锁的持有时间都会变长。
+- **`readOnly = true` 有什么用**：给驱动和 ORM 一个优化提示，不是强制只读，写操作仍可能成功；不要拿它当权限控制。
+- **事务同步器能做什么**：`TransactionSynchronizationManager` 可以注册提交后回调，用于发消息、清缓存，但要接受「提交后回调失败无法回滚已提交事务」。
+- **为什么 `@Transactional` 不建议标在接口上**：CGLIB 代理下注解可能解析不到，且接口上的属性覆盖关系容易让人误判。
+- **编程式事务什么时候更合适**：需要精细控制提交点、批量分片提交、或事务里混合同步 IO 时，`TransactionTemplate` 比注解更直观。
 
 ## 别踩的坑
 
-- 自调用、private 方法、final 方法、静态方法，代理都拦不到，别先去怀疑数据库。
-- 默认只回滚 RuntimeException 和 Error，抛受检异常事务照样提交，记得配 `rollbackFor`。
-- 方法里 try-catch 把异常吞掉，事务感知不到失败，最后数据悄悄写进去。
-- `@Async` 或自己 new Thread 里的事务不在外层事务里，异常也不会互相影响。
-- 选 `REQUIRES_NEW` 不看连接池容量，高并发下很容易把池子拖垮。
-- 在 `@PostConstruct` 里调用事务方法，此时代理可能还没完全就绪，别依赖它。
+- **自调用导致事务失效**：现象是异常抛出但数据没回滚；原因是 `this.method()` 不经过代理；修法是拆 Bean、注入自身代理或改用编程式事务。
+- **catch 住异常后不抛**：现象是外层看到成功、内层其实失败；原因是拦截器没收到异常；修法是记录后重新抛出，或显式 `TransactionAspectSupport.currentTransactionStatus().setRollbackOnly()`。
+- **受检异常不回滚**：现象是抛了 `IOException` 数据仍提交；原因是默认只回滚运行时异常和 Error；修法是 `rollbackFor = Exception.class` 并确认调用链没有吞异常。
+- **传播行为配错**：现象是内层失败外层仍提交，或 `UnexpectedRollbackException`；原因是 `REQUIRED` 下内层标记回滚、外层试图提交；修法是明确谁拥有事务边界，内层用 `REQUIRES_NEW` 时接受独立提交的语义。
+- **连接池耗尽**：现象是并发时事务超时、等待连接；原因是长事务或嵌套 `REQUIRES_NEW` 持有多个连接；修法是缩短事务范围、把远程调用移出事务、检查连接池与超时配置。

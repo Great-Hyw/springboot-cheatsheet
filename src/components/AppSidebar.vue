@@ -1,40 +1,41 @@
 <script setup>
-import { computed } from 'vue'
+/**
+ * 侧边栏（v4）：四段式导航。
+ * 顺序固定为 Spring 知识体系（置顶、默认展开、浅绿底高亮）→ 工程实战 → 求职面试 → 速查工具（默认折叠），
+ * 每组标题带动态篇数徽标；底部保留「首页 / 我的收藏 / 关于」与内容核查说明。
+ * ≤1099px 时本组件作为抽屉使用（由 App.vue 控制 open），顶部额外提供搜索入口。
+ */
 import { useRoute } from 'vue-router'
-import {
-  ANNOTATION_CATEGORIES,
-  KNOWLEDGE_CATEGORIES,
-  annotationCounts,
-  knowledgeCounts,
-  stats,
-} from '../data'
-import { COMMAND_TOOLS, commandModuleCounts, commandStats, getToolModules } from '../data/commands'
-import { TOPIC_GROUPS, TOPICS, topicCounts, topicStats } from '../data/topics'
-import { SQL_MODULES, sqlModuleCounts, sqlStats } from '../data/sql'
-import { METHOD_GROUPS, methodCounts, methodsStats } from '../data/methods'
+import { isLinkActive, useNavGroups } from '../composables/useNavGroups'
+import { useSearch } from '../composables/useSearch'
 
 defineProps({ open: { type: Boolean, default: false } })
-defineEmits(['close'])
+const emit = defineEmits(['close'])
 
 const route = useRoute()
+const { openSearch } = useSearch()
+const { sidebarSections, sidebarFooter } = useNavGroups()
 
-const activeToolId = computed(() => (route.path.startsWith('/commands/') ? String(route.params.tool || '') : ''))
-const activeTool = computed(() => COMMAND_TOOLS.find((t) => t.id === activeToolId.value) || null)
-const activeToolModules = computed(() => (activeTool.value ? getToolModules(activeTool.value.id) : []))
-
-const activeTopicId = computed(() => (route.path.startsWith('/topics/') ? String(route.params.topic || '') : ''))
-
-const isToolActive = (id) => route.path === `/commands/${id}`
-function isCategoryActive(path, categoryId) {
-  return route.path === path && route.query.category === categoryId
+/** 当前路由是否落在该段里（决定抽屉/窄屏下默认展开哪段）。 */
+function sectionHasActive(section) {
+  return section.links.some((link) => isLinkActive(link, route.path))
 }
-function isPlainActive(path) {
-  return route.path === path && !route.query.category
+
+/** 只默认展开 Spring 段；其余段在当前路由命中时展开，速查工具默认折叠。 */
+function isSectionOpen(section) {
+  if (section.alwaysOpen) return true
+  return sectionHasActive(section)
+}
+
+/** 抽屉里点搜索：先关抽屉，再打开全局搜索弹窗。 */
+function openSearchFromDrawer() {
+  emit('close')
+  openSearch()
 }
 </script>
 
 <template>
-  <aside id="site-sidebar" class="sidebar" :class="{ open }" aria-label="侧边导航">
+  <aside id="site-sidebar" class="sidebar nav-sidebar" :class="{ open }" aria-label="侧边导航">
     <div class="sidebar-head">
       <span class="sidebar-title">导航</span>
       <button class="icon-btn sidebar-close" type="button" aria-label="关闭导航菜单" @click="$emit('close')">
@@ -43,141 +44,57 @@ function isPlainActive(path) {
         </svg>
       </button>
     </div>
+
     <div class="sidebar-inner">
-      <div class="side-group side-group--plain">
-        <p class="side-label">开始</p>
-        <RouterLink class="side-link" :class="{ active: isPlainActive('/') }" to="/">首页</RouterLink>
-        <RouterLink class="side-link" :class="{ active: route.path === '/topics' }" to="/topics">
-          知识体系专题
-          <span class="side-count">{{ topicStats.total }}</span>
-        </RouterLink>
-        <RouterLink class="side-link" :class="{ active: isPlainActive('/favorites') }" to="/favorites">我的收藏</RouterLink>
-        <RouterLink class="side-link" :class="{ active: isPlainActive('/about') }" to="/about">关于与内容核查</RouterLink>
-      </div>
+      <button class="sidebar-search" type="button" aria-label="打开搜索" @click="openSearchFromDrawer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <span class="sidebar-search__text">搜索注解 / 专题 / 知识库</span>
+        <kbd>⌘K</kbd>
+      </button>
 
-      <details class="side-group" open>
-        <summary class="side-label">知识体系 · 三条线</summary>
-        <template v-for="g in TOPIC_GROUPS" :key="g.id">
-          <p class="side-label side-label--sub">{{ g.label }}</p>
-          <RouterLink
-            v-for="t in TOPICS.filter((x) => x.group === g.id)"
-            :key="t.id"
-            class="side-link"
-            :class="{ active: activeTopicId === t.id }"
-            :to="`/topics/${t.id}`"
-          >
-            <span class="cat-dot" :style="{ background: t.color }"></span>
-            {{ t.short }}
-            <span class="side-count">{{ topicCounts.get(t.id) || 0 }}</span>
-          </RouterLink>
-        </template>
-      </details>
-
-      <details class="side-group" :open="route.path.startsWith('/annotations')">
-        <summary class="side-label">注解速查</summary>
-        <RouterLink class="side-link" :class="{ active: isPlainActive('/annotations') }" to="/annotations">
-          全部注解
-          <span class="side-count">{{ stats.annotations }}</span>
-        </RouterLink>
+      <details
+        v-for="section in sidebarSections"
+        :key="section.id"
+        class="side-group nav-section"
+        :class="`nav-section--${section.type}`"
+        :open="isSectionOpen(section)"
+      >
+        <summary class="side-label">
+          <span class="side-label__dot" aria-hidden="true"></span>
+          <span class="side-label__text">{{ section.label }}</span>
+          <span v-if="section.count" class="side-label__count">{{ section.count }}</span>
+        </summary>
         <RouterLink
-          v-for="c in ANNOTATION_CATEGORIES"
-          :key="c.id"
-          class="side-link side-link--sub"
-          :class="{ active: isCategoryActive('/annotations', c.id) }"
-          :to="{ path: '/annotations', query: { category: c.id } }"
-        >
-          <span class="cat-dot" :style="{ background: c.color }"></span>
-          {{ c.label }}
-          <span class="side-count">{{ annotationCounts.get(c.id) || 0 }}</span>
-        </RouterLink>
-      </details>
-
-      <details class="side-group" :open="route.path.startsWith('/knowledge')">
-        <summary class="side-label">知识库</summary>
-        <RouterLink class="side-link" :class="{ active: isPlainActive('/knowledge') }" to="/knowledge">
-          全部文章
-          <span class="side-count">{{ stats.knowledge }}</span>
-        </RouterLink>
-        <RouterLink
-          v-for="c in KNOWLEDGE_CATEGORIES"
-          :key="c.id"
-          class="side-link side-link--sub"
-          :class="{ active: isCategoryActive('/knowledge', c.id) }"
-          :to="{ path: '/knowledge', query: { category: c.id } }"
-        >
-          <span class="cat-dot" :style="{ background: c.color }"></span>
-          {{ c.label }}
-          <span class="side-count">{{ knowledgeCounts.get(c.id) || 0 }}</span>
-        </RouterLink>
-      </details>
-
-      <details class="side-group" :open="route.path.startsWith('/commands')">
-        <summary class="side-label">命令速查</summary>
-        <RouterLink class="side-link" :class="{ active: isPlainActive('/commands') }" to="/commands">
-          命令速查首页
-        </RouterLink>
-        <RouterLink
-          v-for="t in COMMAND_TOOLS"
-          :key="t.id"
+          v-for="link in section.links"
+          :key="link.id"
           class="side-link"
-          :class="{ active: isToolActive(t.id) }"
-          :to="`/commands/${t.id}`"
+          :class="[{ active: isLinkActive(link, route.path) }, { 'side-link--meta': link.meta }]"
+          :to="link.to"
+          :aria-current="isLinkActive(link, route.path) ? 'page' : null"
         >
-          <span class="tool-dot" :style="{ background: t.color }"></span>
-          {{ t.label }}
-          <span class="side-count">{{ commandStats.byTool[t.id] || 0 }}</span>
-        </RouterLink>
-        <RouterLink
-          v-for="m in activeToolModules"
-          :key="m.id"
-          class="side-link side-link--sub"
-          :class="{ active: route.query.module === m.id }"
-          :to="{ path: `/commands/${activeTool.id}`, query: { module: m.id } }"
-        >
-          {{ m.label }}
-          <span class="side-count">{{ commandModuleCounts.get(m.id) || 0 }}</span>
+          <span v-if="link.color" class="side-dot" :style="{ background: link.color }" aria-hidden="true"></span>
+          <span class="side-link__text">{{ link.label }}</span>
+          <span v-if="link.note" class="side-link__note">{{ link.note }}</span>
+          <span class="side-count">{{ link.count }}</span>
         </RouterLink>
       </details>
 
-      <details class="side-group" :open="route.path.startsWith('/sql')">
-        <summary class="side-label">SQL 速查</summary>
-        <RouterLink class="side-link" :class="{ active: isPlainActive('/sql') }" to="/sql">
-          SQL 速查首页
-          <span class="side-count">{{ sqlStats.total }}</span>
-        </RouterLink>
-        <RouterLink class="side-link" :class="{ active: isPlainActive('/sql/list') }" to="/sql/list">
-          全部语句
-        </RouterLink>
+      <div class="side-group side-group--plain nav-side-footer">
         <RouterLink
-          v-for="m in SQL_MODULES"
-          :key="m.id"
-          class="side-link side-link--sub"
-          :class="{ active: route.path === '/sql/list' && route.query.module === m.id }"
-          :to="{ path: '/sql/list', query: { module: m.id } }"
+          v-for="link in sidebarFooter"
+          :key="link.id"
+          class="side-link"
+          :class="{ active: isLinkActive(link, route.path) }"
+          :to="link.to"
+          :aria-current="isLinkActive(link, route.path) ? 'page' : null"
         >
-          <span class="cat-dot" :style="{ background: m.color }"></span>
-          {{ m.label }}
-          <span class="side-count">{{ sqlModuleCounts.get(m.id) || 0 }}</span>
+          <span class="side-link__text">{{ link.label }}</span>
+          <span v-if="link.count" class="side-count">{{ link.count }}</span>
         </RouterLink>
-      </details>
-
-      <details v-if="methodsStats.total" class="side-group" :open="route.path.startsWith('/methods')">
-        <summary class="side-label">常用类与方法</summary>
-        <RouterLink class="side-link" :class="{ active: isPlainActive('/methods') }" to="/methods">
-          常用类首页
-          <span class="side-count">{{ methodsStats.total }}</span>
-        </RouterLink>
-        <a
-          v-for="m in METHOD_GROUPS"
-          :key="m.id"
-          class="side-link side-link--sub"
-          :href="`#/methods#group-${m.id}`"
-        >
-          <span class="cat-dot" :style="{ background: m.color }"></span>
-          {{ m.short }}
-          <span class="side-count">{{ methodCounts.get(m.id) || 0 }}</span>
-        </a>
-      </details>
+      </div>
 
       <div class="side-note">
         <strong>本站怎么保证不瞎写</strong>

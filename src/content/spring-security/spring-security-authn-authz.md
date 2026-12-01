@@ -10,6 +10,7 @@ sources:
   - https://docs.spring.io/spring-security/reference/6.5/servlet/authentication/architecture.html
   - https://docs.spring.io/spring-security/reference/6.5/servlet/authorization/authorize-http-requests.html
   - https://docs.spring.io/spring-security/reference/6.5/servlet/authorization/method-security.html
+related: [spring-security/spring-security-filter-chain, spring-security/spring-security-jwt, project/project-auth]
 ---
 
 ## 一句话答案
@@ -20,9 +21,20 @@ sources:
 
 **认证链路。** `AuthenticationManager` 是入口，默认实现 `ProviderManager`，它遍历 provider，谁能处理这个 Authentication 类型就交给谁。`DaoAuthenticationProvider` 依赖 `UserDetailsService` 和 `PasswordEncoder`：UserDetailsService 只负责按用户名加载 UserDetails（用户名、密码哈希、权限、是否锁定或过期），密码比对由 Provider 完成，所以别把校验逻辑塞进 UserDetailsService。
 
+**认证在源码里的时序**（以数据库用户加 BCrypt 为例）：
+
+1. 登录过滤器把用户名、密码包装成未认证的 `UsernamePasswordAuthenticationToken`，交给 `AuthenticationManager`。
+2. `ProviderManager.authenticate` 遍历已注册的 provider，用 `supports()` 挑出 `DaoAuthenticationProvider`。
+3. 父类 `AbstractUserDetailsAuthenticationProvider.authenticate` 调 `retrieveUser()`，最终走到 `UserDetailsService.loadUserByUsername`。
+4. 拿到 UserDetails 后先做 `preAuthenticationChecks`（锁定、过期、启用状态），再执行 `additionalAuthenticationChecks`，用 `PasswordEncoder.matches` 比对密码。
+5. `createSuccessAuthentication` 把 authorities 回填进 Authentication，并标记为已认证。
+6. `SecurityContextHolderStrategy.setContext` 写入线程上下文；要跨请求保持登录态时，还得调 `SecurityContextRepository.saveContext` 显式保存。
+
 **Provider 和 UserDetailsService 的分工。** Provider 决定「怎么认证」，UserDetailsService 决定「用户从哪来」。想接数据库就换 UserDetailsService 实现；想加短信验证码、LDAP，就新增自定义 AuthenticationProvider，而不是硬改 UserDetailsService。密码编码用 BCrypt 或 Argon2，不要自己搓哈希。
 
 **授权链路。** URL 级在 `authorizeHttpRequests` 里按声明顺序匹配，先写的先赢，所以精确规则放前面，兜底规则放最后。`hasRole("ADMIN")` 默认会转成 `ROLE_ADMIN` 去比较；`hasAuthority("ROLE_ADMIN")` 才是不加前缀的直接匹配。方法级用 `@EnableMethodSecurity` 开启，`@PreAuthorize` 在方法执行前检查，`@PostAuthorize` 可以拿到返回值做判断，老注解 `@Secured` 表达力更弱。
+
+**与相邻机制的差异。** URL 级授权最终由 `AuthorizationFilter` 调 `AuthorizationManager.check` 完成；方法级是由 `AuthorizationManagerBeforeMethodInterceptor` 在 AOP 代理里调用同一套 `AuthorizationManager`，所以规则模型一致，区别是方法级能拿到参数、返回值，适合做资源归属判断。OAuth2 资源服务器则不走这条链路：它不查 UserDetailsService，由 `JwtAuthenticationProvider` 验完令牌直接构造 Authentication。
 
 下面这段纯 Java 模拟 Provider 加 UserDetailsService 的认证过程：
 
@@ -123,9 +135,9 @@ public class AuthnDemo {
 
 ## 别踩的坑
 
-- `hasRole("ROLE_ADMIN")` 会变成 `ROLE_ROLE_ADMIN`，永远不匹配。
-- 规则顺序写反，把 `anyRequest().permitAll()` 放前面，后面所有规则都失效。
-- 只做 URL 级授权，忘了服务层方法可能被别的入口调用，敏感操作要用方法级注解兜底。
-- 在 UserDetailsService 里抛自定义异常掩盖原始问题，排查认证失败会非常痛苦。
-- 密码编码器配成 NoOpPasswordEncoder 上生产，或者用 MD5 加盐自己搓。
-- 没开 `@EnableMethodSecurity` 就写 `@PreAuthorize`，注解静默不生效。
+- **现象**：给 admin 用户配了 `hasRole("ROLE_ADMIN")`，访问一直 403。**原因**：`hasRole` 会无条件再补一个 `ROLE_` 前缀，实际比较的是 `ROLE_ROLE_ADMIN`。**修法**：`hasRole("ADMIN")`，或者统一改用 `hasAuthority("ROLE_ADMIN")`。
+- **现象**：加了新规则却不生效，所有请求都能匿名访问。**原因**：规则按声明顺序匹配，`anyRequest().permitAll()` 写在了前面。**修法**：精确规则放前、兜底规则放最后，改完用 `/actuator/...` 或日志确认命中的是哪条链。
+- **现象**：接口被隐藏入口调用后越权。**原因**：只做了 URL 级授权，服务层方法本身没有校验。**修法**：敏感方法补 `@PreAuthorize`，资源归属用 `@PreAuthorize("@authz.canEdit(#id)")` 这类表达式。
+- **现象**：认证失败时日志只看到 `InternalAuthenticationServiceException`，定位不到用户。**原因**：在 UserDetailsService 里抛了自定义异常，被包装成「认证服务故障」。**修法**：用户不存在就返回 null 或抛 `UsernameNotFoundException`，其余异常照原样向上抛并记日志。
+- **现象**：数据库里能看到明文密码。**原因**：编码器配成了 `NoOpPasswordEncoder`，或者用了自己写的弱哈希。**修法**：统一用 `BCryptPasswordEncoder` 或 `Argon2PasswordEncoder`，历史数据迁移时用 `DelegatingPasswordEncoder` 兜底。
+- **现象**：`@PreAuthorize` 写了但完全不起作用。**原因**：没加 `@EnableMethodSecurity`，注解不会被代理拦截。**修法**：在配置类开注解，同时确认调用方是通过代理进来的，不是同类内部自调用。

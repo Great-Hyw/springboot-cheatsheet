@@ -180,12 +180,13 @@ const TOPICS = {
         'project-board',
         'project-test',
         'project-deploy',
+        'project-lifecycle',
       ],
     },
     label: 'Spring Boot Web 项目实例',
-    count: 12,
+    count: 13,
     minCjk: 500,
-    maxCjk: 1800,
+    maxCjk: 2600,
     headings: ['这一章做什么', '代码怎么写', '怎么验证', '常见坑'],
     ids: [
       'project-overview',
@@ -200,6 +201,7 @@ const TOPICS = {
       'project-board',
       'project-test',
       'project-deploy',
+      'project-lifecycle',
     ],
   },
 }

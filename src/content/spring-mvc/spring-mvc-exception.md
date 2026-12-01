@@ -3,109 +3,138 @@ id: spring-mvc-exception
 topic: spring-mvc
 title: '统一异常处理与 ProblemDetail'
 level: 进阶
-readingMinutes: 6
+readingMinutes: 8
 summary: 讲清 @ExceptionHandler 的匹配优先级、@RestControllerAdvice 的边界，以及用 RFC 9457 统一错误响应。
 tags: [ExceptionHandler, ControllerAdvice, ProblemDetail]
 sources:
   - https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-exceptionhandler.html
   - https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html
+related:
+  - layers/layers-exception-errorcode
+  - project/project-controller
+  - conventions/conventions-exception
 ---
 
 ## 一句话答案
 
-统一异常处理的主线是：方法上抛出的异常先找当前 Controller 里的 `@ExceptionHandler`，再找 `@ControllerAdvice` 里注册的全局处理器，都没接住才落到容器错误页。多个 handler 都能匹配时，选异常继承链上最近的那一个；全局处理器之间按 `@Order` 排序。响应格式建议用 RFC 9457 的 `ProblemDetail`，日志在服务端留全量，响应体只给客户端该看的信息。
+异常先找当前 Controller 内的 `@ExceptionHandler`，再找 `@ControllerAdvice`/`@RestControllerAdvice` 里的全局处理器，都没有才落到容器错误页。同一层内按「最近的父类型」匹配：`NullPointerException` 会命中 `RuntimeException` 的处理器，而不是 `Exception` 的；多个 advice 之间按 `@Order` 决定谁先被问。想对外输出稳定结构，用 `ProblemDetail`（RFC 9457）或自定义错误体，别把异常 message 当响应。
 
 ## 展开讲
 
 以下机制以 Spring Framework 6.2 为基线核对；官方参考文档当前展示 latest 版本，语义与 6.2 一致。
 
-### 两种注册位置
+### 异常解析器的注册与查找
 
-`@ExceptionHandler` 可以写在 `@Controller` 里，只对当前控制器生效；更常见的是写在 `@ControllerAdvice` 类里全局生效，`@RestControllerAdvice` 等于 `@ControllerAdvice` 加 `@ResponseBody`，方法返回值直接序列化成响应体。Advice 可以用 `basePackages`、`annotations`、`assignableTypes` 限定作用范围，大型项目按业务域拆多个 advice 比堆一个大类好维护。
+`DispatcherServlet` 初始化时把容器里的 `HandlerExceptionResolver` 收集起来，顺序是：`ExceptionHandlerExceptionResolver`（order 0，处理 `@ExceptionHandler`）→ `ResponseStatusExceptionResolver`（处理 `@ResponseStatus` 和 `ResponseStatusException`）→ `DefaultHandlerExceptionResolver`（把 `HttpRequestMethodNotSupportedException` 等映射成 4xx/5xx）。
 
-匹配时，当前 Controller 自己的 handler 优先；没有再去 advice 里找，advice 之间的顺序由 `@Order` 或 `Ordered` 决定。异常匹配支持包装异常的 cause，所以业务异常被包在别的异常里也能被对应 handler 接住。
+`ExceptionHandlerExceptionResolver` 内部持有一个 `ExceptionHandlerMethodResolver` 缓存，key 是 handler 的类型，查找分两步：
 
-### 优先级细节
+1. 先用当前 handler 所属的 Controller 类找 `@ExceptionHandler` 方法；找到就直接调用。
+2. 找不到再遍历 `@ControllerAdvice` 列表（按 `@Order`/`Ordered` 排序），对每个 advice 用它的 `ExceptionHandlerMethodResolver` 找匹配方法，第一个找到的胜出。
 
-官方文档强调两点：一是「根异常匹配优先于 cause 匹配」，但这个比较只在同一个 Controller 或同一个 advice 内部成立；二是优先级更高的 advice 里的 cause 匹配，会优先于优先级更低的 advice 里的根异常匹配。这解释了为什么在多个 advice 共存时，给主异常映射的那个 advice 配一个明确的顺序非常重要。
+注意第二步不是「所有 advice 的方法一起比具体程度」，而是按 advice 顺序逐个问。所以高优先级 advice 里写一个 `Exception` 兜底方法，会挡住低优先级 advice 里更具体的 `BusinessException` 方法——优先级是 advice 级，不是方法级。
+
+### 匹配优先级：最近的父类型
+
+在同一个解析器内，`ExceptionHandlerMethodResolver#resolveMethod` 的规则是：先找与异常类型完全相等的映射，再沿异常的父类链逐级向上找，第一个命中的方法被选中。这意味着：
+
+- `@ExceptionHandler(BusinessException.class)` 能接住所有子类，但 `@ExceptionHandler(OrderException.class)` 会优先命中更具体的那个。
+- 如果异常被包装成 `ServletException`，而真正的业务异常在 `cause` 里，匹配的是外层类型；Spring 5.3 起支持在 `@ExceptionHandler` 里声明 `cause` 级别的匹配（通过 `ExceptionHandlerMethodResolver` 的两段查找：先按根异常，再按 cause），但顺序仍然是「同一层内根异常优先、cause 次之」。
+- `@ExceptionHandler(Exception.class)` 当兜底不是不可以，但它会让所有未预料异常都变成 200/500 的固定结构，排查时看不到原始异常类型，至少要打日志。
+
+### 一个 400 的完整链路
+
+1. Controller 方法参数校验失败，抛 `MethodArgumentNotValidException`。
+2. `DispatcherServlet#processHandlerException` 依次问解析器。
+3. `ExceptionHandlerExceptionResolver` 先在当前 Controller 找 `@ExceptionHandler`，没有则查 advice 列表。
+4. 命中 advice 中 `@ExceptionHandler(MethodArgumentNotValidException.class)` 的方法，把异常和 `HandlerMethod` 传进去。
+5. 方法返回 `ProblemDetail` 或 `ResponseEntity`，由 `ServletInvocableHandlerMethod` 走返回值处理器与消息转换器写出。
+6. 响应返回，`afterCompletion` 回调。
+
+如果 handler 方法自己有 `@ExceptionHandler`，第 3 步就会短路，advice 不会参与——这是「全局处理不生效」的常见原因。
+
+### ProblemDetail 怎么用
+
+`ProblemDetail` 是 RFC 9457 的实现，字段固定：`type`（问题分类 URI）、`title`（简短描述）、`status`（HTTP 状态码）、`detail`（本次的具体说明）、`instance`（具体实例 URI）。扩展字段通过 `setProperty` 放进去，Spring 会把它们序列化到顶层。
+
+两种常见用法：一是处理器直接返回 `ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "...")`；二是让异常继承 `ErrorResponseException`，Spring 自动把它转成 ProblemDetail。若想连框架异常也统一成 ProblemDetail，可以开启 `spring.mvc.problemdetails.enabled=true`，或让 advice 继承 `ResponseEntityExceptionHandler` 并覆写对应方法。注意这个开关只影响 MVC 内置异常，业务异常仍要自己处理。
+
+### 日志与脱敏
+
+统一异常处理的另一个职责是日志分层：4xx 是客户端输入问题，记 `warn` 且不打完整堆栈；5xx 是服务端问题，记 `error` 并打堆栈。响应里不要放 `exception.getMessage()` 原文——它可能带 SQL、文件路径、内部类名；用稳定的错误码 + 面向用户的文案，具体细节留在日志里，并给每个错误一个可检索的 traceId。
+
+### 项目里的落点
+
+`layers/layers-exception-errorcode` 约定「业务异常 → 错误码枚举 → advice 统一转换」；`conventions/conventions-exception` 约定「Controller 不写 try-catch，全部交给 advice」。`project/project-controller` 的接口因此只关心成功路径，失败统一返回 `{ code, message, traceId }` 或 ProblemDetail。
 
 ```java
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
- * 演示异常处理方法的匹配：优先选异常继承链上最近的那一个。
- * Spring MVC 在同一个 Controller 或 advice 内按同样的规则挑 @ExceptionHandler。
+ * 用纯 JDK 模拟异常处理器的匹配：沿父类链找最近的处理器，advice 之间按顺序先问。
+ * Spring 里对应 ExceptionHandlerExceptionResolver 与 ExceptionHandlerMethodResolver。
  */
 public class ExceptionMatchDemo {
 
-    static class BizException extends RuntimeException {
-    }
-
-    static class NotFoundException extends BizException {
-    }
-
-    record Rule(Class<? extends Throwable> type, String handler) {
-        boolean matches(Throwable error) {
-            return type.isInstance(error);
+    static class BusinessException extends RuntimeException {
+        BusinessException(String message) {
+            super(message);
         }
     }
 
-    static String resolve(List<Rule> rules, Throwable error) {
-        Rule best = null;
-        int bestDistance = Integer.MAX_VALUE;
-        for (Rule rule : rules) {
-            if (rule.matches(error)) {
-                int distance = distance(rule.type(), error.getClass());
-                if (distance < bestDistance) {
-                    best = rule;
-                    bestDistance = distance;
-                }
+    static class OrderException extends BusinessException {
+        OrderException(String message) {
+            super(message);
+        }
+    }
+
+    static Map<Class<? extends Throwable>, String> handlersOf(String scope) {
+        Map<Class<? extends Throwable>, String> handlers = new LinkedHashMap<>();
+        if ("controller".equals(scope)) {
+            handlers.put(OrderException.class, "controller 处理 OrderException");
+        }
+        handlers.put(BusinessException.class, scope + " 处理 BusinessException");
+        handlers.put(RuntimeException.class, scope + " 处理 RuntimeException");
+        return handlers;
+    }
+
+    static String resolve(Map<Class<? extends Throwable>, String> handlers, Throwable error) {
+        for (Class<?> type = error.getClass(); type != null; type = type.getSuperclass()) {
+            String handler = handlers.get(type);
+            if (handler != null) {
+                return handler;
             }
         }
-        return best == null ? "无匹配，交给默认错误处理" : best.handler();
-    }
-
-    static int distance(Class<?> type, Class<?> actual) {
-        int d = 0;
-        for (Class<?> c = actual; c != null; c = c.getSuperclass()) {
-            if (c == type) {
-                return d;
-            }
-            d++;
-        }
-        return Integer.MAX_VALUE;
+        return "落到容器错误页";
     }
 
     public static void main(String[] args) {
-        List<Rule> rules = List.of(
-                new Rule(BizException.class, "handleBiz"),
-                new Rule(NotFoundException.class, "handleNotFound"));
-        System.out.println(resolve(rules, new NotFoundException()));
+        Throwable error = new OrderException("订单不存在");
+        System.out.println(resolve(handlersOf("controller"), error));
+        System.out.println(resolve(handlersOf("advice"), error));
+        System.out.println(resolve(handlersOf("advice"), new IllegalStateException("状态错误")));
     }
 }
 ```
 
-### 用 ProblemDetail 统一格式
+### 和 Filter、异步的边界
 
-`ProblemDetail` 是 RFC 9457 的载体，标准字段有 `type`、`title`、`status`、`detail`、`instance`，自定义字段放进 `properties`，Jackson 会把它们平铺到顶层 JSON。`@ExceptionHandler` 直接返回 `ProblemDetail`，或者返回 `ResponseEntity<ProblemDetail>`，Spring 会按 `application/problem+json` 渲染。`status` 字段决定 HTTP 状态码，不需要再额外设。
-
-要统一处理框架内置异常（参数绑定失败、405 等），可以继承 `ResponseEntityExceptionHandler` 并注册为 advice；Spring Boot 里更方便的方式是打开 `spring.mvc.problemdetails.enabled`，它会自动配置一个处理内置异常的 advice，你再补自己的业务异常 handler 即可。
-
-### 日志与脱敏
-
-错误响应的原则是「服务端可追溯，客户端看不懂内部实现」。日志里记录异常堆栈、请求标识、关键业务参数；响应体里只放稳定的错误码、可读消息和必要的字段级提示，不要把堆栈、SQL、文件路径、内部服务名返回出去。4xx 通常按 warn 记录且不打完整堆栈，5xx 才按 error 记录堆栈，避免日志被无效信息淹没。
+Filter 里抛出的异常发生在 `DispatcherServlet` 之前，`@ControllerAdvice` 接不到，只能由 Filter 自己写响应或交给容器错误页。异步请求的异常如果发生在异步线程里，会重新 dispatch 到 DispatcherServlet，这时能走异常解析器；但如果异步超时，走的是 `AsyncRequestTimeoutException` 路径，要单独处理。
 
 ## 追问与加分点
 
-- **`@ExceptionHandler` 能接住 Filter 里的异常吗**：不能。它工作在 `DispatcherServlet` 内部，而 Filter 在 Servlet 之外；Filter 抛出的异常要由 Filter 自己处理或交给容器错误页，这是两套机制。
-- **为什么不要用 `Exception.class` 一把兜底**：兜底会把 404、405、参数错误这些本该是 4xx 的异常也变成 500，客户端无法区分是自己的问题还是服务端的问题。让内置异常走默认处理，只兜业务未预期异常。
-- **`@ResponseStatus` 和 `@ExceptionHandler` 怎么配合**：自定义异常上标 `@ResponseStatus` 可以省掉 handler；但想统一响应体格式时，还是 handler 更灵活，状态码通过 `ProblemDetail.status` 或 `ResponseEntity` 指定。
-- **返回自定义错误对象可以吗**：可以，任何返回值都能被消息转换器序列化；用 `ProblemDetail` 的好处是字段语义有标准、跨服务错误格式一致，网关和前端不用为每个服务写适配。
+- **Controller 内和 advice 内的处理器谁先**：Controller 内的优先，同一层内按最近的父类型匹配；advice 之间按 `@Order` 顺序，先命中的胜出。
+- **`@ExceptionHandler` 能接住 Filter 里的异常吗**：不能，Filter 在 DispatcherServlet 外层；要么在 Filter 内自己处理，要么把异常包装后转发到统一错误接口。
+- **为什么不要用 `@ExceptionHandler(Exception.class)` 一把梭**：它会吞掉所有未预期异常，响应结构统一了但可观测性变差；至少要在里面记录原始异常类型与堆栈，并按 5xx 处理。
+- **`@ResponseStatus` 和 `@ExceptionHandler` 怎么配合**：自定义异常上标 `@ResponseStatus`，没有 advice 时由 `ResponseStatusExceptionResolver` 处理；有 advice 时，advice 返回的 `ResponseEntity`/ProblemDetail 优先。
+- **校验异常、绑定异常各是什么**：`MethodArgumentNotValidException`（`@Valid` 对象校验）、`HandlerMethodValidationException`（方法参数校验）、`BindException`（表单绑定）、`HttpMessageNotReadableException`（请求体反序列化失败），建议都在 advice 里显式接住并映射成 400。
 
 ## 别踩的坑
 
-- `@ExceptionHandler` 返回错误体却没设置状态码：默认会按 200 返回，客户端以为请求成功；要么返回 `ResponseEntity`，要么用 `ProblemDetail.status` 明确状态。
-- 全局兜底 `Exception` 把参数校验失败也吞成 500：`MethodArgumentNotValidException` 这类内置异常有自己的 400 语义，兜底之前先让它们走默认解析器。
-- 把 `ex.getMessage()`、堆栈直接返回前端：既泄露内部实现，也可能把 SQL、路径、类名暴给攻击者，日志和响应必须分开处理。
-- 在 Filter 里抛业务异常指望 advice 接住：请求还没进 DispatcherServlet，注解处理器根本不会执行，要么在 Filter 内写响应，要么把校验逻辑挪进拦截器或控制器。
-- 多个 advice 不排顺序：同类型异常被哪个 advice 接住变得不确定，跨团队排查时非常耗时，主异常映射的 advice 应显式指定顺序。
+- 只写了 `@ControllerAdvice` 却仍在 Controller 里 try-catch：现象是全局处理器不生效、响应结构不统一，原因是 Controller 内的异常被自己吞掉了，修法是删掉重复的 try-catch，让异常冒泡到 advice。
+- 高优先级 advice 写了 `Exception` 兜底：现象是低优先级 advice 里的具体异常处理器永远不执行，原因是 advice 之间按顺序问、先命中即返回，修法是调整 `@Order` 或把兜底方法放到最低优先级。
+- 响应里直接返回 `e.getMessage()`：现象是前端看到 SQL 片段、类名或堆栈信息，原因是异常 message 不可控，修法是映射成错误码与固定文案，细节只进日志。
+- 以为 `@ExceptionHandler` 能处理 404 静态资源异常：现象是访问不存在路径仍返回容器默认页，原因是没找到 handler 时不一定经过 DispatcherServlet 的异常流程，修法是开启 `spring.mvc.throw-exception-if-no-handler-found` 并处理 `NoHandlerFoundException`。
+- 异步接口的异常在 advice 里接不到：现象是响应一直挂起或返回默认错误，原因是异常发生在异步线程、超时路径不同，修法是给 `DeferredResult`/`CompletableFuture` 设置异常回调，并单独处理超时异常。
+- ProblemDetail 的扩展字段没出现：现象是 `setProperty` 的内容丢失，原因多是自己又包了一层 `ResponseEntity` 或用了自定义序列化器，修法是确认返回的是 `ProblemDetail` 本体、没被二次包装。

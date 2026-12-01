@@ -1,0 +1,39 @@
+/**
+ * v4 设计令牌：知识点类型色 + 层级间距。
+ * 只定义变量，不写具体组件样式；组件样式放 nav-v4.css / home-v4.css / doc-v4.css。
+ *
+ * 类型色用来区分知识类型（用户第 7 点）：
+ *   Spring 体系 = 绿、工程实战 = 琥珀、求职面试 = 紫、速查工具 = 蓝。
+ */
+:root {
+  /* 类型主色 */
+  --type-spring: #3f7a1f;
+  --type-spring-strong: #2f5d16;
+  --type-spring-soft: #eef6e6;
+  --type-spring-line: #cfe3ba;
+
+  --type-practice: #b45309;
+  --type-practice-strong: #8a3f07;
+  --type-practice-soft: #fdf4e3;
+  --type-practice-line: #f0d9b5;
+
+  --type-career: #6b46c1;
+  --type-career-strong: #54339e;
+  --type-career-soft: #f3eefc;
+  --type-career-line: #ddd0f5;
+
+  --type-utility: #2b6cb0;
+  --type-utility-strong: #22548a;
+  --type-utility-soft: #eaf2fa;
+  --type-utility-line: #c9ddf0;
+
+  /* 层级间距：区块之间用大间距拉开，小区块用中间距 */
+  --zone-gap: 72px;
+  --zone-gap-sm: 40px;
+  --zone-pad: 44px;
+  --zone-radius: 24px;
+
+  /* 导航尺寸 */
+  --header-inner-max: 1440px;
+  --brand-w: 232px;
+}

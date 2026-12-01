@@ -1,0 +1,166 @@
+/**
+ * v4 公共区块样式：区块标题、类型标签、浅色面板、基础卡片。
+ * 首页、专题页、详情页共用；各页面专属样式放各自 CSS 文件。
+ *
+ * 用法示例：
+ *   <section class="v4-zone v4-panel v4-panel--spring">
+ *     <header class="zone-head">...</header>
+ *   </section>
+ */
+
+/* ---------- 区块标题 ---------- */
+.zone-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 4px 24px;
+  margin-bottom: 28px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.zone-eyebrow {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 12px/1 var(--font-sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--type-color, var(--muted));
+}
+.zone-eyebrow::before {
+  content: '';
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--type-color, var(--accent));
+}
+.zone-title {
+  margin: 0;
+  font: 700 clamp(24px, 2.2vw, 30px) / 1.25 var(--font-sans);
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+.zone-desc {
+  margin: 6px 0 0;
+  max-width: 62ch;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.zone-more {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  align-self: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--type-color, var(--accent-strong));
+  text-decoration: none;
+  white-space: nowrap;
+}
+.zone-more:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* 按类型着色（区块标题 + 章节竖条） */
+.type-spring { --type-color: var(--type-spring); }
+.type-practice { --type-color: var(--type-practice); }
+.type-career { --type-color: var(--type-career); }
+.type-utility { --type-color: var(--type-utility); }
+
+/* ---------- 大面板（主区块整列色块，不用 100vw，避免横向滚动） ---------- */
+.v4-panel {
+  position: relative;
+  padding: var(--zone-pad) max(24px, 4%);
+  border-radius: var(--zone-radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.v4-panel--spring {
+  border-color: var(--type-spring-line);
+  background: linear-gradient(180deg, var(--type-spring-soft), var(--surface) 78%);
+}
+.v4-panel--practice {
+  border-color: var(--type-practice-line);
+  background: linear-gradient(180deg, var(--type-practice-soft), var(--surface) 82%);
+}
+.v4-panel--career {
+  border-color: var(--type-career-line);
+  background: linear-gradient(180deg, var(--type-career-soft), var(--surface) 82%);
+}
+.v4-panel--utility {
+  border-color: var(--border);
+  background: var(--surface-2);
+}
+html.dark .v4-panel--spring { background: linear-gradient(180deg, #14210f, var(--surface) 78%); }
+html.dark .v4-panel--practice { background: linear-gradient(180deg, #241a0c, var(--surface) 82%); }
+html.dark .v4-panel--career { background: linear-gradient(180deg, #1b1530, var(--surface) 82%); }
+
+/* 区块之间的节奏：大区块 72px，紧凑区块 40px */
+.v4-zone { margin-bottom: var(--zone-gap); }
+.v4-zone--tight { margin-bottom: var(--zone-gap-sm); }
+.v4-zone:last-child { margin-bottom: 0; }
+
+/* ---------- 类型小标签 ---------- */
+.type-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font: 600 12px/1 var(--font-sans);
+  color: var(--type-color, var(--muted));
+  background: color-mix(in srgb, var(--type-color, var(--muted)) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--muted)) 22%, transparent);
+  white-space: nowrap;
+}
+.type-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--type-color, var(--accent));
+}
+
+/* ---------- 通用 v4 卡片 ---------- */
+.v4-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.v4-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--type-color, var(--accent)) 40%, var(--border));
+  box-shadow: var(--shadow-md);
+}
+.v4-card__title {
+  margin: 0;
+  font: 700 17px/1.4 var(--font-sans);
+  color: var(--text);
+}
+.v4-card__desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+@media (max-width: 760px) {
+  :root {
+    --zone-gap: 48px;
+    --zone-gap-sm: 32px;
+    --zone-pad: 28px;
+    --zone-radius: 18px;
+  }
+  .zone-head { grid-template-columns: 1fr; }
+  .zone-more { grid-column: 1; grid-row: auto; justify-self: start; }
+}

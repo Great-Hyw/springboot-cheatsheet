@@ -173,7 +173,7 @@ examples/task-board/
 
 ## 7. 文章契约（第五分块 project）
 
-- 数据文件：`src/data/topics-project-a.json`（1–6 章）与 `src/data/topics-project-b.json`（7–12 章），每文件 6 条，顺序固定：
+- 数据文件：`src/data/topics-project-a.json`（1–6 章，6 条）与 `src/data/topics-project-b.json`（7–13 章，7 条），顺序固定（v4 起新增第 13 章 Spring 生命周期）：
 
 | # | id | 主题 | 文件 |
 | --- | --- | --- | --- |
@@ -189,11 +189,12 @@ examples/task-board/
 | 10 | project-board | 看板页与联调：状态列、筛选、评论、附件、错误提示 | b |
 | 11 | project-test | 测试矩阵：MockMvc+JWT、DataJpaTest、上传测试、前端 build | b |
 | 12 | project-deploy | 部署上线：Dockerfile、compose、环境变量、健康检查、生产注意 | b |
+| 13 | project-lifecycle | Spring 生命周期全景：启动→Bean→请求→关闭，全部落到本项目真实文件与真实链路 | b |
 
 - 每篇固定 4 个二级小节，顺序不变：`## 这一章做什么`、`## 代码怎么写`、`## 怎么验证`、`## 常见坑`；首个 `##` 之前必须有 2–4 句导语（≥20 汉字）。
 - **写法（2026-11-30 起，代码优先）**：少叙述、多代码。`## 代码怎么写` 至少 4 段代码围栏（java/yml/text/bash），每段前最多 1 行说明；每段 java 代码的关键注解、方法、配置项上方用中文 `//` 注释说明**它是什么、为什么这么写**（例：`@RestController // 组合 @Controller + @ResponseBody：返回对象直接写成 JSON`）。`## 这一章做什么` 用 ≤4 条短行，`## 常见坑` 每条 ≤1 行。禁止连续超过 3 句的纯叙述段落；全文代码围栏内行数占比 ≥35%。
-- JSON 字段：`id,title,level("入门"/"进阶"),readingMinutes(2–10 整数),summary(8–60 汉字),tags(2–5 个,每个≤12 字),sources(1–3 条 https 白名单),content`。
-- content 正文汉字 500–1800；至少 2 个行内代码形式的真实工程文件路径（如 `backend/src/main/java/com/example/taskboard/task/TaskService.java`），必须真实存在；至少 1 段代码围栏；命令必须可复制执行；代码片段必须与工程源码一致（逐字引用关键行即可，不要求整文件）。
+- JSON 字段：`id,title,level("入门"/"进阶"),readingMinutes(2–15 整数),summary(8–60 汉字),tags(2–5 个,每个≤12 字),sources(1–3 条 https 白名单),related(0–4 条关联链接),content`。
+- content 正文汉字 500–2600（v4 扩写上限放宽）；`related` 格式 `topic/articleId`（如 `spring-core/spring-bean-lifecycle`），目标必须真实存在、不能引用自己，用来串「项目 ↔ 原理」，不合并内容；至少 2 个行内代码形式的真实工程文件路径（如 `backend/src/main/java/com/example/taskboard/task/TaskService.java`），必须真实存在；至少 1 段代码围栏；命令必须可复制执行；代码片段必须与工程源码一致（逐字引用关键行即可，不要求整文件）。
 - 白名单域名：`docs.spring.io`、`spring.io`、`github.com/spring-projects`、`rfc-editor.org`、`docs.docker.com`、`vuejs.org`、`vite.dev`、`nodejs.org`、`flywaydb.org`、`jakarta.ee`、`hibernate.org`、`maven.apache.org`。
 - 禁止编造：不存在的类/接口/字段/端点/配置项；不确定的命令不写；不把「应该」写成「实测」。凡写「实测/验证过」必须有证据文件对应。
 - 生成器署名 `generatedBy` 用 `project-writer-a` / `project-writer-b`，`topic` 均为 `project`。

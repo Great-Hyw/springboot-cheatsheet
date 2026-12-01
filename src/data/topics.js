@@ -168,6 +168,8 @@ function normalize(item, topic) {
     tags: item.tags || [],
     sources: item.sources || [],
     coordinates: item.coordinates || [],
+    // 关联知识（frontmatter / JSON 里的 related），由 resolveRelated 解析成卡片
+    related: Array.isArray(item.related) ? item.related : [],
   }
 }
 
@@ -206,6 +208,57 @@ export function getTopicArticles(topicId) {
 
 export function getTopicArticle(topicId, articleId) {
   return topics.find((t) => t.topic === topicId && t.id === articleId) || null
+}
+
+/**
+ * 解析 related 引用（`topicId/articleId`，也支持 `knowledge/knowledgeId`）为可渲染的卡片数据。
+ * 解析不到的引用直接丢弃；self 用来排除自己。渲染层只消费这个结果。
+ */
+export function resolveRelated(refs = [], self = null) {
+  const list = []
+  const seen = new Set()
+  for (const raw of Array.isArray(refs) ? refs : []) {
+    const ref = String(raw || '').trim()
+    if (!ref || seen.has(ref)) continue
+    seen.add(ref)
+    const slash = ref.indexOf('/')
+    if (slash <= 0) continue
+    const topicId = ref.slice(0, slash)
+    const articleId = ref.slice(slash + 1)
+    if (!articleId) continue
+    if (self && topicId === self.topic && articleId === self.id) continue
+    if (topicId === 'knowledge') {
+      list.push({
+        key: ref,
+        kind: 'knowledge',
+        to: `/knowledge/${articleId}`,
+        title: `知识库 · ${articleId}`,
+        label: '知识库',
+        short: '知识',
+        group: 'knowledge',
+        color: '#2f855a',
+        summary: '',
+      })
+      continue
+    }
+    const topic = TOPIC_MAP.get(topicId)
+    const article = topics.find((t) => t.topic === topicId && t.id === articleId)
+    if (!topic || !article) continue
+    list.push({
+      key: ref,
+      kind: 'topic',
+      to: `/topics/${topicId}/${articleId}`,
+      title: article.title,
+      summary: article.summary || '',
+      label: topic.label,
+      short: topic.short,
+      group: topic.group,
+      color: topic.color,
+      level: article.level,
+      readingMinutes: article.readingMinutes,
+    })
+  }
+  return list
 }
 
 export function topicGroups() {

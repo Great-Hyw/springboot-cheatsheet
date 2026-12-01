@@ -44,7 +44,7 @@ const rows = computed(() => [
         <h2>这个站是什么</h2>
         <ul class="point-list">
           <li><strong>注解卡片</strong>：每条包含大白话解释、关键点、真实属性表、可读的代码示例、容易踩的坑和官方文档链接。</li>
-          <li><strong>知识库</strong>：把 IoC、AOP、事务、自动配置这些“绕不开的原理”，连同工程实践与版本升级，串成 30 篇短文（含 10 篇 Redis），每篇 2–8 分钟。</li>
+          <li><strong>知识库</strong>：把 IoC、AOP、事务、自动配置这些“绕不开的原理”，连同工程实践与版本升级，串成 31 篇短文（含 10 篇 Redis、1 篇跨域 CORS），每篇 2–8 分钟。</li>
           <li><strong>Redis 知识</strong>：从数据类型、RDB/AOF 持久化、过期与内存淘汰，到缓存穿透/击穿/雪崩、分布式锁、主从/哨兵/集群、Spring Data Redis、Stream 与运维排查，覆盖「怎么用」和「为什么」。机制、命令与默认值都对照 redis.io 官方文档。</li>
           <li><strong>命令速查</strong>：Linux 与 Git 两个独立入口，每条命令有真实选项、可直接敲的示例、容易踩的坑和官方 man / git 文档。</li>
           <li><strong>SQL 速查</strong>：按查询、增删改、建表、索引、事务、函数、MySQL 运维七个模块整理常用语句；每条有 MySQL 8.0 手册出处，示例在真实 MySQL 实例上执行过。</li>

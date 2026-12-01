@@ -114,17 +114,32 @@ function fallback() {
   }
 }
 
+// 标题命中优先：Fuse 的分数只看整体相似度，短查询容易让正文里偶发的字母组合排到前面。
+// 这里对每组结果做一次稳定重排：标题包含查询词 > 标签命中 > 其余，再按 Fuse 分数升序。
+function rankHits(hits, q) {
+  const ql = q.toLowerCase()
+  const weight = (r) => {
+    const title = String(r.item.title || '').toLowerCase()
+    const tags = (r.item.tags || []).map((t) => String(t).toLowerCase())
+    if (title === ql) return 0
+    if (title.includes(ql)) return 1
+    if (tags.some((t) => t.includes(ql))) return 2
+    return 3
+  }
+  return [...hits].sort((a, b) => weight(a) - weight(b) || (a.score ?? 0) - (b.score ?? 0))
+}
+
 const results = computed(() => {
   const q = query.value.trim()
   if (!q) return fallback()
   ensureFuse()
-  const cmdHits = cmdFuse.search(q, { limit: 10 })
+  const cmdHits = rankHits(cmdFuse.search(q, { limit: 10 }), q)
   return {
-    annotations: annFuse.search(q, { limit: 8 }),
-    knowledge: knFuse.search(q, { limit: 5 }),
-    topics: topicFuse.search(q, { limit: 6 }),
-    sql: sqlFuse.search(q, { limit: 8 }),
-    methods: methodFuse.search(q, { limit: 8 }),
+    annotations: rankHits(annFuse.search(q, { limit: 8 }), q),
+    knowledge: rankHits(knFuse.search(q, { limit: 5 }), q),
+    topics: rankHits(topicFuse.search(q, { limit: 6 }), q),
+    sql: rankHits(sqlFuse.search(q, { limit: 8 }), q),
+    methods: rankHits(methodFuse.search(q, { limit: 8 }), q),
     linux: cmdHits.filter((r) => r.item.tool === 'linux').slice(0, 5),
     git: cmdHits.filter((r) => r.item.tool === 'git').slice(0, 5),
   }

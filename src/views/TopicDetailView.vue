@@ -8,6 +8,7 @@ import TocPanel from '../components/TocPanel.vue'
 import { getTopic, getTopicArticle, getTopicArticles } from '../data/topics'
 import { highlightElement } from '../utils/highlight'
 import BackButton from '../components/BackButton.vue'
+import RelatedKnowledge from '../components/RelatedKnowledge.vue'
 
 const route = useRoute()
 
@@ -92,7 +93,7 @@ function coordVersion(c) {
 </script>
 
 <template>
-  <div v-if="article && topic" class="main-inner main-inner--wide">
+  <div v-if="article && topic" class="main-inner main-inner--wide doc-v4">
     <BackButton fallback="/topics" />
     <nav class="breadcrumb" aria-label="面包屑">
       <RouterLink to="/topics">实战专题</RouterLink>
@@ -103,16 +104,24 @@ function coordVersion(c) {
     </nav>
 
     <div class="doc-layout">
-      <article class="doc-body">
-        <header class="doc-head">
+      <article class="doc-body" :style="{ '--doc-accent': topic.color }">
+        <header class="doc-head doc-head--v4">
           <div class="doc-kicker">
             <span class="cat-dot" :style="{ background: topic.color }"></span>
-            {{ topic.label }} · {{ article.readingMinutes }} 分钟读完 · {{ article.level }}
+            {{ topic.label }}
           </div>
           <h1 class="doc-title">{{ article.title }}</h1>
           <p class="doc-summary">{{ article.summary }}</p>
-          <div class="doc-tags">
-            <span v-for="tag in article.tags" :key="tag" class="tag">{{ tag }}</span>
+          <div class="doc-meta">
+            <span class="doc-meta__level" :class="{ 'is-adv': article.level === '进阶' }">{{ article.level }}</span>
+            <span class="doc-meta__item">{{ article.readingMinutes }} 分钟读完</span>
+            <span class="doc-meta__item doc-meta__module">
+              <i class="doc-meta__dot" :style="{ background: topic.color }" aria-hidden="true"></i>
+              {{ topic.label }}
+            </span>
+            <div v-if="article.tags.length" class="doc-meta__tags">
+              <span v-for="tag in article.tags" :key="tag" class="tag">{{ tag }}</span>
+            </div>
           </div>
         </header>
 
@@ -154,6 +163,9 @@ function coordVersion(c) {
             内容按官方文档与 Maven Central 实际发布版本整理；代码示例只演示关键写法，省略了 import、getter/setter 等样板代码。
           </p>
         </section>
+
+        <!-- 关联知识：正文之后、上一篇/下一篇之前；无 related 时组件自身不渲染 -->
+        <RelatedKnowledge :article="article" direction="topic" />
 
         <nav class="detail-nav" aria-label="上下篇">
           <RouterLink v-if="prev" class="detail-nav__item" :to="`/topics/${topic.id}/${prev.id}`">

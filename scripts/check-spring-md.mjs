@@ -10,7 +10,7 @@
  * 契约见 docs/SPRING-MD-SPEC.md：
  *   - frontmatter 字段齐全、取值合法
  *   - 固定 4 个二级小节且顺序正确
- *   - 正文 CJK 600–1400
+ *   - 正文 CJK 600–2200（v4 扩写上限放宽）
  *   - 至少 1 段 ```java 且能 javac --release 17 编译（一段最多一个 public 类型）
  *   - sources 1–3 条 https 白名单具体页
  */
@@ -25,25 +25,27 @@ const CONTENT_DIR = path.join(ROOT, 'src', 'content')
 const EXPECTED = {
   'spring-core': [
     'spring-ioc-di', 'spring-bean-lifecycle', 'spring-aop', 'spring-circular-dependency', 'spring-transaction',
+    'spring-container-refresh',
   ],
   'spring-boot': [
     'spring-boot-auto-config', 'spring-boot-starter', 'spring-boot-config-binding', 'spring-boot-startup',
-    'spring-boot-actuator',
+    'spring-boot-actuator', 'spring-boot-conditional',
   ],
   'spring-mvc': [
     'spring-mvc-request-flow', 'spring-mvc-argument-binding', 'spring-mvc-exception',
-    'spring-mvc-interceptor-filter', 'spring-mvc-validation',
+    'spring-mvc-interceptor-filter', 'spring-mvc-validation', 'spring-mvc-message-converter',
   ],
   'spring-cloud': [
     'spring-cloud-service-discovery', 'spring-cloud-config', 'spring-cloud-openfeign', 'spring-cloud-gateway',
-    'spring-cloud-circuit-breaker', 'spring-cloud-distributed-tx',
+    'spring-cloud-circuit-breaker', 'spring-cloud-distributed-tx', 'spring-cloud-load-balancer',
   ],
   'spring-security': [
     'spring-security-filter-chain', 'spring-security-authn-authz', 'spring-security-jwt', 'spring-security-oauth2',
+    'spring-security-cors-csrf',
   ],
   'spring-data': [
     'spring-data-jpa-basics', 'spring-data-mybatis', 'spring-data-transaction-propagation',
-    'spring-data-redis', 'spring-data-cache',
+    'spring-data-redis', 'spring-data-cache', 'spring-data-jdbc-template',
   ],
 }
 
@@ -54,7 +56,41 @@ const SOURCE_DOMAINS = [
   'martinfowler.com', 'docs.oracle.com', 'openjdk.org',
 ]
 
+const DATA_DIR = path.join(ROOT, 'src', 'data')
+
 const FORBIDDEN = /大厂原题|大厂真题|内部面经|必考题|全网最全|某公司真题/
+
+/** 读取所有合法关联引用（topic/articleId、knowledge/knowledgeId），用于 related 校验。 */
+function loadKnownRefs() {
+  const refs = new Set()
+  for (const [topic, ids] of Object.entries(EXPECTED)) ids.forEach((id) => refs.add(`${topic}/${id}`))
+  const dataFiles = fs.existsSync(DATA_DIR) ? fs.readdirSync(DATA_DIR) : []
+  for (const f of dataFiles) {
+    if (!/^topics-.*\.json$/.test(f)) continue
+    try {
+      const doc = JSON.parse(fs.readFileSync(path.join(DATA_DIR, f), 'utf8'))
+      for (const it of doc.items || []) {
+        // topics-*.json 的条目本身不带 topic，主题在文件顶层 doc.topic 上
+        const t = (it && it.topic) || doc.topic
+        if (it && t && it.id) refs.add(`${t}/${it.id}`)
+      }
+    } catch {
+      /* 数据文件损坏由各自校验器负责 */
+    }
+  }
+  for (const f of dataFiles) {
+    if (!/^knowledge-.*\.json$/.test(f)) continue
+    try {
+      const doc = JSON.parse(fs.readFileSync(path.join(DATA_DIR, f), 'utf8'))
+      for (const it of doc.items || []) if (it && it.id) refs.add(`knowledge/${it.id}`)
+    } catch {
+      /* 同上 */
+    }
+  }
+  return refs
+}
+
+const knownRefs = loadKnownRefs()
 
 const args = process.argv.slice(2)
 const dirArgIdx = args.indexOf('--dir')
@@ -176,6 +212,26 @@ function checkFile(file) {
   if (summaryCjk < 8 || summaryCjk > 60) fail(`${at}: summary 汉字数 ${summaryCjk}，要求 8–60`)
   if (!Array.isArray(fm.tags) || fm.tags.length < 2 || fm.tags.length > 5) fail(`${at}: tags 必须是 2–5 个`)
 
+  // 关联知识（v4）：格式 topic/articleId 或 knowledge/id；不能引用自己；最多 6 条
+  const related = Array.isArray(fm.related) ? fm.related : []
+  if (!related.length) warn(`${at}: 缺少 related 关联链接（v4 要求每篇串 1–4 条）`)
+  if (related.length > 6) fail(`${at}: related 超过 6 条（${related.length}）`)
+  const seenRelated = new Set()
+  for (const ref of related) {
+    if (!/^(knowledge|[a-z0-9-]+)\/[a-z0-9-]+$/.test(ref)) {
+      fail(`${at}: related 格式错误「${ref}」，应为 topic/articleId 或 knowledge/id`)
+      continue
+    }
+    if (seenRelated.has(ref)) fail(`${at}: related 重复「${ref}」`)
+    seenRelated.add(ref)
+    if (ref === `${topic}/${id}`) {
+      fail(`${at}: related 不能引用自己（${ref}）`)
+    } else if (!knownRefs.has(ref)) {
+      // 并行写作阶段目标条目可能尚未落盘，先给警告；收口时 Lead 统一核对
+      warn(`${at}: related 目标暂不存在「${ref}」（可能尚未写入）`)
+    }
+  }
+
   const sources = Array.isArray(fm.sources) ? fm.sources : []
   if (sources.length < 1 || sources.length > 3) fail(`${at}: sources 必须是 1–3 条`)
   for (const s of sources) {
@@ -203,7 +259,7 @@ function checkFile(file) {
   }
   const bodyNoCode = body.replace(/```[\s\S]*?```/g, '')
   const cjk = cjkCount(bodyNoCode)
-  if (cjk < 600 || cjk > 1400) fail(`${at}: 正文汉字数 ${cjk}，要求 600–1400`)
+  if (cjk < 600 || cjk > 2200) fail(`${at}: 正文汉字数 ${cjk}，要求 600–2200`)
   const javaFences = fencesOf(body).filter((f) => f.lang === 'java')
   if (!javaFences.length) fail(`${at}: 至少需要 1 段 \`\`\`java 代码围栏`)
   for (const f of javaFences) {

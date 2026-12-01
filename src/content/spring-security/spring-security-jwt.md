@@ -10,6 +10,7 @@ sources:
   - https://docs.spring.io/spring-security/reference/6.5/servlet/oauth2/resource-server/jwt.html
   - https://docs.spring.io/spring-security/reference/6.5/servlet/authentication/session-management.html
   - https://docs.spring.io/spring-authorization-server/reference/1.5/protocol-endpoints.html
+related: [spring-security/spring-security-oauth2, project/project-auth, spring-mvc/spring-mvc-request-flow]
 ---
 
 ## 一句话答案
@@ -23,6 +24,16 @@ JWT 是一个用密钥签名过的自包含令牌：资源服务器验证签名�
 **校验什么。** 官方文档说得很清楚：验证签名（JWK 集）、exp 和 nbf 时间戳、iss 签发者。Spring Security 的默认 JwtDecoder 会做这些（iss 校验需要显式配置 issuer），失败时抛 JwtException 的子类，资源服务器返回 401。默认不检查 JOSE 的 typ，也不校验 audience；要加这类检查得自己注册 `OAuth2TokenValidator`（例如 `JwtClaimValidator`）。scope 映射成 `SCOPE_` 前缀的 authority，所以 `hasAuthority("SCOPE_read")` 才匹配，`hasRole` 那套前缀在这里不适用。
 
 **过滤器在哪。** `BearerTokenAuthenticationFilter` 从 `Authorization: Bearer` 头取令牌，交给 `JwtAuthenticationProvider`（JwtDecoder 加 JwtAuthenticationConverter）产出 Authentication 并放进 SecurityContext。整条链应配成无状态，否则默认会建 session，白白多一层状态。
+
+**资源服务器校验令牌的时序：**
+
+1. `BearerTokenAuthenticationFilter` 从 `Authorization: Bearer ` 头取出令牌，包装成 `BearerTokenAuthenticationToken` 交给 `AuthenticationManager`。
+2. `ProviderManager` 命中 `JwtAuthenticationProvider`，调用 `JwtDecoder.decode(token)`。
+3. `NimbusJwtDecoder` 先验签名（对称密钥用 `withSecretKey`，非对称用 `withPublicKey` 或 `withJwkSetUri`），再执行 `JwtValidators.createDefaultWithIssuer(issuer)`，默认校验 exp、nbf 和 iss。
+4. 校验通过后，`JwtAuthenticationConverter` 把 scope 映射成带 `SCOPE_` 前缀的 authorities，principal 是 `Jwt`。
+5. 任一步失败都抛 `JwtException` 的子类，被包装成 `InvalidBearerTokenException`，由 `ExceptionTranslationFilter` 交给 `BearerTokenAuthenticationEntryPoint` 返回 401，并附带 `WWW-Authenticate` 响应头。
+
+**与 session、透明令牌的差异。** Session 认证靠服务端存储和 JSESSIONID，能随时踢人；JWT 自包含，校验不查库、水平扩展容易，但撤销困难。和不透明令牌比，JWT 本地验签省掉一次网络调用，代价是体积大、无法即时失效；确实需要强撤销时，用令牌自省或者「短过期 + 刷新令牌」组合。
 
 下面的纯 Java 代码手工实现 HS256 的签发与校验，把签名、过期、篡改检测拆开看：
 
@@ -93,9 +104,9 @@ public class JwtDemo {
 
 ## 别踩的坑
 
-- 把用户密码、身份证号、内部密钥放进 payload：payload 只是 Base64，不是加密。
-- 用 HS256 还把共享密钥分发给所有服务，任何一个服务泄露都能伪造令牌。
-- 只在网关校验 JWT，内部服务不验：内网也可能被横向移动，关键服务要再验一次。
-- access token 过期时间设很长图省事，泄露后的窗口会非常大。
-- 黑名单存令牌原文，量大还增加泄露风险，存哈希或 jti 更合适。
-- 把 JWT 放 localStorage 又不防 XSS，等于把令牌交给任何脚本。
+- **现象**：抓包或解码后发现用户隐私出现在令牌里。**原因**：payload 只是 Base64URL 编码，不是加密。**修法**：只放 sub、角色、scope 这类非敏感声明，敏感数据放服务端按需查。
+- **现象**：一个服务被攻破后，所有服务都能伪造令牌。**原因**：HS256 共享密钥分发给了所有验证方，验证方天然能签发。**修法**：多服务用 RS256/ES256，资源服务器只拿公钥。
+- **现象**：只在网关验了 JWT，内部接口被绕过。**原因**：内网请求可能来自横向移动，网关之外的服务不设防。**修法**：关键服务保留资源服务器配置，至少做签名与 issuer 校验。
+- **现象**：封号后旧令牌还能用很久。**原因**：access token 过期时间太长，又没有撤销机制。**修法**：access token 缩短到分钟级，配 refresh token；必须立即失效时加 jti 黑名单。
+- **现象**：黑名单表越来越大，还泄露了令牌。**原因**：存了令牌原文，且 TTL 没跟过期时间对齐。**修法**：存 jti 或哈希，TTL 设置到令牌过期即自动清理。
+- **现象**：令牌放在 localStorage 被 XSS 一锅端。**原因**：前端把令牌暴露给了任意脚本。**修法**：敏感场景把令牌放 HttpOnly、Secure、SameSite 的 Cookie，或至少做 CSP 与输入转义。
