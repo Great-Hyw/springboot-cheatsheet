@@ -1,7 +1,8 @@
 <script setup>
 /**
- * 首页 v4：6 个视觉层级完全不同的区块（DESIGN-V4 §5）。
- * Z1 Hero 分栏 / Z2 Spring 知识主线 / Z3 工程实战 / Z4 面试冲刺 / Z5 速查工具 / Z6 信任条。
+ * 首页 v4：7 个视觉层级完全不同的区块（DESIGN-V4 §5）。
+ * Z1 Hero 分栏 / Z2 Spring 知识主线 / Z3 Java 核心 / Z4 工程实战 / Z5 面试冲刺 /
+ * Z6 速查工具 / Z7 信任条。
  * 所有篇数一律从 topics.js 的数据动态计算，禁止在模板里写死数字。
  */
 import { computed } from 'vue'
@@ -35,7 +36,32 @@ const springModules = computed(() =>
 )
 const springTotal = computed(() => springModules.value.reduce((n, m) => n + m.count, 0))
 
-/** Z3 工程实战 01–04：规范 → 分层 → 依赖 → 项目实例，项目同时在下方的 spotlight 里展开 */
+/** Z3 Java 核心：按阅读顺序排 11 篇文章（md 的 glob 顺序是文件名序，这里显式排阅读序） */
+const JAVA_ORDER = [
+  'java-basics',
+  'java-collections',
+  'java-generics',
+  'java-stream',
+  'java-exception',
+  'java-datetime',
+  'java-io-nio',
+  'java-concurrency',
+  'java-reflection',
+  'java-jvm',
+  'java-new-features',
+]
+const javaArticles = computed(() => {
+  const list = getTopicArticles('java-core')
+  const order = new Map(JAVA_ORDER.map((id, i) => [id, i]))
+  return list
+    .slice()
+    .sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99))
+    .map((a, i) => ({ ...a, order: String(i + 1).padStart(2, '0') }))
+})
+const javaTopic = computed(() => TOPICS.find((t) => t.id === 'java-core') || null)
+const javaTotal = computed(() => countOf('java-core'))
+
+/** Z4 工程实战 01–06：规范 → 项目结构 → 分层 → 依赖 → 项目实例 → Docker 容器化，项目实例同时在下方的 spotlight 里展开 */
 const practiceTopics = computed(() => TOPICS.filter((t) => t.group === 'practice'))
 const practiceSteps = computed(() =>
   practiceTopics.value.map((t, i) => ({
@@ -50,7 +76,7 @@ const lifecycle = computed(
   () => getTopicArticles('project').find((a) => a.id === 'project-lifecycle') || null,
 )
 
-/** Z4 面试：两条线紧凑两列 */
+/** Z5 面试：两条线紧凑两列 */
 const careerRows = computed(() =>
   TOPICS.filter((t) => t.group === 'career').map((t) => ({
     ...t,
@@ -60,7 +86,7 @@ const careerRows = computed(() =>
 )
 const careerTotal = computed(() => careerRows.value.reduce((n, r) => n + r.count, 0))
 
-/** Z5 速查工具：条数全部动态 */
+/** Z6 速查工具：条数全部动态 */
 const utilities = computed(() => [
   { to: '/annotations', icon: '注', title: '注解速查', count: stats.annotations, unit: '条', desc: '解决什么问题、什么时候用' },
   { to: '/sql', icon: 'SQ', title: 'SQL 速查', count: sqlStats.total, unit: '条', desc: '按场景查增删改查' },
@@ -165,23 +191,62 @@ const heroStats = computed(() => [
       </div>
     </section>
 
-    <!-- ============ Z3 工程实战：01–04 编号步骤 + 项目 spotlight 宽卡 ============ -->
+    <!-- ============ Z3 Java 核心：11 篇文章 3 列小卡（青系） ============ -->
+    <section
+      class="v4-zone v4-panel v4-panel--java zone--java type-java"
+      aria-labelledby="zone-java-title"
+    >
+      <header class="zone-head">
+        <span class="zone-eyebrow">Java 核心 · 语言与运行时</span>
+        <h2 id="zone-java-title" class="zone-title">{{ javaTopic ? javaTopic.label : 'Java 核心' }}</h2>
+        <p class="zone-desc">
+          从类型与字符串、集合、泛型、Stream 讲起，一路到异常、时间金额、IO/NIO、并发、反射、JVM 与 8–21 新特性。每篇都是配置清单 + 带详细注释的示例，只讲「怎么写、怎么选、怎么配、怎么躲坑」；机制细节一句带过，需要深挖时链到 Java 面经。
+        </p>
+        <RouterLink class="zone-more" to="/topics/java-core">进入 Java 核心 →</RouterLink>
+      </header>
+
+      <div class="java-grid">
+        <RouterLink
+          v-for="a in javaArticles"
+          :key="a.id"
+          class="java-card"
+          :to="`/topics/java-core/${a.id}`"
+        >
+          <span class="java-card__top">
+            <span class="java-card__no">{{ a.order }}</span>
+            <span class="java-card__level">{{ a.level }}</span>
+          </span>
+          <h3 class="java-card__title">{{ a.title }}</h3>
+          <span class="java-card__summary">{{ a.summary }}</span>
+        </RouterLink>
+      </div>
+
+      <div class="spring-start">
+        <p><strong>{{ javaTotal }} 篇 Java 核心文章。</strong>按顺序读一遍，API 选型和参数配置先有谱，再回头看面经里的机制细节。</p>
+        <div class="spring-start__links">
+          <RouterLink class="spring-start__link" to="/topics/java-core/java-basics">从类型与字符串开始 →</RouterLink>
+          <RouterLink class="spring-start__link spring-start__link--muted" to="/topics/java">Java 面经（机制细节）</RouterLink>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Z4 工程实战：01–06 编号步骤 + 项目 spotlight 宽卡 ============ -->
     <section class="v4-zone zone--practice type-practice" aria-labelledby="zone-practice-title">
       <header class="zone-head">
         <span class="zone-eyebrow">工程实战 · 从约定到上线</span>
         <h2 id="zone-practice-title" class="zone-title">工程实战</h2>
         <p class="zone-desc">
-          先定规范，再分好层、引对依赖，最后落到一个能跑起来的完整项目。按 01 → 04 的顺序走一遍，比零散看十篇更有用。
+          先定规范，再把目录与包分清楚，然后分层、引对依赖，落到一个能跑起来的完整项目，最后用 Docker 把应用打包上线。按 01 → 06 的顺序走一遍，比零散看十篇更有用。
         </p>
         <RouterLink class="zone-more" to="/topics/project">项目实例入口 →</RouterLink>
       </header>
 
-      <div class="practice-steps practice-steps--four">
+      <div class="practice-steps practice-steps--six">
         <RouterLink
           v-for="s in practiceSteps"
           :key="s.id"
           class="practice-step"
-          :class="{ 'practice-step--final': s.id === 'project' }"
+          :class="{ 'practice-step--final': s.id === 'docker' }"
           :to="`/topics/${s.id}`"
         >
           <span class="practice-step__no" aria-hidden="true">{{ s.order }}</span>
@@ -193,7 +258,7 @@ const heroStats = computed(() => [
 
       <div class="practice-spotlight">
         <div class="spotlight__main">
-          <span class="spotlight__eyebrow">04 · 项目实例 · {{ projectCount }} 篇</span>
+          <span class="spotlight__eyebrow">05 · 项目实例 · {{ projectCount }} 篇</span>
           <h3 class="spotlight__title">{{ projectTopic ? projectTopic.label : '完整项目实例' }}</h3>
           <p class="spotlight__desc">
             {{ projectTopic ? projectTopic.desc : '一个能直接跑起来的全栈完整项目。' }}
@@ -218,7 +283,7 @@ const heroStats = computed(() => [
       </div>
     </section>
 
-    <!-- ============ Z4 面试冲刺：紧凑两列，紫色系、弱化 ============ -->
+    <!-- ============ Z5 面试冲刺：紧凑两列，紫色系、弱化 ============ -->
     <section class="v4-zone v4-zone--tight zone--career type-career" aria-labelledby="zone-career-title">
       <header class="zone-head zone-head--compact">
         <span class="zone-eyebrow">面试 · 先答结论再讲机制</span>
@@ -236,7 +301,7 @@ const heroStats = computed(() => [
       </div>
     </section>
 
-    <!-- ============ Z5 速查工具：灰底 4 列小卡，蓝色系、小字号 ============ -->
+    <!-- ============ Z6 速查工具：灰底 4 列小卡，蓝色系、小字号 ============ -->
     <section class="v4-zone v4-panel v4-panel--utility zone--utility type-utility" aria-labelledby="zone-utility-title">
       <header class="zone-head zone-head--compact">
         <span class="zone-eyebrow">速查 · 写代码时随手查</span>
@@ -253,7 +318,7 @@ const heroStats = computed(() => [
       </div>
     </section>
 
-    <!-- ============ Z6 信任条（数字动态） ============ -->
+    <!-- ============ Z7 信任条（数字动态） ============ -->
     <section class="v4-zone home-trust">
       <div class="trust-banner">
         <strong>不瞎写，是本站的第一原则</strong>

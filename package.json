@@ -13,6 +13,8 @@
     "validate:methods": "node scripts/validate-methods.mjs",
     "validate:topics": "node scripts/validate-topics.mjs",
     "validate:spring": "node scripts/check-spring-md.mjs",
+    "validate:docker": "node scripts/check-docker-md.mjs",
+    "validate:java": "node scripts/check-java-md.mjs",
     "validate:project": "node scripts/check-project-draft.mjs src/data/topics-project-a.json src/data/topics-project-b.json --all",
     "audit:summary": "node scripts/build-audit-summary.mjs",
     "render-check": "node scripts/render-check.mjs"

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 校验六个实战专题分块：conventions / interview / java / layers / coordinates / project。
+ * 校验七个实战专题分块：conventions / structure / interview / java / layers / coordinates / project。
  * 用法：
  *   node scripts/validate-topics.mjs            # 结构 + 内容校验
  *   node scripts/validate-topics.mjs --check-links   # 额外检查官方链接 HTTP 状态
@@ -59,6 +59,34 @@ const TOPICS = {
       'conventions-logging',
       'conventions-testing',
       'conventions-dependency',
+    ],
+  },
+  structure: {
+    files: ['topics-structure-a.json', 'topics-structure-b.json'],
+    fileIds: {
+      'topics-structure-a.json': [
+        'structure-root-package',
+        'structure-layers',
+        'structure-dto-entity',
+      ],
+      'topics-structure-b.json': [
+        'structure-cross-cutting',
+        'structure-package-by-feature',
+        'structure-multimodule',
+      ],
+    },
+    label: 'Spring 项目结构',
+    count: 6,
+    minCjk: 600,
+    maxCjk: 1600,
+    headings: ['目录结构', '每个包放什么', '常见错放与检查清单'],
+    ids: [
+      'structure-root-package',
+      'structure-layers',
+      'structure-dto-entity',
+      'structure-cross-cutting',
+      'structure-package-by-feature',
+      'structure-multimodule',
     ],
   },
   interview: {
@@ -392,6 +420,17 @@ for (const [topic, spec] of Object.entries(TOPICS)) {
         }
         if (topic === 'conventions' && (it.content.match(/^- \[ \]/gm) || []).length < 3) {
           fail(`${at}: 「落地检查清单」至少 3 条 - [ ] 勾选项`)
+        }
+        if (topic === 'structure') {
+          if ((it.content.match(/^- \[ \]/gm) || []).length < 3) {
+            fail(`${at}: 「常见错放与检查清单」至少 3 条 - [ ] 勾选项`)
+          }
+          if (!/```text\s*\n[\s\S]*?├──[\s\S]*?```/.test(it.content)) {
+            fail(`${at}: 「目录结构」需要一段 \`\`\`text 目录树围栏（用 ├── / └── 画）`)
+          }
+          if (!/```java\s*\n[\s\S]*?package\s+[\w.]+;[\s\S]*?```/.test(it.content)) {
+            fail(`${at}: 「每个包放什么」至少需要 1 段 \`\`\`java 围栏且带 package 声明`)
+          }
         }
         if (topic === 'coordinates') {
           const tableRows = (it.content.match(/^\|.*\|\s*$/gm) || []).length

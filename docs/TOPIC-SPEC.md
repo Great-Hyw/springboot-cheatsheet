@@ -1,13 +1,14 @@
 # 实战专题内容规范（TOPIC-SPEC）
 
-> 本文件是六个专题分块（规范 / Spring 面经 / Java 面经 / 分层 / 坐标 / 项目实例）的内容契约。项目实例分块「Spring Boot Web 项目实例」（`project`，全栈完整项目）的契约见 `docs/PROJECT-SPEC.md`；「Java 面经」（`java`，Java SE 核心面试题）的契约见本文 §3.3；六个分块统一由 `scripts/validate-topics.mjs` 校验。专题页按两条线展示：工程实战（规范 / 分层 / 坐标 / 项目实例）与求职面试（Spring 面经 / Java 面经），数据仍按分块独立存储、独立检索。写之前先读完；与本站原有 `CONTENT-SPEC.md`、`COMMAND-SPEC.md` 同级，互不覆盖。
+> 本文件是七个专题分块（规范 / 项目结构 / Spring 面经 / Java 面经 / 分层 / 坐标 / 项目实例）的内容契约。项目实例分块「Spring Boot Web 项目实例」（`project`，全栈完整项目）的契约见 `docs/PROJECT-SPEC.md`；「Java 面经」（`java`，Java SE 核心面试题）的契约见本文 §3.3；「项目结构」（`structure`）的契约见本文 §3.6；七个分块统一由 `scripts/validate-topics.mjs` 校验。专题页按两条线展示：工程实战（规范 / 项目结构 / 分层 / 坐标 / 项目实例）与求职面试（Spring 面经 / Java 面经），数据仍按分块独立存储、独立检索。写之前先读完；与本站原有 `CONTENT-SPEC.md`、`COMMAND-SPEC.md` 同级，互不覆盖。
 > 目标：各分块独立、互不混淆；每条内容都能溯源到官方文档或 Maven Central；不允许编造 API、坐标、版本和「面试真题」。
 
-## 1. 六个分块（严格分开）
+## 1. 七个分块（严格分开）
 
 | 分块 | topic id | 数据文件 | 负责 teammate | 篇数 | 入口 |
 | --- | --- | --- | --- | --- | --- |
 | Spring Boot 开发规范 | `conventions` | `src/data/topics-conventions.json` | content-boot | 10 | `/topics/conventions` |
+| Spring 项目结构 | `structure` | `src/data/topics-structure-a.json` + `topics-structure-b.json` | structure-writer-a / structure-writer-b | 6 | `/topics/structure` |
 | 面试高频题（Spring 面经） | `interview` | `src/data/topics-interview.json` | knowledge-a | 12 | `/topics/interview` |
 | Java 面经（Java SE 核心） | `java` | `src/data/topics-java-a.json` + `topics-java-b.json` | java-writer-a / java-writer-b | 14 | `/topics/java` |
 | 现代企业分层写法 | `layers` | `src/data/topics-layers.json` | knowledge-b | 9 | `/topics/layers` |
@@ -18,7 +19,7 @@
 
 红线：
 - **只能写自己负责的那一个 JSON 文件**，不要动别人的文件、不要动前端代码、不要动 `src/data/*.json` 里已有的注解/知识/命令数据。
-- 分块之间内容不得互相混：工程实战线里，规范讲「怎么约定」、分层讲「每层代码怎么写」、坐标讲「依赖怎么引、版本谁管」、项目实例讲「一个完整项目怎么搭」；求职面试线里，`interview` 只收 Spring 体系面试题，`java` 只收 Java SE 语言与运行时面试题，两边不得互相搬运，也不得整段抄知识库文章。
+- 分块之间内容不得互相混：工程实战线里，规范讲「怎么约定」、项目结构讲「目录树怎么摆、每个包放什么」、分层讲「每层代码怎么写」、坐标讲「依赖怎么引、版本谁管」、项目实例讲「一个完整项目怎么搭」；求职面试线里，`interview` 只收 Spring 体系面试题，`java` 只收 Java SE 语言与运行时面试题，两边不得互相搬运，也不得整段抄知识库文章。
 - **Java 面经不写 Spring**（IoC、AOP、@Transactional、自动配置一类一律留在 `interview`）；**Spring 面经不写 Java 语言八股**（集合、JVM、并发基础一律留在 `java`）。两块的「展开讲」都不得直接复制 `src/data/knowledge-*.json` 的正文。
 - 文件顶层必须写 `"topic": "<topic id>"`，`"generatedBy": "<你的名字>"`。
 
@@ -247,6 +248,32 @@
 - test：spring-boot-starter-test、spring-boot-testcontainers、testcontainers 的 mysql/junit-jupiter、h2
 - ops：spring-boot-starter-actuator、micrometer-registry-prometheus、spring-boot-maven-plugin
 - utils：lombok、mapstruct、mapstruct-processor（注意 Lombok 与 MapStruct 的注解处理器顺序）
+
+### 3.6 structure（Spring 项目结构）
+
+每个分块讲的是**目录树与包**，不是某一层的代码细节（那是 `layers` 的活）。每篇固定 3 个二级小节，标题必须完全一致，顺序一致：
+
+```
+## 目录结构
+## 每个包放什么
+## 常见错放与检查清单
+```
+
+- `目录结构`：先给一棵真实的目录树（```text 围栏，用 `├──` / `└──` 画），再用 1–2 段说明这棵树按什么原则长出来；树里出现的包，后文都要交代。
+- `每个包放什么`：逐个包讲「放什么 / 不放什么 / 为什么」，允许用表格；至少 1 段 ```java 围栏，`package` 声明与目录树对得上（例如 `package com.example.app.order.service;` 对应 `order/service/`），并用 2–4 行中文注释说明这个类为什么属于这个包。
+- `常见错放与检查清单`：3–5 条「放错位置会怎样」的真实反例（每条写清错在哪、正确位置），再给 3–6 条 `- [ ]` 自查项。
+- 正文汉字数（去空白）600–1600。
+- 只允许写 Spring / Spring Boot 3.5 / Jakarta 真实存在的注解与目录约定；不要发明包名、文件名或配置项。
+- 与 `conventions-project-structure`（团队约定视角）、`layers-*`（每层写法视角）不重复：这里回答的是「这个类到底放哪个包、目录怎么长」。
+
+6 篇与 id（`topics-structure-a.json` 前 3 篇，`topics-structure-b.json` 后 3 篇）：
+
+1. `structure-root-package` 根包、启动类与组件扫描范围：唯一根包、启动类为什么放最外层、`@SpringBootApplication` 的扫描边界、`@EntityScan` / `@MapperScan` / `scanBasePackages` 什么时候才需要，根包里不放什么。
+2. `structure-layers` controller、service、repository 各放什么：四层包与子包（`web` / `service` / `repository` / `entity` / `dto`）、每层放什么与绝不放什么（业务逻辑、SQL、事务、校验注解分别归谁）、依赖方向、Controller 里能不能直接返回 Entity。
+3. `structure-dto-entity` DTO、VO、Entity、PO 分别放哪个包：四个概念在本站口径下的对应关系（`entity` 持久化、`dto/request` + `dto/response` 传输、`vo` 展示）、MapStruct 转换类放哪、为什么 Entity 不直接出接口、`@Valid` 放 DTO 不放 Entity。
+4. `structure-cross-cutting` config、exception、util 这些横切包放哪：`config`（`@Configuration` / `@ConfigurationProperties` / `WebMvcConfigurer` / `SecurityFilterChain`）、`exception`（业务异常 + 错误码 enum + `@RestControllerAdvice`）、`util` / `constant` / `enums` 的边界（工具类不许有状态、能做成 service 的不塞 util）、`filter` / `interceptor` / `aspect` / `task` 放哪。
+5. `structure-package-by-feature` 按功能分包还是按层分包：同一份 `order` 功能的两种目录树对比、功能包内再分层、跨功能只经对方 service、官方文档对 `base package` 的说明、从按层迁移到按功能分包的步骤与风险。
+6. `structure-multimodule` 多模块工程：模块怎么拆、包怎么放：父 POM + `app` / `web` / `service` / `domain` / `infrastructure` / `common` 的划分与依赖方向、启动类放哪个模块、多模块必须同根包（否则 `scanBasePackages`）、`@MapperScan` / `@EntityScan` 跨模块、模块间循环依赖与 `common` 的边界。
 
 ## 4. 反瞎写规则（最重要）
 

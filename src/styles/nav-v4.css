@@ -6,12 +6,12 @@
  * 尤其是 ≤1099px 的隐藏/显示与搜索按钮收窄逻辑必须在本文件重写，否则会被 main.css 的旧媒体查询覆盖。
  *
  * 类型色（用户第 7 点“不同板块要有区分”）：
- *   Spring 体系 = 绿、工程实战 = 琥珀、求职面试 = 紫、速查 = 蓝。
- * 四组颜色在浅色/深色下各有一份变量，由 .nav-item--* / .nav-section--* 提供 --nav-type / --nav-soft / --nav-line。
+ *   Spring 体系 = 绿、Java 核心 = 青、工程实战 = 琥珀、求职面试 = 紫、速查 = 蓝。
+ * 五组颜色在浅色/深色下各有一份变量，由 .nav-item--* / .nav-section--* 提供 --nav-type / --nav-soft / --nav-line。
  */
 
 /* ============================================================
- * 1. 顶栏骨架：品牌块 | 四组导航 | 右侧动作
+ * 1. 顶栏骨架：品牌块 | 五组导航 | 右侧动作
  * ============================================================ */
 .site-header .header-inner {
   gap: 0;
@@ -77,7 +77,7 @@
     display: none;
   }
 
-  /* 导航吃满品牌块与右侧动作之间的全部空间，四个分组等分铺满，消除中间死区 */
+  /* 导航吃满品牌块与右侧动作之间的全部空间，五个分组等分铺满，消除中间死区 */
   .site-header .top-nav {
     display: flex;
     flex: 1 1 auto;
@@ -115,12 +115,18 @@
   min-width: 0;
 }
 
-/* 四组类型色：浅色 */
+/* 五组类型色：浅色 */
 .nav-item--spring {
   --nav-type: var(--type-spring);
   --nav-strong: var(--type-spring-strong);
   --nav-soft: var(--type-spring-soft);
   --nav-line: var(--type-spring-line);
+}
+.nav-item--java {
+  --nav-type: var(--type-java);
+  --nav-strong: var(--type-java-strong);
+  --nav-soft: var(--type-java-soft);
+  --nav-line: var(--type-java-line);
 }
 .nav-item--practice {
   --nav-type: var(--type-practice);
@@ -686,12 +692,18 @@
   }
 }
 
-/* 四段的类型色 */
+/* 五段的类型色 */
 .nav-section--spring {
   --nav-type: var(--type-spring);
   --nav-strong: var(--type-spring-strong);
   --nav-soft: var(--type-spring-soft);
   --nav-line: var(--type-spring-line);
+}
+.nav-section--java {
+  --nav-type: var(--type-java);
+  --nav-strong: var(--type-java-strong);
+  --nav-soft: var(--type-java-soft);
+  --nav-line: var(--type-java-line);
 }
 .nav-section--practice {
   --nav-type: var(--type-practice);
@@ -859,6 +871,14 @@ html.dark .nav-section--spring {
   --nav-strong: var(--accent-strong);
   --nav-soft: #182817;
   --nav-line: #2c4227;
+}
+
+html.dark .nav-item--java,
+html.dark .nav-section--java {
+  --nav-type: #6fd3e6;
+  --nav-strong: #9ae4f2;
+  --nav-soft: #0b2026;
+  --nav-line: #17505c;
 }
 
 html.dark .nav-item--practice,

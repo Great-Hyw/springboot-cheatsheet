@@ -3,7 +3,7 @@
  * 只定义变量，不写具体组件样式；组件样式放 nav-v4.css / home-v4.css / doc-v4.css。
  *
  * 类型色用来区分知识类型（用户第 7 点）：
- *   Spring 体系 = 绿、工程实战 = 琥珀、求职面试 = 紫、速查工具 = 蓝。
+ *   Spring 体系 = 绿、Java 核心 = 青、工程实战 = 琥珀、求职面试 = 紫、速查工具 = 蓝。
  */
 :root {
   /* 类型主色 */
@@ -11,6 +11,11 @@
   --type-spring-strong: #2f5d16;
   --type-spring-soft: #eef6e6;
   --type-spring-line: #cfe3ba;
+
+  --type-java: #0e7490;
+  --type-java-strong: #0b5c73;
+  --type-java-soft: #e8f4f6;
+  --type-java-line: #bfe0e8;
 
   --type-practice: #b45309;
   --type-practice-strong: #8a3f07;

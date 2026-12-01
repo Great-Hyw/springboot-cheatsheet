@@ -4,16 +4,17 @@
  * 只写 HomeView.vue、TopicsView.vue 用到的类；公共区块标题 / 面板 / 类型色
  * 一律复用 v4-common.css 与 v4-tokens.css，不在这里重复定义。
  *
- * 首页五层靠「结构 + 尺寸 + 底色」区分，而不是换几个颜色：
+ * 首页七层靠「结构 + 尺寸 + 底色」区分，而不是换几个颜色：
  *   Z1 分栏 hero（白底渐变 + 右侧纵向时间线）→ Z2 浅绿整列面板 + 2 列大卡
- *   → Z3 白底大编号步骤 + 琥珀 spotlight 宽卡 → Z4 浅紫窄条两行
- *   → Z5 灰底 4 列小卡 → Z6 信任条。
+ *   → Z3 浅青整列的 Java 核心 3 列小卡 → Z4 白底大编号步骤 + 琥珀 spotlight 宽卡
+ *   → Z5 浅紫窄条两行 → Z6 灰底 4 列小卡 → Z7 信任条。
  */
 
 /* ============================================================
    深色主题下类型色的可读性修正（浅色底 token 在暗底上对比不足）
    ============================================================ */
 html.dark .type-spring { --type-color: #8fce63; }
+html.dark .type-java { --type-color: #6fd3e6; }
 html.dark .type-practice { --type-color: #f0b35e; }
 html.dark .type-career { --type-color: #b794f6; }
 html.dark .type-utility { --type-color: #7aa7ff; }
@@ -372,6 +373,92 @@ html.dark .type-utility { --type-color: #7aa7ff; }
 }
 
 /* ============================================================
+   Z3 Java 核心：3 列小卡（青系，和 Spring 绿、工程琥珀拉开）
+   ============================================================ */
+.java-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.java-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px 16px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.java-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--type-java-line);
+  box-shadow: var(--shadow-md);
+  text-decoration: none;
+}
+.java-card:focus-visible {
+  outline: 2px solid var(--type-java);
+  outline-offset: 2px;
+}
+.java-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.java-card__no {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--type-java);
+}
+.java-card__level {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--type-java) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--type-java) 26%, transparent);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--type-java);
+  white-space: nowrap;
+}
+.java-card__title {
+  margin: 0;
+  font: 700 14.5px/1.45 var(--font-sans);
+  color: var(--text);
+}
+.java-card__summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+/* Java 区块底部引导条沿用 .spring-start 的结构，只换成本区块的青色 */
+.zone--java .spring-start {
+  border-color: var(--type-java-line);
+}
+.zone--java .spring-start strong,
+.zone--java .spring-start__link {
+  color: var(--type-java-strong);
+}
+.zone--java .spring-start__link:hover {
+  color: var(--type-java);
+}
+@media (max-width: 1099px) {
+  .java-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .java-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ============================================================
    Z3 工程实战：大编号步骤 + spotlight 宽卡（白底，靠编号与宽卡拉差异）
    ============================================================ */
 .zone--practice {
@@ -382,8 +469,8 @@ html.dark .type-utility { --type-color: #7aa7ff; }
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
 }
-.practice-steps--four {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.practice-steps--six {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 .practice-step {
   position: relative;
@@ -877,6 +964,13 @@ html.dark .topics-footnote {
 /* ============================================================
    响应式
    ============================================================ */
+@media (max-width: 1279px) {
+  /* 六站路径在中等屏幕上先折成 3 列，避免每张卡片被挤到 120px 以内 */
+  .practice-steps--six {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 1099px) {
   .home-hero {
     grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
@@ -886,9 +980,6 @@ html.dark .topics-footnote {
   .topics-head {
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
-  }
-  .practice-steps--four {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -952,7 +1043,7 @@ html.dark .topics-footnote {
     grid-template-columns: minmax(0, 1fr);
   }
   .practice-steps,
-  .practice-steps--four {
+  .practice-steps--six {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .v4-pipeline {
@@ -976,7 +1067,7 @@ html.dark .topics-footnote {
 
 @media (max-width: 560px) {
   .practice-steps,
-  .practice-steps--four {
+  .practice-steps--six {
     grid-template-columns: minmax(0, 1fr);
   }
   .career-item {

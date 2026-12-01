@@ -35,7 +35,7 @@ const rows = computed(() => [
       <span class="eyebrow">About</span>
       <h1 class="page-title">关于本站与「不瞎写」</h1>
       <p class="page-desc">
-        这是一个「注解 + 知识 + 命令 + 知识体系专题」速查站：Spring Boot 注解与原理面向刚上手后端的同学，讲清楚「什么时候该用」；Redis 知识从数据类型、持久化、淘汰讲到缓存三问、分布式锁与集群；Linux 与 Git 命令分成两个独立模块；SQL / MySQL 语句按场景分成七组；开发规范、企业分层写法、Maven 坐标用法、全栈完整项目实例归入「工程实战」一条线；Spring Core / Boot / MVC / Cloud / Security / Data 六块归入「Spring 全家桶」一条线；Spring 面经与 Java 面经归入「求职面试」一条线，三条线各查各的；ResponseEntity、ProblemDetail 这类常用类与方法按类单独成册。
+        这是一个「注解 + 知识 + 命令 + 知识体系专题」速查站：Spring Boot 注解与原理面向刚上手后端的同学，讲清楚「什么时候该用」；Redis 知识从数据类型、持久化、淘汰讲到缓存三问、分布式锁与集群；Linux 与 Git 命令分成两个独立模块；SQL / MySQL 语句按场景分成七组；开发规范、Spring 项目结构、企业分层写法、Maven 坐标用法、全栈完整项目实例、Docker 容器化归入「工程实战」一条线；Spring Core / Boot / MVC / Cloud / Security / Data 六块归入「Spring 全家桶」一条线；类型、集合、泛型、Stream、并发、JVM 等 11 篇归入「Java 核心」一条线；Spring 面经与 Java 面经归入「求职面试」一条线，四条线各查各的；ResponseEntity、ProblemDetail 这类常用类与方法按类单独成册。
       </p>
     </div>
 
@@ -48,7 +48,7 @@ const rows = computed(() => [
           <li><strong>Redis 知识</strong>：从数据类型、RDB/AOF 持久化、过期与内存淘汰，到缓存穿透/击穿/雪崩、分布式锁、主从/哨兵/集群、Spring Data Redis、Stream 与运维排查，覆盖「怎么用」和「为什么」。机制、命令与默认值都对照 redis.io 官方文档。</li>
           <li><strong>命令速查</strong>：Linux 与 Git 两个独立入口，每条命令有真实选项、可直接敲的示例、容易踩的坑和官方 man / git 文档。</li>
           <li><strong>SQL 速查</strong>：按查询、增删改、建表、索引、事务、函数、MySQL 运维七个模块整理常用语句；每条有 MySQL 8.0 手册出处，示例在真实 MySQL 实例上执行过。</li>
-          <li><strong>知识体系专题</strong>：工程实战线（开发规范、现代企业分层写法、常用 Maven 坐标用法、Spring Boot Web 全栈项目实例）、Spring 全家桶线（Core、Boot、MVC、Cloud、Security、Data 六块，Markdown 写作）与求职面试线（Spring 面经、Java 面经）分开收口，不再平铺混排；每篇按固定小节写，题目/坐标/代码骨架各有出处；项目实例直接取自可运行工程 <code>examples/task-board</code>（后端 + Vue 前端 + Docker Compose）。</li>
+          <li><strong>知识体系专题</strong>：工程实战线（开发规范、Spring 项目结构 6 篇、现代企业分层写法、常用 Maven 坐标用法、Spring Boot Web 全栈项目实例、Docker 容器化 11 篇）、Spring 全家桶线（Core、Boot、MVC、Cloud、Security、Data 六块，Markdown 写作）、Java 核心线（11 篇 Markdown：类型、集合、泛型、Stream、异常、时间金额、IO/NIO、并发、反射、JVM、新特性）与求职面试线（Spring 面经、Java 面经）分开收口，不再平铺混排；每篇按固定小节写，题目/坐标/代码骨架各有出处；项目实例直接取自可运行工程 <code>examples/task-board</code>（后端 + Vue 前端 + Docker Compose）。</li>
           <li><strong>搜索与收藏</strong>：⌘K / Ctrl+K 全局搜索（注解、文章、专题、命令一起搜）；收藏存在浏览器本地，不需要登录。</li>
         </ul>
       </section>
@@ -118,11 +118,11 @@ const rows = computed(() => [
     </section>
 
     <section class="about-section">
-      <h2 class="section-title">专题模块的「不瞎写」 <small>三条线各查各的</small></h2>
+      <h2 class="section-title">专题模块的「不瞎写」 <small>四条线各查各的</small></h2>
       <div class="method-grid">
         <div class="method-card">
           <span class="method-step">1</span>
-          <h3>三条线，十二块内容、六种写法</h3>
+          <h3>四条线，十五块内容、六种写法</h3>
           <p>规范写「推荐做法 / 为什么 / 检查清单」，Spring 全家桶与两块面经共用「一句话答案 / 展开 / 追问 / 坑」但题材严格分开（Spring 全家桶讲框架机制、Spring 面经只写框架面试题、Java 面经只写 Java SE），分层写「职责 / 代码骨架 / 边界」，坐标写「什么时候用 / 坐标表 / 配置」，实例写「这一章做什么 / 代码怎么写 / 怎么验证 / 常见坑」。各结构互不套用。</p>
         </div>
         <div class="method-card">

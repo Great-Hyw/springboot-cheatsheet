@@ -65,6 +65,7 @@
 
 /* 按类型着色（区块标题 + 章节竖条） */
 .type-spring { --type-color: var(--type-spring); }
+.type-java { --type-color: var(--type-java); }
 .type-practice { --type-color: var(--type-practice); }
 .type-career { --type-color: var(--type-career); }
 .type-utility { --type-color: var(--type-utility); }
@@ -81,6 +82,10 @@
   border-color: var(--type-spring-line);
   background: linear-gradient(180deg, var(--type-spring-soft), var(--surface) 78%);
 }
+.v4-panel--java {
+  border-color: var(--type-java-line);
+  background: linear-gradient(180deg, var(--type-java-soft), var(--surface) 78%);
+}
 .v4-panel--practice {
   border-color: var(--type-practice-line);
   background: linear-gradient(180deg, var(--type-practice-soft), var(--surface) 82%);
@@ -94,6 +99,7 @@
   background: var(--surface-2);
 }
 html.dark .v4-panel--spring { background: linear-gradient(180deg, #14210f, var(--surface) 78%); }
+html.dark .v4-panel--java { background: linear-gradient(180deg, #0d1f24, var(--surface) 78%); }
 html.dark .v4-panel--practice { background: linear-gradient(180deg, #241a0c, var(--surface) 82%); }
 html.dark .v4-panel--career { background: linear-gradient(180deg, #1b1530, var(--surface) 82%); }
 

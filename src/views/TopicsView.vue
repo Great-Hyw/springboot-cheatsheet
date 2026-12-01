@@ -1,8 +1,8 @@
 <script setup>
 /**
- * 专题总览页 v4：三条产品线视觉彻底区分（DESIGN-V4 §6）。
- * Spring 主线置顶浅绿带（pipeline + 六模块大卡）→ 工程实战编号步骤 + 项目 spotlight → 面试紧凑两列 → 边界说明脚注。
- * 篇数全部从 topics.js 动态计算。
+ * 专题总览页 v4：四条产品线视觉彻底区分（DESIGN-V4 §6）。
+ * Spring 主线置顶浅绿带（pipeline + 六模块大卡）→ Java 核心 3 列小卡 → 工程实战编号步骤 +
+ * 项目 spotlight → 面试紧凑两列 → 边界说明脚注。篇数全部从 topics.js 动态计算。
  */
 import { computed } from 'vue'
 import { TOPIC_GROUPS, TOPICS, getTopicArticles, topicCounts, topicStats } from '../data/topics'
@@ -16,9 +16,10 @@ const SPRING_CN = {
   'spring-data': '数据',
 }
 
-// 三条线各自的边界（只描述职责边界，不写篇数）
+// 四条线各自的边界（只描述职责边界，不写篇数）
 const BOUNDARY = {
-  practice: '回答「怎么约定 → 每层怎么写 → 依赖怎么引 → 完整项目怎么搭」，从团队约定到上线是同一条线。',
+  java: '回答「这段代码怎么写、API 怎么选、参数怎么配、坑怎么躲」，机制细节一句带过，深挖时链到 Java 面经。',
+  practice: '回答「怎么约定 → 每层怎么写 → 依赖怎么引 → 完整项目怎么搭 → 怎么容器化上线」，从团队约定到上线是同一条线。',
   spring: '回答「框架内部怎么跑、配置为什么这么写」，六个模块按依赖顺序排，模块之间只互链不合并。',
   career: '回答「面试怎么答」：Spring 面经只写框架题，Java 面经只写 Java SE 语言与运行时，各自收口。',
 }
@@ -35,6 +36,12 @@ const springModules = computed(() =>
   })),
 )
 const springTotal = computed(() => springModules.value.reduce((n, m) => n + m.count, 0))
+
+const javaTopic = computed(() => TOPICS.find((t) => t.id === 'java-core') || null)
+const javaArticles = computed(() =>
+  getTopicArticles('java-core').map((a, i) => ({ ...a, order: String(i + 1).padStart(2, '0') })),
+)
+const javaTotal = computed(() => countOf('java-core'))
 
 const practiceTopics = computed(() => TOPICS.filter((t) => t.group === 'practice'))
 const practiceSteps = computed(() =>
@@ -62,16 +69,20 @@ const boundaries = computed(() =>
     <!-- 页头：紧凑，把主视觉让给下面的 Spring 主线 -->
     <header class="topics-head">
       <div class="topics-head__main">
-        <span class="eyebrow">知识体系 · 三条线各有节奏</span>
-        <h1 class="topics-head__title">三条线，把知识收口</h1>
+        <span class="eyebrow">知识体系 · 四条线各有节奏</span>
+        <h1 class="topics-head__title">四条线，把知识收口</h1>
         <p class="topics-head__desc">
-          先按 Spring 主线把框架机制走通，再用工程实战的项目把知识落到代码，最后用面试题检验。三条线各自收录、各自检索，不混排；跨线的关系用「关联知识」互相串起来。
+          先按 Spring 主线把框架机制走通，再用 Java 核心把语言与运行时的用法补齐，然后用工程实战的项目把知识落到代码，最后用面试题检验。四条线各自收录、各自检索，不混排；跨线的关系用「关联知识」互相串起来。
         </p>
       </div>
       <dl class="topics-head__stats">
         <div class="topics-stat">
           <dt class="topics-stat__num">{{ springTotal }}</dt>
           <dd class="topics-stat__label">篇 Spring 主线</dd>
+        </div>
+        <div class="topics-stat">
+          <dt class="topics-stat__num">{{ javaTotal }}</dt>
+          <dd class="topics-stat__label">篇 Java 核心</dd>
         </div>
         <div class="topics-stat">
           <dt class="topics-stat__num">{{ practiceTotal }}</dt>
@@ -131,23 +142,50 @@ const boundaries = computed(() =>
       </div>
     </section>
 
-    <!-- ============ 第二条线：工程实战（编号步骤 + spotlight） ============ -->
+    <!-- ============ 第二条线：Java 核心（3 列小卡，青系） ============ -->
+    <section class="v4-zone v4-panel v4-panel--java zone--java type-java" aria-labelledby="topics-java-title">
+      <header class="zone-head">
+        <span class="zone-eyebrow">02 · Java 核心 · 语言与运行时</span>
+        <h2 id="topics-java-title" class="zone-title">{{ javaTopic ? javaTopic.label : 'Java 核心' }}</h2>
+        <p class="zone-desc">
+          从类型、集合、泛型、Stream 到并发、反射、JVM 与新特性：每篇都是配置清单 + 带注释示例，先会写、会选、会配，机制细节链到 Java 面经。
+        </p>
+        <RouterLink class="zone-more" to="/topics/java-core">进入 Java 核心 →</RouterLink>
+      </header>
+      <div class="java-grid">
+        <RouterLink
+          v-for="a in javaArticles"
+          :key="a.id"
+          class="java-card"
+          :to="`/topics/java-core/${a.id}`"
+        >
+          <span class="java-card__top">
+            <span class="java-card__no">{{ a.order }}</span>
+            <span class="java-card__level">{{ a.level }}</span>
+          </span>
+          <h3 class="java-card__title">{{ a.title }}</h3>
+          <span class="java-card__summary">{{ a.summary }}</span>
+        </RouterLink>
+      </div>
+    </section>
+
+    <!-- ============ 第三条线：工程实战（编号步骤 + spotlight） ============ -->
     <section class="v4-zone zone--practice type-practice" aria-labelledby="topics-practice-title">
       <header class="zone-head">
-        <span class="zone-eyebrow">02 · 工程实战 · 从约定到上线</span>
+        <span class="zone-eyebrow">03 · 工程实战 · 从约定到上线</span>
         <h2 id="topics-practice-title" class="zone-title">工程实战</h2>
         <p class="zone-desc">
-          01–04 是一条开发顺序：先对齐团队规范，再分清每层职责，然后引对依赖，最后进完整项目。项目实例是这条线的终点，也是其他两步的落地验证。
+          01–06 是一条开发顺序：先对齐团队规范，再把目录树和包分清楚，接着分清每层职责、引对依赖，进完整项目做落地验证，最后用 Docker 把应用容器化上线。
         </p>
         <RouterLink class="zone-more" to="/topics/project">进入项目实例 →</RouterLink>
       </header>
 
-      <div class="practice-steps practice-steps--four">
+      <div class="practice-steps practice-steps--six">
         <RouterLink
           v-for="s in practiceSteps"
           :key="s.id"
           class="practice-step"
-          :class="{ 'practice-step--final': s.id === 'project' }"
+          :class="{ 'practice-step--final': s.id === 'docker' }"
           :to="`/topics/${s.id}`"
         >
           <span class="practice-step__no" aria-hidden="true">{{ s.order }}</span>
@@ -182,10 +220,10 @@ const boundaries = computed(() =>
       </div>
     </section>
 
-    <!-- ============ 第三条线：面试（紧凑两列，弱化） ============ -->
+    <!-- ============ 第四条线：面试（紧凑两列，弱化） ============ -->
     <section class="v4-zone v4-zone--tight zone--career type-career" aria-labelledby="topics-career-title">
       <header class="zone-head zone-head--compact">
-        <span class="zone-eyebrow">03 · 面试 · 先答结论再讲机制</span>
+        <span class="zone-eyebrow">04 · 面试 · 先答结论再讲机制</span>
         <h2 id="topics-career-title" class="zone-title">求职面试</h2>
         <p class="zone-desc">{{ careerTotal }} 篇面试口径答案，两条线分开：框架机制归 Spring 面经，语言与运行时归 Java 面经。</p>
       </header>
@@ -201,7 +239,7 @@ const boundaries = computed(() =>
 
     <!-- ============ 边界说明：改成页尾脚注小块 ============ -->
     <footer class="topics-footnote">
-      <h2 class="topics-footnote__title">三条线的边界</h2>
+      <h2 class="topics-footnote__title">四条线的边界</h2>
       <dl class="topics-footnote__list">
         <div v-for="b in boundaries" :key="b.id" class="topics-footnote__item">
           <dt>{{ b.label }}</dt>

@@ -1,7 +1,7 @@
 /**
- * 顶部导航 / 侧边栏的四组导航数据（owner：UI-A）。
+ * 顶部导航 / 侧边栏的五组导航数据（owner：UI-A）。
  *
- * 分组顺序固定为：Spring 体系 → 工程实战 → 求职面试 → 速查（对应用户第 3、6、7 点）。
+ * 分组顺序固定为：Spring 体系 → Java 核心 → 工程实战 → 求职面试 → 速查。
  * 链接全部从 data/topics.js 与数据聚合层派生，篇数一律动态计算（内容增删后导航自动跟随），
  * 这里只维护展示用的短文案，不写死任何篇数。
  */
@@ -16,19 +16,25 @@ import { useFavorites } from './useFavorites'
 // 导航 / 侧栏里用的短名：专题的正式标题太长，下拉面板放不下；篇数与链接仍取自数据。
 const PRACTICE_LABELS = {
   conventions: '开发规范',
+  structure: '项目结构',
   layers: '企业分层',
   coordinates: 'Maven 坐标',
   project: '项目实例',
+  docker: 'Docker 容器',
 }
 const CAREER_LABELS = {
   interview: 'Spring 面经',
   java: 'Java 面经',
 }
+// Java 核心线目前只有一个专题，短名直接用专题 label 即可；这里留一个映射位方便后续扩分块。
+const JAVA_LABELS = {
+  'java-core': 'Java 核心',
+}
 
 // 顶部「速查」分组与侧栏「速查工具」段覆盖的路由前缀
 const UTILITY_PREFIXES = ['/annotations', '/sql', '/methods', '/commands', '/favorites']
 // topics 专题所属 group → 顶部导航分组 id（两者一一对应）
-const TOPIC_GROUP_TO_NAV = { spring: 'spring', practice: 'practice', career: 'career' }
+const TOPIC_GROUP_TO_NAV = { spring: 'spring', java: 'java', practice: 'practice', career: 'career' }
 
 const countOf = (id) => topicCounts.get(id) || 0
 const sumCount = (list) => list.reduce((n, item) => n + (item.count || 0), 0)
@@ -105,9 +111,10 @@ function utilityLinks(favoriteTotal) {
   return links.map((link) => ({ ...link, match: 'prefix' }))
 }
 
-/** 由数据装配出导航模型（顶部 4 组 + 侧栏 4 段 + 侧栏底部入口）。 */
+/** 由数据装配出导航模型（顶部 5 组 + 侧栏 5 段 + 侧栏底部入口）。 */
 function buildNavModel(favoriteTotal) {
   const spring = topicLinks('spring')
+  const java = topicLinks('java', JAVA_LABELS)
   const practice = topicLinks('practice', PRACTICE_LABELS)
   const career = topicLinks('career', CAREER_LABELS)
   const utility = utilityLinks(favoriteTotal)
@@ -140,6 +147,14 @@ function buildNavModel(favoriteTotal) {
       modules: spring,
       // 学习路径直接复用 6 个模块的定位语，顺序即 Core → Boot → MVC → Cloud → Security → Data
       steps: spring.map((m, i) => ({ no: String(i + 1).padStart(2, '0'), label: m.desc, to: m.to })),
+    },
+    {
+      id: 'java',
+      label: 'Java 核心',
+      type: 'java',
+      panel: 'list',
+      count: sumCount(java),
+      links: java,
     },
     {
       id: 'practice',
@@ -179,6 +194,13 @@ function buildNavModel(favoriteTotal) {
         { id: 'knowledge', label: '知识库', to: '/knowledge', count: stats.knowledge, match: 'prefix', meta: true },
         ...spring.map((m) => ({ ...m, note: '', meta: false })),
       ],
+    },
+    {
+      id: 'java',
+      label: 'Java 核心',
+      type: 'java',
+      count: sumCount(java),
+      links: java.map((l) => ({ ...l, note: '' })),
     },
     {
       id: 'practice',

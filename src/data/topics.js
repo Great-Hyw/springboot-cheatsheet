@@ -1,8 +1,9 @@
 /**
- * 知识体系：按三条线组织，不再把所有分块平铺混排。
+ * 知识体系：按四条线组织，不再把所有分块平铺混排。
  *
- * - 工程实战（practice）：开发规范 / 企业分层 / Maven 坐标 / 完整项目实例
+ * - 工程实战（practice）：开发规范 / 项目结构 / 企业分层 / Maven 坐标 / 完整项目实例 / Docker 容器化
  * - Spring 全家桶（spring）：Core / Boot / MVC / Cloud / Security / Data，正文用 Markdown 承载
+ * - Java 核心（java）：语言、集合、泛型、Stream、IO、并发、反射、JVM 的实战写法，正文用 Markdown 承载
  * - 求职面试（career）：Spring 面经 / Java 面经
  *
  * 约束：每个分块数据文件分开、入口分开、搜索分组分开，任何时候都不做跨块合并展示。
@@ -25,6 +26,12 @@ export const TOPIC_GROUPS = [
     desc: '按框架模块串成体系：Core 讲容器与代理，Boot 讲约定与启动，MVC 讲请求链路，Cloud 讲分布式协作，Security 讲认证授权，Data 讲持久化与缓存。',
   },
   {
+    id: 'java',
+    label: 'Java 核心',
+    short: 'Java',
+    desc: '按语言要素串起来：类型与字符串、集合、泛型、Stream、异常、时间与金额、IO/NIO、并发、反射、JVM、新特性——只讲怎么写、怎么选、怎么配、怎么躲坑。',
+  },
+  {
     id: 'career',
     label: '求职面试',
     short: '面试',
@@ -42,6 +49,16 @@ export const TOPICS = [
     color: '#2f855a',
     desc: '包结构、注入、配置、接口、异常、事务、日志、测试、依赖，十条团队级约定与落地检查清单。',
     entry: '团队协作先对齐这十条',
+  },
+  {
+    id: 'structure',
+    group: 'practice',
+    label: 'Spring 项目结构',
+    short: '结构',
+    icon: '树',
+    color: '#0f766e',
+    desc: '目录树怎么摆、每个包放什么：根包与扫描范围、controller/service/repository 的分工、DTO 与 Entity 怎么分家、config/exception/util 横切包、按功能还是按层分包、多模块工程的依赖方向。',
+    entry: '一个类到底该放哪个包',
   },
   {
     id: 'layers',
@@ -72,6 +89,16 @@ export const TOPICS = [
     color: '#c05621',
     desc: '一个能直接跑起来的全栈完整项目：Spring Boot 后端 + Vue 3 前端 + JWT + Flyway + Docker Compose，任务看板含用户、任务、评论、附件。',
     entry: '一条命令跑起来',
+  },
+  {
+    id: 'docker',
+    group: 'practice',
+    label: 'Docker 容器化',
+    short: '容器',
+    icon: '鲸',
+    color: '#1d63ed',
+    desc: '镜像、容器、仓库的关系，Dockerfile 与多阶段构建，网络与数据持久化，Compose 编排，资源限制、安全、仓库与 CI，以及 Spring Boot 应用容器化与排障。',
+    entry: '从镜像到 compose up',
   },
   {
     id: 'spring-core',
@@ -132,6 +159,16 @@ export const TOPICS = [
     color: '#c05621',
     desc: 'JPA、MyBatis、事务传播、Redis、Spring Cache——数据从内存到数据库再到缓存怎么走。',
     entry: '持久化与缓存',
+  },
+  {
+    id: 'java-core',
+    group: 'java',
+    label: 'Java 核心',
+    short: 'Java',
+    icon: '咖',
+    color: '#0e7490',
+    desc: '类型与字符串、集合、泛型、Stream、异常、时间与金额、IO/NIO、并发、反射、JVM、Java 8–21 新特性：每篇按配置清单 + 带注释示例讲清怎么写、怎么选、怎么配、怎么躲坑。',
+    entry: 'API 怎么选、坑怎么躲',
   },
   {
     id: 'interview',
