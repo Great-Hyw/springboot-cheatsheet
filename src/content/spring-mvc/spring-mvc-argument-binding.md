@@ -1,122 +1,169 @@
 ---
 id: spring-mvc-argument-binding
 topic: spring-mvc
-title: '参数绑定：三类参数来源怎么选'
-level: 入门
-readingMinutes: 8
-summary: 区分 URI 模板、查询参数与请求体三类来源，讲清类型转换、表单差异和参数名丢失问题。
-tags: [参数绑定, RequestBody, 类型转换]
+title: 参数绑定：注解怎么对应到实参
+level: 进阶
+readingMinutes: 9
+summary: 把查询参数、路径变量、请求体和模型属性各自对应到哪个注解讲清楚，顺带说明 400 的来源。
+tags: [参数绑定, RequestParam, RequestBody]
 sources:
   - https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/arguments.html
   - https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/requestbody.html
+  - https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html
 related:
-  - project/project-controller
-  - interview/interview-mvc-request-flow
+  - spring-mvc/spring-mvc-validation
+  - spring-mvc/spring-mvc-message-converter
   - layers/layers-controller
 ---
 
 ## 一句话答案
 
-Spring MVC 的方法参数按来源分三类：URI 模板里的变量用 `@PathVariable`，查询串和表单字段用 `@RequestParam`（对象用 `@ModelAttribute`），请求体用 `@RequestBody`。选错来源的典型症状是「参数一直是 null」或者「表单提交报 body 缺失」，先把来源对齐，再谈类型转换。
+参数绑定只有三条规则：有注解就按注解语义取值，没注解的简单类型当查询参数，没注解的复杂类型当模型属性。请求体只认 `@RequestBody`，它把整段内容交给消息转换器反序列化；路径变量必须先在 URI 模板里占位。这三条搞混，最常见的结果就是 400、415，或者参数永远拿到 null。
 
-## 展开讲
+## 配置清单
 
-以下机制以 Spring Framework 6.2 为基线核对；官方参考文档当前展示 latest 版本，语义与 6.2 一致。
+绑定行为本身是注解决定的，能调的是配套的解析开关、编码和上传限制。
 
-### 三类来源与典型写法
+| 配置项 | 默认值 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `@RequestParam(required)` | `required=true` | 把查询参数或表单字段绑定到方法参数 | 标成 `false` 后缺省为 null，基本类型会直接报错，要配包装类型 |
+| `@RequestBody(required)` | `required=true` | 把请求体交给消息转换器反序列化成对象 | 只对带体的请求有意义，`GET` 上用它等于写了个必失败接口 |
+| `@ModelAttribute` | 无 | 把同名请求参数写进模型对象 | 表单提交场景用它，配合 `BindingResult` 接收绑定错误 |
+| `@PathVariable` | 无 | 从 URI 模板变量里取值绑定 | 模板里的名字必须和方法参数名一致，或显式写 value |
+| `@RequestHeader` / `@CookieValue` | `required=true` | 把请求头或 Cookie 绑定成实参 | 取不到抛 400，可选的头要显式写 required=false |
+| `spring.mvc.pathmatch.matching-strategy` | `path-pattern-parser` | 决定路径模板的匹配语义 | 6.0 起默认新解析器，旧 Ant 语义的写法可能匹配不上 |
+| `spring.mvc.formcontent.filter.enabled` | `true` | 是否注册表单内容 Filter | 关闭后浏览器表单只能发 `POST`，`PUT` 读不到 `@RequestParam` |
+| `spring.mvc.hiddenmethod.filter.enabled` | `false` | 是否支持 `_method` 字段改写 HTTP 方法 | HTML 表单发不了 `DELETE` 时开启它 |
+| `spring.servlet.multipart.max-file-size` | `1MB` | 单个上传文件的大小上限 | 超限抛 `MaxUploadSizeExceededException`，要配合全局异常处理 |
+| `spring.servlet.multipart.max-request-size` | `10MB` | 整个上传请求的大小上限 | 多文件上传时按文件数放大，别只调单文件限制 |
+| `spring.servlet.multipart.resolve-lazily` | `false` | 是否延迟解析上传内容 | 开启后解析错误推迟到访问参数时才抛出，适合先过鉴权的场景 |
+| `spring.mvc.log-request-details` | `false` | 是否允许 DEBUG 日志打印请求参数 | 排查绑定问题时临时打开，生产环境别常开 |
 
-`@PathVariable` 取 URI 模板变量，适合资源标识：`GET /users/{id}` 里 `id` 就是路径的一部分，写错路径直接 404，语义比查询参数更强。
+## 用法与示例
 
-`@RequestParam` 取 Servlet 请求参数，也就是查询串和 `application/x-www-form-urlencoded` 表单字段。它默认 `required=true`，缺参数会以 400 结束；允许可选就设 `required=false`、给 `defaultValue`，或者把参数声明成 `Optional`。多值参数可以接 `List<String>` 或 `Map<String, String>`。
+### 查询参数与路径变量：名字对不上就绑不上
 
-`@RequestBody` 取请求体，由 `HttpMessageConverter` 按 `Content-Type` 选择转换器，JSON 通常交给 Jackson。它和前面两类不共享读取路径：body 是流，读一次就没了。
-
-此外还有 `@RequestHeader`、`@CookieValue`、`@RequestPart`、`@MatrixVariable` 分别对应请求头、Cookie、multipart 分段和矩阵变量，用到的场景相对少。`@RequestPart` 和 `@RequestParam` 在 multipart 下的区别是前者能同时处理「字符串部分」和「文件部分」并按 part 的 `Content-Type` 做消息转换，后者主要接简单字段。
-
-### 参数解析器是谁
-
-`@RequestMapping` 方法的参数由 `HandlerMethodArgumentResolverComposite` 逐个解析，组合器里按顺序放着一串解析器：`RequestParamMethodArgumentResolver`、`PathVariableMethodArgumentResolver`、`RequestResponseBodyMethodProcessor`（`@RequestBody`）、`ModelAttributeMethodProcessor`（`@ModelAttribute` 与未加注解的 POJO）、`RequestHeaderMethodArgumentResolver` 等。每个解析器实现 `supportsParameter(parameter)`，第一个返回 true 的负责解析；都解析不了的参数直接抛 `IllegalStateException`，而不是给你 null。
-
-这个顺序解释了不少现象：未加注解的简单类型参数默认被当成 `@RequestParam`，未加注解的 POJO 默认走 `@ModelAttribute`；所以「这个参数到底是从查询串还是 body 来的」取决于参数类型与注解，而不是方法签名长得像什么。
-
-### 类型转换与格式化
-
-目标类型不是 `String` 时，MVC 会用 `ConversionService` 自动转换，日期加 `@DateTimeFormat`、数字加 `@NumberFormat` 指定格式；枚举默认按名字匹配。转换失败会以 400 结束，而不是把异常抛进业务代码。请求体里的字段转换是另一套规则，由 Jackson 负责，日期用 `@JsonFormat`、字段名用 `@JsonProperty`，别把参数注解和 JSON 注解得混。
-
-转换最底层的接口是 `Converter<S, T>`（源类型 → 目标类型）与 `Formatter<T>`（字符串 ↔ 对象，额外支持 `Locale` 和格式化显示）。自定义转换器实现 `Converter` 并注册到 `WebMvcConfigurer#addFormatters` 即可，Spring Boot 也会自动收集容器里的 `Converter`、`GenericConverter`、`Formatter` 类型的 Bean。
+简单类型不带注解时，框架会用参数名去请求里找同名字段，这依赖编译时保留参数名。路径变量只能从 URI 模板里取，模板名和参数名不一致时必须显式写 `value`，否则启动就报错或运行期取到空值。
 
 ```java
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-/**
- * 演示参数绑定中的类型转换：字符串按声明类型解析，失败给出明确错误。
- * Spring MVC 用 ConversionService / Formatter 做同样的事，JSON 请求体则交给 Jackson。
- */
-public class BindingConvertDemo {
+@RestController
+public class SearchController {
 
-    enum Status {
-        ACTIVE, DISABLED
-    }
-
-    static LocalDate parseDate(String raw, String pattern) {
-        try {
-            return LocalDate.parse(raw, DateTimeFormatter.ofPattern(pattern));
-        } catch (DateTimeParseException ex) {
-            throw new IllegalArgumentException("日期格式应为 " + pattern + "，实际=" + raw, ex);
-        }
-    }
-
-    static Status parseStatus(String raw) {
-        try {
-            return Status.valueOf(raw);
-        } catch (IllegalArgumentException ex) {
-            throw new IllegalArgumentException("未知状态 " + raw, ex);
-        }
-    }
-
-    public static void main(String[] args) {
-        System.out.println(parseDate("2024-01-05", "yyyy-MM-dd"));
-        System.out.println(parseStatus("ACTIVE"));
+    @GetMapping("/orders/{id}")
+    public OrderView one(
+            @PathVariable("id") Long orderId,                                  // 显式写 value，不依赖编译期参数名
+            @RequestParam(name = "withItems", required = false, defaultValue = "false") boolean withItems) {
+        // 可选参数配 defaultValue 或改用包装类型，否则缺省时直接抛 400
+        return orderService.view(orderId, withItems);
     }
 }
 ```
 
-枚举想支持自定义编码（比如 `1` 表示 `ACTIVE`），注册一个 `Converter<String, Status>` 或 `Formatter<Status>` 就行，不用改控制器。数字、布尔、集合同理；但别指望转换器处理「业务校验」，类型转换只保证能转成目标类型，范围与业务规则归校验层。
+### 请求体：@RequestBody 把整段内容交给转换器
 
-### @ModelAttribute 的绑定流程
+带 `@RequestBody` 的参数不看参数名，整个请求体都交给 `HttpMessageConverter` 反序列化。所以它要求 `Content-Type` 是转换器支持的媒体类型，漏掉这个头或者发 `text/plain` 都会先得到 415。
 
-`@ModelAttribute` 走的是 `WebDataBinder`：创建对象（优先无参构造，`@ModelAttribute` 方法也可能提前放一个实例）、把请求参数按属性名逐个 `setProperty`（会经过类型转换与校验）、把结果放进 model。绑定失败的错误进 `BindingResult`，控制器方法里有 `BindingResult`/`Errors` 参数时不会抛异常，需要自己检查 `hasErrors()`。
+```java
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
-构造器绑定是另一个入口：如果类只有一个有参构造且参数名可用（配合 `-parameters`），Spring 6 会在没有无参构造时用构造器绑定，参数名与请求参数名对齐；这条路对「不可变 DTO」友好，但参数名丢失时会直接失败。
+@RestController
+public class OrderCommandController {
 
-### @RequestBody 与表单的区别
+    @PostMapping("/orders")
+    @ResponseStatus(HttpStatus.CREATED)        // 创建成功返回 201，前端按状态码判断比解析响应体更可靠
+    public OrderView create(@RequestBody CreateOrderRequest request) {
+        // 请求体由 Jackson 反序列化，字段名要和 DTO 对齐，缺少 Content-Type 会先被转换器拒绝
+        return orderService.create(request);
+    }
+}
+```
 
-这是最容易踩的一条：表单数据应该用 `@RequestParam` 或 `@ModelAttribute` 读，不要用 `@RequestBody`。官方文档明确说，在 Servlet API 里访问请求参数会触发 body 解析，而 body 不能被读第二次，所以 `@RequestBody` 处理表单并不可靠。反过来，JSON 请求体只能用 `@RequestBody`，用 `@RequestParam` 取不到。判断依据是请求的 `Content-Type` 和前端实际提交方式，不是接口长得像不像。
+### 表单与模型属性：@ModelAttribute 加 BindingResult
 
-### 参数名为什么会丢
+表单字段散落在请求参数里，用 `@ModelAttribute` 按名字灌进对象，校验或转换的错误会攒进 `BindingResult`。`BindingResult` 必须紧跟模型参数，中间隔了别的参数框架就找不到接收位置。
 
-`@RequestParam`、`@PathVariable` 省略 `name` 时，Spring 要从编译产物里拿方法参数名。编译时加了 `-parameters`（Spring Boot 的 Maven 父 POM 默认开启）才能拿到；拿不到就会报参数名未指定，而不是用 `arg0` 兜底。跨构建工具、跨模块时最稳的做法是显式写 `@RequestParam("id")`、`@PathVariable("id")`，别把正确性押在编译参数上。
+```java
+import jakarta.validation.Valid;
+import org.springframework.stereotype.Controller;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
 
-### 项目里的落点
+@Controller
+public class RegisterController {
 
-`project/project-controller` 的接口约定是：路径给资源标识（`/api/boards/{id}`），查询串给分页排序，表单提交用 `@ModelAttribute`，JSON 用 `@RequestBody`；DTO 上不放参数注解，绑定只发生在 Controller 层。这样 `layers/layers-controller` 的「Controller 只做参数接收与转发」才立得住，业务层不需要知道数据来自路径还是 body。
+    @PostMapping("/register")
+    public String register(@Valid @ModelAttribute RegisterForm form, BindingResult bindingResult) {
+        // BindingResult 必须紧跟模型参数，否则校验失败会直接抛异常，进不到这个方法体
+        if (bindingResult.hasErrors()) {
+            // 有错误就回填视图，让模板把字段错误渲染在对应输入框旁边
+            return "register";
+        }
+        userService.register(form);
+        return "redirect:/welcome";           // 成功后重定向，避免刷新页面重复提交表单
+    }
+}
+```
+
+### 上传与表单方法：multipart 和隐藏字段的配置
+
+上传走 `MultipartResolver`，`MultipartFile` 参数和请求参数可以同时存在，但大小限制在配置里，超限异常需要自己兜。HTML 表单发不了 `PUT`、`DELETE`，要靠隐藏字段过滤器改写方法。
+
+```yaml
+spring:
+  mvc:
+    formcontent:
+      filter:
+        enabled: true                 # 让 PUT/PATCH 的表单也能被读成请求参数，否则只有 POST 生效
+    hiddenmethod:
+      filter:
+        enabled: true                 # 表单加 _method 字段伪装成 DELETE，关闭后这个字段完全无效
+  servlet:
+    multipart:
+      max-file-size: 5MB              # 单文件上限，超限抛异常，要在全局处理器里转成友好提示
+      max-request-size: 20MB          # 整个请求上限，多文件时按个数放大，别只盯单文件
+      resolve-lazily: true            # 延迟解析，让鉴权先跑完再碰上传内容，避免白白解析大文件
+```
+
+### 排障：参数为什么是 null 或者直接 400
+
+绑定失败的信息不会自己冒出来，要主动从请求侧和日志侧对一遍。用 `curl -G` 确认参数确实发出去了，用请求细节日志确认框架解析到了什么。
+
+```bash
+# 用 -G 把参数拼到 URL 上，确认服务端真的收到了这个查询参数
+curl -G 'http://localhost:8080/api/orders' --data-urlencode 'withItems=true' -i
+
+# 请求体必须带 Content-Type，缺了它 @RequestBody 会直接 415
+curl -X POST 'http://localhost:8080/api/orders' -H 'Content-Type: application/json' -d '{"sku":"A-1"}'
+
+# 打开请求细节日志，看框架实际解析到的参数名和值
+java -jar app.jar --spring.mvc.log-request-details=true --logging.level.org.springframework.web=DEBUG
+```
+
+## 底层它是干嘛的
+
+绑定发生在 `HandlerAdapter` 内部。`InvocableHandlerMethod` 拿到方法的 `MethodParameters` 后，逐个问 `HandlerMethodArgumentResolver` 列表：`@RequestBody` 由 `RequestResponseBodyMethodProcessor` 接走，转交给消息转换器；`@PathVariable` 由 `PathVariableMapMethodArgumentResolver` 从 URI 模板变量里取；`@ModelAttribute` 由 `ModelAttributeMethodProcessor` 反射建对象，再交给 `WebDataBinder` 逐字段灌值。`WebDataBinder` 同时负责类型转换和校验，转换失败不会立刻抛，而是攒进 `BindingResult`，所以紧跟其后的 `BindingResult` 参数才能收到这些错误。没注解的简单类型被当成查询参数，复杂类型落到模型属性，整条规则的优先级就是这个 resolver 列表的排列顺序。
 
 ## 追问与加分点
 
-- **`@RequestParam` 和 `@ModelAttribute` 怎么选**：单个或少量参数用前者；表单字段多、希望绑定成一个对象并顺带校验，用后者，它还能把对象放进 model 供视图使用。
-- **`@RequestBody` 能不能读两次**：不能直接读两次。需要在 Filter 里用 `ContentCachingRequestWrapper` 缓存，或者干脆在业务里只解析一次，把结果传下去。
-- **路径变量里有 `/` 或 `.` 怎么办**：路径变量默认不匹配斜杠，需要 `{path:.+}` 这类正则写法；带点的后缀还会涉及后缀模式匹配的历史行为，接口设计上尽量别把点放进路径末段。
-- **转换失败为什么是 400 不是 500**：参数绑定和类型转换属于客户端输入问题，MVC 默认把它归为客户端错误；如果业务上想返回自定义错误体，就在 `@ExceptionHandler` 里接住对应的绑定异常，别让它落到默认错误页。
-- **没有注解的 POJO 参数为什么也能绑定**：它被当成 `@ModelAttribute` 处理，走 `WebDataBinder` 按属性名绑定请求参数；如果前端发的是 JSON，绑定会得到空对象，此时必须显式加 `@RequestBody`。
-- **`@RequestPart` 和 `@RequestParam` 在文件上传里怎么选**：文件用 `MultipartFile` 接，混合 JSON 与文件的 multipart 用 `@RequestPart` 才能按 part 的 `Content-Type` 走消息转换，普通表单字段两者都可以。
+- **参数名没写 `value` 也能绑上？** 依赖编译时保留 `-parameters`，Boot 的构建插件默认会加；一旦经过混淆或动态代理导致参数名丢失，就会静默绑成 null，所以对外接口建议显式写 `value`。
+- **`@RequestBody` 和 `@RequestParam` 能同时标在同一个参数上吗？** 不能，一个参数只会被一个解析器认领；要同时拿 body 之外的查询参数，就声明成两个独立参数。
+- **`BindingResult` 为什么必须紧挨着模型参数？** 解析器在解析完模型参数后，把绑定结果写到下一个参数位置上；中间插了别的参数，错误对象没人接，绑定失败就直接抛 `BindException`。
+- **数组或列表参数怎么收？** 同名查询参数重复即可，`?ids=1&ids=2` 和 `?ids=1,2` 两种写法都能被转换器接住。
+- **`MultipartFile` 和 `@RequestBody` 会冲突吗？** 会，multipart 请求的请求体已经被 `MultipartResolver` 解析成 part，再让 `@RequestBody` 去读同一段内容没有意义。
 
 ## 别踩的坑
 
-- 表单接口写成 `@RequestBody`：现象是参数全空或直接 415，原因是表单没有能 `canRead` 的 JSON 转换器、读取路径选错了，修法是改用 `@ModelAttribute`/`@RequestParam` 并核对 `Content-Type`。
-- 日期参数不加 `@DateTimeFormat` 就指望前端传任意格式：现象是格式一变就 400，原因是默认只认 ISO 风格，修法是在参数或 DTO 字段上把格式写死并写进接口文档。
-- 依赖参数名自动发现：现象是本地正常、CI 上突然报「参数名未指定」，原因是某次构建没开 `-parameters`，修法是显式写 `@RequestParam("id")`/`@PathVariable("id")`。
-- 用 `@RequestParam` 去接 JSON 请求体：现象是参数始终为 null、请求体没人读，原因是请求参数与请求体是两条通道，修法是换成 `@RequestBody`。
-- 在 `@ModelAttribute` 的 DTO 上写 `@Valid` 却忘了接 `BindingResult`：现象是校验失败直接抛异常、拿不到字段级错误列表，原因是异常被当成未处理抛出，修法是在方法参数里加 `BindingResult` 或统一在 advice 处理。
-- 以为 `@PathVariable` 能自动处理编码：现象是路径里带中文或空格时 404、参数乱码，原因是路径变量按原样匹配、容器解码时机不同，修法是前端正确编码、后端确认 `URIEncoding` 与代理配置。
+- **参数永远是 null**：现象是日志里 URL 明明带了参数，方法实参却是 null。原因是名字不一致，或者基本类型缺省直接报 400 被忽略。修法是显式写 `@RequestParam(name=...)`，可选参数用包装类型。
+- **POST 表单直接 415**：现象是表单提交返回 415 Unsupported Media Type。原因是用了 `@RequestBody` 接收表单，而表单的 `Content-Type` 是 `application/x-www-form-urlencoded`，Jackson 不认。修法是改成 `@ModelAttribute` 或逐字段 `@RequestParam`。
+- **`@Valid` 校验失败却进了方法体**：现象是 `bindingResult.hasErrors()` 永远为 false。原因是没声明 `BindingResult` 参数，或声明了但不在模型参数之后。修法是把 `BindingResult` 紧跟 `@Valid @ModelAttribute` 参数。
+- **上传稍大一点就 500**：现象是小文件正常，稍大的服务端报 500 且没有友好提示。原因是超过 `spring.servlet.multipart.max-file-size`，抛出 `MaxUploadSizeExceededException` 没人接。修法是在全局异常处理器里捕获它返回 413，并按业务调整上限。

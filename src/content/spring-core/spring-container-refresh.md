@@ -1,165 +1,163 @@
 ---
 id: spring-container-refresh
 topic: spring-core
-title: 容器启动：refresh 的十二步
+title: refresh() 十二步：容器启动时到底做了什么
 level: 进阶
-readingMinutes: 10
-summary: 按 AbstractApplicationContext#refresh 的顺序拆开十二个步骤，说明扩展点落在哪一步，以及启动失败时如何用步骤名定位。
-tags: [refresh, ApplicationContext, 启动流程]
+readingMinutes: 9
+summary: 按 refresh() 的执行顺序串起启动全过程，说清每一步的职责和 Boot 在哪些位置插入了扩展点。
+tags: [refresh, 启动流程, 扩展点, 容器]
 sources:
+  - https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/support/AbstractApplicationContext.html
   - https://docs.spring.io/spring-framework/reference/core/beans/factory-extension.html
-  - https://github.com/spring-projects/spring-framework/blob/main/spring-context/src/main/java/org/springframework/context/support/AbstractApplicationContext.java
+  - https://docs.spring.io/spring-boot/3.5/reference/features/spring-application.html
 related:
-  - project/project-overview
   - interview/interview-auto-configuration
+  - project/project-lifecycle
   - spring-core/spring-bean-lifecycle
 ---
 
 ## 一句话答案
 
-Spring 容器的启动就是 `AbstractApplicationContext#refresh()` 这一个大方法：先准备上下文和 BeanFactory，再执行 BeanFactoryPostProcessor 改定义、注册 BeanPostProcessor，然后初始化消息源、事件广播器、监听器，预实例化所有单例，最后启动生命周期组件并发布 `ContextRefreshedEvent`。十二步的顺序就是扩展点的执行顺序，排错时看到哪一步报错，基本就能定位到哪类组件出了问题。
+`refresh()` 是 ApplicationContext 启动的主流程，内部按固定顺序走十二步：准备上下文、获取 BeanFactory、准备 BeanFactory、注册 BeanFactoryPostProcessor、注册 BeanPostProcessor、初始化消息源、初始化事件广播器、注册监听器、初始化其余单例、完成刷新并发布刷新事件、最后销毁旧 BeanFactory。核心记忆点是「先改定义、再改实例」：BeanFactoryPostProcessor 改 BeanDefinition，BeanPostProcessor 改 Bean 实例，单例预实例化放在最后。Boot 的自动配置就是在 BeanFactoryPostProcessor 阶段把自动配置类注册进容器。
 
-## 展开讲
+## 配置清单
 
-本文引用的 Spring Framework 参考文档为 latest 页面，语义已按 Framework 6.2 基线核对；十二步的命名以 `AbstractApplicationContext` 源码为准。
+启动日志、Banner、退出钩子这些开关都在这张表里；扩展点本身不是配置项，它们的写法放在下面的示例里。
 
-### 1. 十二步各自做什么
+| 配置项 | 默认值 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `spring.main.banner-mode` | console | 控制启动 Banner 输出 | 结构化日志场景建议改 off |
+| `spring.main.log-startup-info` | true | 是否打印启动摘要日志 | 排查启动问题时可临时关闭 |
+| `spring.main.register-shutdown-hook` | true | 是否注册 JVM 关闭钩子 | 注册后容器关闭时会走销毁回调 |
+| `spring.main.web-application-type` | 无（自动推断） | 强制指定 SERVLET/REACTIVE/NONE | 普通库项目用它关掉 Web 环境 |
+| `spring.main.lazy-initialization` | false | 是否把所有 Bean 延迟到首次使用 | 注意会影响 refresh 末尾的单例预实例化 |
+| `spring.main.allow-bean-definition-overriding` | false | 是否允许同名 BeanDefinition 覆盖 | 自动配置与自定义 Bean 冲突时相关 |
+| `@SpringBootApplication` | 无 | 组合注解，开启自动配置与组件扫描 | 放在主类上，main 方法由它驱动启动 |
+| `@EventListener` | 无 | 声明事件监听方法 | 监听 ContextRefreshedEvent 可在启动后执行 |
+| `spring.main.sources` | 无 | 启动时补充配置源 | 等价于给 SpringApplication.run 传 sources 参数 |
+| `spring.banner.location` | classpath:banner.txt | 自定义启动 Banner 的文件位置 | 文件不存在时静默跳过，不报错 |
+| `spring.main.keep-alive` | false | 没有非守护线程时保持进程存活 | 常驻任务场景配合 shutdown hook 使用 |
 
-1. `prepareRefresh`：记录启动时间、设置 active 标志、初始化属性源、校验必需属性，准备早期监听器与早期事件集合。
-2. `obtainFreshBeanFactory`：刷新并拿到 `DefaultListableBeanFactory`，此时 BeanDefinition 已经加载（XML、注解、配置类都在这之前完成注册）。
-3. `prepareBeanFactory`：设置类加载器、`ApplicationContextAwareProcessor`、可解析依赖、`Environment`、内嵌值解析器，并手动注册 `environment`、`systemProperties`、`systemEnvironment` 等单例。
-4. `postProcessBeanFactory`：留给子类的钩子。`GenericWebApplicationContext` 在这里注册 request/session 作用域。
-5. `invokeBeanFactoryPostProcessors`：执行所有 BeanFactoryPostProcessor。`ConfigurationClassPostProcessor` 在这步解析 `@Configuration`/`@ComponentScan`/`@Import`，`PropertySourcesPlaceholderConfigurer` 在这步替换 `${}` 占位符。**这是改 BeanDefinition 的最后时机。**
-6. `registerBeanPostProcessors`：实例化并排序注册所有 BeanPostProcessor。
-7. `initMessageSource`：初始化国际化消息源，没有则用 `DelegatingMessageSource` 兜底。
-8. `initApplicationEventMulticaster`：初始化事件广播器，默认 `SimpleApplicationEventMulticaster`。
-9. `onRefresh`：子类钩子。`ServletWebServerApplicationContext` 在这里创建并启动内嵌 Web 服务器，`ReactiveWebServerApplicationContext` 同理。
-10. `registerListeners`：注册 `ApplicationListener` Bean，并把早期事件补发出去。
-11. `finishBeanFactoryInitialization`：设置 `ConversionService`、内嵌值解析器，实例化 `LoadTimeWeaverAware` Bean，清理临时类加载器，最后 `preInstantiateSingletons` 把所有非懒加载单例创建完。**Bean 的生命周期（实例化、填充、初始化、AOP 代理）全部发生在这一步。**
-12. `finishRefresh`：初始化 `LifecycleProcessor`，启动 `Lifecycle` 组件，发布 `ContextRefreshedEvent`，刷新 `LiveBeansView`。
+## 用法与示例
 
-### 2. 为什么顺序不能乱
+### 自定义 BeanFactoryPostProcessor：在创建 Bean 前改定义
 
-顺序由依赖决定，不是随便排的：
-
-- BeanFactoryPostProcessor 必须早于任何普通 Bean 的实例化，否则它改的定义来不及生效。所以第 5 步在预实例化（第 11 步）之前。
-- BeanPostProcessor 必须先注册完（第 6 步），才能在第 11 步创建每个 Bean 时回调。
-- 事件广播器（第 8 步）要早于监听器注册（第 10 步），否则监听器注册时没有可用的广播器。
-- Web 服务器（第 9 步）要早于单例预实例化，这样单例里如果用到 `ServletContext` 之类的对象已经就绪。
-- `ContextRefreshedEvent` 放在最后，保证发布时容器内所有单例都已经可用。
-
-### 3. 扩展点对照表
-
-| 想做的工作 | 扩展点 | 在第几步 |
-| --- | --- | --- |
-| 修改 BeanDefinition、扫描包 | `BeanFactoryPostProcessor` | 5 |
-| 每个 Bean 初始化前后插手、生成代理 | `BeanPostProcessor` | 6 注册、11 回调 |
-| 容器刷新后的初始化 | `ApplicationListener<ContextRefreshedEvent>` 或 `SmartInitializingSingleton` | 11 之后 / 12 |
-| 启动后（Web 服务器已就绪） | `ApplicationRunner`、`CommandLineRunner` | refresh 之外，由 Boot 调用 |
-| 启停资源 | `Lifecycle`、`SmartLifecycle` | 12（启动）、关闭时反向 |
-
-注意 `SmartInitializingSingleton` 的触发时机在单例预实例化结束、`ContextRefreshedEvent` 之前，适合「等所有单例都建好后再汇总一次」的场景。
-
-### 4. 启动失败怎么定位
-
-refresh 里每一步都可能抛异常，异常类型基本能指回步骤：
-
-- 读到坏配置、占位符解析失败：`BeanDefinitionStoreException`、`IllegalArgumentException`，通常在第 2、5 步。
-- Bean 创建失败（构造器、依赖注入、初始化方法）：`BeanCreationException`，在第 11 步，堆栈会带 Bean 名。
-- 找不到依赖：`NoSuchBeanDefinitionException`，在第 11 步的依赖解析阶段。
-- 端口占用、Web 服务器启动失败：在第 9 步，异常来自具体的服务器实现。
-
-Spring Boot 会把这些异常再做一层包装，用 `FailureAnalyzer` 输出「问题 + 建议动作」；看到 `APPLICATION FAILED TO START` 时，先把说明里的 Bean 名、属性名、端口号摘出来，比直接翻完整堆栈更快。
-
-### 5. 纯 Java 模拟十二步与失败定位
-
-下面的代码用一组步骤名模拟 refresh 的执行顺序，并在中途抛异常时打印出失败步骤，帮助你建立「步骤 → 异常」的映射：
+这个扩展点跑在单例实例化之前，适合批量改 BeanDefinition，比如给某类 Bean 统一改作用域。
 
 ```java
-import java.util.ArrayList;
-import java.util.List;
+import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
+import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
+import org.springframework.stereotype.Component;
 
-public class RefreshPhaseDemo {
-    interface Step {
-        String name();
+@Component
+public class ScopeOverridePostProcessor implements BeanFactoryPostProcessor {
 
-        void run() throws Exception;
-    }
-
-    static class Context {
-        private final List<String> completed = new ArrayList<>();
-
-        void refresh(List<Step> steps) {
-            for (Step step : steps) {
-                long start = System.currentTimeMillis();
-                try {
-                    step.run();
-                    completed.add(step.name());
-                    System.out.printf("步骤 %-32s 完成 (%d ms)%n",
-                            step.name(), System.currentTimeMillis() - start);
-                } catch (Exception ex) {
-                    System.err.println("启动失败于步骤: " + step.name());
-                    System.err.println("已完成步骤: " + completed);
-                    throw new IllegalStateException("refresh 中断", ex);
-                }
+    @Override
+    public void postProcessBeanFactory(ConfigurableListableBeanFactory beanFactory) {
+        // 此时所有 BeanDefinition 已加载但还没有 Bean 实例，改定义最安全
+        for (String name : beanFactory.getBeanDefinitionNames()) {
+            // 示例：把指定前缀的 Bean 强制改成 prototype，避免共享有状态对象
+            if (name.startsWith("task")) {
+                beanFactory.getBeanDefinition(name).setScope("prototype");
             }
-            System.out.println("容器刷新完成，发布 ContextRefreshedEvent");
         }
-    }
-
-    public static void main(String[] args) {
-        List<Step> steps = List.of(
-                step("prepareRefresh"),
-                step("obtainFreshBeanFactory"),
-                step("prepareBeanFactory"),
-                step("postProcessBeanFactory"),
-                step("invokeBeanFactoryPostProcessors"),
-                step("registerBeanPostProcessors"),
-                step("initMessageSource"),
-                step("initApplicationEventMulticaster"),
-                step("onRefresh"),
-                step("registerListeners"),
-                step("finishBeanFactoryInitialization"),
-                step("finishRefresh")
-        );
-        new Context().refresh(steps);
-    }
-
-    private static Step step(String name) {
-        return new Step() {
-            @Override
-            public String name() {
-                return name;
-            }
-
-            @Override
-            public void run() {
-                // 每个真实步骤在这里做自己的事
-            }
-        };
     }
 }
 ```
 
-把某个 `run()` 改成抛异常，输出就会告诉你失败在第几步、之前完成了哪些步骤，这正是排查启动问题时需要的粒度。
+### 启动完成后执行任务：ApplicationRunner 与事件监听
 
-### 6. 和相邻模块的关系
+refresh 末尾会发布 ContextRefreshedEvent，此时所有单例已就绪，适合做预热、缓存加载这类一次性任务。
 
-单例的创建细节在 `spring-bean-lifecycle`；条件装配决定哪些配置类被注册，发生在 `ConfigurationClassPostProcessor` 解析 `@Import` 时，见 `spring-boot-auto-config`；Boot 在 refresh 之外还包了环境准备、`ApplicationRunner` 调用等阶段，见 `spring-boot-startup`；项目启动的整体视角见 `project/project-overview`。
+```java
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.event.ContextRefreshedEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
+
+@Component
+public class WarmUpRunner implements ApplicationRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(WarmUpRunner.class);
+
+    @Override
+    public void run(ApplicationArguments args) {
+        // run 在 refresh 完成、所有单例就绪之后执行，适合加载本地缓存
+        log.info("启动任务执行，参数 {}", args.getSourceArgs().length);
+    }
+
+    @EventListener(ContextRefreshedEvent.class)
+    public void onRefreshed() {
+        // 事件监听同样发生在刷新完成后，顺序比 Runner 更早，适合做轻量校验
+        log.info("容器刷新完成");
+    }
+}
+```
+
+### ApplicationContextInitializer：在 refresh 之前介入
+
+Initializer 在上下文准备好、refresh 尚未开始时执行，常用来注入属性源或设置激活的 profile。
+
+```java
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.ApplicationContextInitializer;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.core.env.ConfigurableEnvironment;
+
+@SpringBootApplication
+public class Application {
+
+    public static void main(String[] args) {
+        SpringApplication app = new SpringApplication(Application.class);
+        // 注册 Initializer：在 refresh 之前执行，此时 Environment 已可用但 Bean 还没创建
+        app.addInitializers(new ProfileInitializer());
+        app.run(args);
+    }
+}
+
+class ProfileInitializer implements ApplicationContextInitializer<ConfigurableApplicationContext> {
+
+    @Override
+    public void initialize(ConfigurableApplicationContext context) {
+        ConfigurableEnvironment env = context.getEnvironment();
+        // 例如按环境变量追加一个默认 profile，避免每个环境的配置文件重复写
+        env.addActiveProfile("bootstrap");
+    }
+}
+```
+
+### 用 yaml 控制启动行为
+
+启动阶段的行为大多能通过 `spring.main.*` 调整，改完重启就能观察日志与钩子差异。
+
+```yaml
+spring:
+  main:
+    banner-mode: off              # 默认 console；容器化部署时关掉 Banner，日志更干净
+    register-shutdown-hook: true  # 默认 true；注册 JVM 钩子，停机时才会执行 Bean 的销毁回调
+    log-startup-info: true        # 默认 true；启动摘要包含激活 profile 与自动配置统计
+```
+
+## 底层它是干嘛的
+
+refresh 的主线是先把上下文状态准备好，再拿到底层 BeanFactory 并设置类加载器、属性源、后置处理器这些基础组件。随后执行 BeanFactoryPostProcessor，让自动配置和自定义处理器有机会改 BeanDefinition；注册 BeanPostProcessor，为后面的 Bean 实例增强做准备。接着初始化国际化消息源、事件广播器并注册监听器，再预实例化所有非延迟单例，最后完成刷新并发布 ContextRefreshedEvent，同时清理旧的 BeanFactory。职责可以概括成三件事：装配元数据、创建实例、发布事件；业务逻辑不该塞进这个流程，只该挂在它提供的扩展点上。
 
 ## 追问与加分点
 
-- **`refresh()` 和 `refreshBeanFactory()` 的区别**：前者是上下文级的总流程，后者只负责重建 BeanFactory 并加载 BeanDefinition。
-- **`ApplicationContext` 为什么能重复 refresh**：`AbstractRefreshableApplicationContext` 支持多次 refresh，每次销毁重建 BeanFactory；但 Boot 的上下文通常只 refresh 一次。
-- **`ContextRefreshedEvent` 能监听几次**：父子容器都会发布，如果同时监听根上下文和子上下文，可能收到两次，要按 `event.getApplicationContext()` 过滤。
-- **`preInstantiateSingletons` 会不会创建 prototype**：不会，只处理非懒加载单例，prototype 在每次 `getBean` 时创建。
-- **`FactoryBean` 在什么时候被调用**：预实例化阶段处理 `FactoryBean` 本身，`getObject()` 在 `getBean("&name")` 或首次获取产物时调用，具体看 `isEagerInit`。
-- **启动慢怎么拆**：在 `ApplicationStartup` 上记录步骤耗时（Boot 3 支持 `BufferingApplicationStartup`），或按十二步加日志逐段计时。
+- **refresh() 里最关键的三个扩展点？** BeanFactoryPostProcessor 改定义、BeanPostProcessor 改实例、ApplicationListener 响应事件；三者分别对应「定义期、实例期、完成期」。
+- **BeanFactoryPostProcessor 和 BeanPostProcessor 执行时机差在哪？** 前者在所有单例实例化之前，只能操作 BeanDefinition；后者在 Bean 实例化过程中，能拿到并替换 Bean 实例。
+- **ContextRefreshedEvent 能用来做什么？** 所有单例就绪后触发，适合缓存预热、启动校验；注意可能被多次触发，监听方法要幂等。
+- **Boot 的自动配置在 refresh 的哪一步？** 通过 BeanFactoryPostProcessor 完成：自动配置类先被解析成 BeanDefinition 注册进容器，再随单例预实例化一起创建。
+- **refresh 失败会怎样？** 已创建的单例按登记顺序销毁并释放资源，然后抛出异常；所以初始化逻辑要可回滚，别做不可撤销的外部副作用。
+- **启动失败怎么定位？** 先看 ConditionEvaluationReport：开启 debug 后能看到每个自动配置类命中或跳过的原因；再看 FailureAnalyzer 输出的专属报错块，它会把「哪个 Bean、哪个属性、建议怎么改」直接列出来，比堆栈更好读。
 
 ## 别踩的坑
 
-- **在 BeanFactoryPostProcessor 里 `getBean` 普通业务 Bean**：现象是启动早期抛「not eligible for getting processed by all BeanPostProcessors」或初始化顺序错乱；原因是第 5 步普通 Bean 还没到创建时机；修法是只用 BeanDefinition API 或 `ObjectProvider` 延迟取。
-- **`@PostConstruct` 里依赖 Web 服务器**：现象是启动时为空指针；原因是第 9 步 `onRefresh` 才创建服务器；修法是改到 `ApplicationReadyEvent` 之后。
-- **`ContextRefreshedEvent` 里做耗时任务**：现象是启动被拖慢、健康检查超时；原因是监听器在 refresh 线程同步执行；修法是异步提交或改 `ApplicationRunner`。
-- **`refresh()` 抛异常后容器状态不确定**：现象是捕获异常后继续用上下文，部分单例已创建；原因是 refresh 中途失败会走销毁流程但不保证完全一致；修法是让启动失败直接退出，不要在异常后复用上下文。
-- **监听器里再手动 `refresh`**：现象是重复初始化、事件循环、内存泄漏；原因是 refresh 会重建 BeanFactory；修法是不要嵌套 refresh，需要重建上下文就新建实例。
+- **监听 ContextRefreshedEvent 时 Bean 还没完全就绪**：现象是监听方法里取某些 Bean 报错或拿到半成品。原因是事件在单例预实例化之后才发布，但监听器本身也是 Bean，注册顺序会带来差异；修法是改用 ApplicationRunner，或把依赖声明为构造器注入，让顺序由容器保证。
+- **在 BeanFactoryPostProcessor 里 getBean**：现象是提前实例化导致 BeanPostProcessor 没生效。原因是在定义期就把 Bean 创建出来，跳过了后续的增强步骤；修法是只改 BeanDefinition，需要实例的地方改用 BeanPostProcessor 或 Runner。
+- **启动任务重复执行**：现象是多实例部署时预热跑了好几遍。原因是 ApplicationRunner 在每个实例上都会执行；修法是改用分布式锁或一次性的初始化表，不要假设单实例。
+- **关掉 shutdown hook 后资源不释放**：现象是停机后连接池、临时文件没清理。原因是 `spring.main.register-shutdown-hook=false` 让容器收不到关闭信号；修法是保持默认 true，容器化环境确保 SIGTERM 正常传递。

@@ -1,124 +1,168 @@
 ---
 id: spring-boot-starter
 topic: spring-boot
-title: Starter 机制：依赖聚合与自动配置注册
+title: 'Starter 机制：依赖聚合与自动配置注册'
 level: 入门
 readingMinutes: 8
-summary: 讲清 starter 只是依赖聚合、自动配置代码在 autoconfigure 模块，以及自定义 starter 的模块划分、注册文件和条件边界。
+summary: 讲清 starter 只做依赖聚合、自动配置代码在 autoconfigure 模块，以及自定义 starter 的目录、注册文件与条件边界。
 tags: [Starter, 依赖管理, 自动配置]
 sources:
   - https://docs.spring.io/spring-boot/3.5/reference/using/build-systems.html
   - https://docs.spring.io/spring-boot/3.5/reference/features/developing-auto-configuration.html
-  - https://docs.spring.io/spring-boot/3.5/reference/features/external-config.html
 related:
-  - project/project-skeleton
-  - interview/interview-starter-principle
   - spring-boot/spring-boot-auto-config
+  - interview/interview-starter-principle
+  - project/project-skeleton
 ---
 
 ## 一句话答案
 
-Starter 本身几乎不写代码，它是一组依赖的描述符：把某个技术栈常用的一批库聚合起来，让使用者只加一个依赖就能开始。真正的自动配置代码放在配套的 autoconfigure 模块里，通过 `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` 注册。所以「加依赖」和「配 bean」是两件事，分别由 starter 和 autoconfigure 承担，混在一起就会得到「依赖加了但什么也没发生」的结果。
+Starter 本身几乎不写代码，它只做两件事：把一组常用依赖聚合进来，再通过依赖 autoconfigure 模块把默认配置带进来。真正的自动配置类、条件判断和 imports 注册文件都在 autoconfigure 模块里。所以自定义 starter 的标准做法是拆成两个模块：starter 只有 pom，autoconfigure 放配置类和注册文件；使用方引 starter，Boot 启动时通过 imports 清单和条件注解决定装不装。版本则统一交给 `spring-boot-dependencies` 这个 BOM 或 `spring-boot-starter-parent` 管，依赖坐标里不要自己写版本号。
 
-## 展开讲
+## 配置清单
 
-### 1. Starter 解决的是依赖版本与组合问题
+这篇的「配置」更多是自动配置注解与开关，而不是业务属性；parent、BOM、maven 插件这类坐标见下方模块分工，依赖与注册文件也在正文里说明。下表逐行对照自动配置的开关与条件注解即可。
 
-不用 starter 时，接一个技术栈要自己找驱动、连接池、模板类，还要保证这些库的版本互相兼容。官方 starter 的价值在于：它把一批常用依赖打包，并且这些依赖的版本由 Spring Boot 的依赖管理（`spring-boot-dependencies` BOM）统一给出，避免使用者逐个试版本。`spring-boot-starter` 是最基础的聚合，包含自动配置支持、日志和 YAML；`spring-boot-starter-web`、`spring-boot-starter-data-jpa` 这类则是按技术栈聚合。
+| 配置项 | 默认值 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `@AutoConfigureAfter` | 无 | 声明自动配置在指定类之后生效 | 两个自动配置有依赖顺序时用 |
+| `@AutoConfigureBefore` | 无 | 声明自动配置在指定类之前生效 | 与 @AutoConfigureAfter 二选一即可 |
+| `spring.autoconfigure.exclude` | 无 | 排除指定自动配置类 | 值写全限定类名，多个用逗号分隔 |
+| `@ConditionalOnWebApplication` | 无 | 仅在 Web 环境才装配 | Web starter 与普通 starter 的常见分界 |
+| `@ConditionalOnMissingClass` | 无 | classpath 不存在指定类时才装配 | 与 @ConditionalOnClass 反向控制 |
+| `@AutoConfiguration` | 无 | 标记自动配置类并支持排序 | Boot 3 用它取代 `@Configuration` 加 `@AutoConfigureAfter` |
+| `@ConditionalOnClass` | 无 | classpath 存在指定类时才装配 | starter 做到「引了才生效」的关键 |
+| `@ConditionalOnMissingBean` | 无 | 容器里没有同类型 Bean 时才注册 | 保证用户自定义能覆盖 starter 的默认值 |
+| `@EnableConfigurationProperties` | 无 | 注册配置类并开启属性绑定 | 自动配置读取自身可配项的标准姿势 |
+| `@ConfigurationProperties` | 无 | 把 starter 的可配项绑到一个 POJO | 前缀建议用 artifact 名，避免和业务配置撞车 |
+| `@ConditionalOnProperty` | 无 | 按配置开关决定是否装配 | 用来给 starter 提供全局 enabled 开关 |
+| `@ImportAutoConfiguration` | 无 | 手动导入自动配置类 | 测试切片与集成场景用，生产一般不用 |
+| `@ConditionalOnBean` | 无 | 容器里已有指定 Bean 时才装配 | 与 @ConditionalOnMissingBean 成对出现 |
+| `spring.main.allow-bean-definition-overriding` | false | 允许同名 BeanDefinition 覆盖 | starter 与业务同名 Bean 冲突时才用，优先条件注解 |
 
-从依赖图上看，starter 通常只是一个几乎没有源码的 jar，`pom.xml` 里声明对目标库和 autoconfigure 模块的依赖。使用者引入 starter 后，Maven/Gradle 会把整条传递依赖树拉下来，这正是「一个依赖接一个技术栈」的实现方式。
+## 用法与示例
 
-### 2. 官方命名规则
+### 两个模块分工：starter 只聚合依赖，autoconfigure 才是代码
 
-官方 starter 统一使用 `spring-boot-starter-*` 前缀。第三方项目不要占用这个前缀，官方文档的建议是：以项目名开头，例如 `thirdpartyproject-spring-boot-starter`。这样在 IDE 里搜索依赖时，一眼能分清哪些是官方维护、哪些是第三方。
+自定义 starter 的第一件事是拆模块。starter 模块只有一个 pom，负责把依赖组合好；autoconfigure 模块放自动配置类、条件、配置属性类和注册文件。这样使用方引 starter 时，依赖和默认配置一起到达，但代码又不会混在依赖清单里。
 
-### 3. starter 与 autoconfigure 的分工
+```xml
+<!-- starter 模块自己不写一行 Java 代码，只负责把需要的依赖聚合进来 -->
+<dependencies>
+    <dependency>
+        <groupId>com.example</groupId>
+        <artifactId>sms-spring-boot-autoconfigure</artifactId>
+        <version>${project.version}</version>
+    </dependency>
+    <!-- 依赖 spring-boot-starter 而不是 starter-web，避免把 Web 强加给使用方 -->
+    <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter</artifactId>
+    </dependency>
+</dependencies>
+```
 
-官方建议一个完整的自定义 starter 拆成两个模块：
+### 写自动配置类：条件让「引了才生效」成立
 
-| 模块 | 放什么 | 命名 |
-| --- | --- | --- |
-| autoconfigure | 自动配置类、`@ConfigurationProperties`、自定义回调接口、`AutoConfiguration.imports` | `acme-spring-boot` |
-| starter | 只放 `pom.xml`，依赖 autoconfigure 模块、目标库和基础依赖 | `acme-spring-boot-starter` |
-
-如果自动配置很简单、没有可选特性，两个模块合并成一个 starter 也完全可以，此时直接叫 `acme-spring-boot-starter`；测试用的 starter 加 `-test` 后缀。拆分的意义在于：想只引 autoconfigure、自己挑依赖组合的人可以绕过 starter，官方明确支持这种用法。
-
-### 4. 自定义 starter 的落地步骤
-
-1. autoconfigure 模块的 `pom.xml` 依赖 `spring-boot-autoconfigure` 和目标库（目标库设为 optional 或 provided，由使用者决定是否引入）。
-2. 写自动配置类：`@AutoConfiguration` + `@ConditionalOnClass(目标库的核心类)` + `@ConditionalOnMissingBean`，需要配置项时加 `@EnableConfigurationProperties`。
-3. 写 `@ConfigurationProperties` 类，配置键用自己的命名空间，不要占用 `server`、`management`、`spring` 这类前缀。
-4. 在 `src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` 里一行一个全限定类名登记，`#` 开头是注释。
-5. 用 `ApplicationContextRunner` 写测试，覆盖「类存在时装配」「用户自定义 bean 时退让」「属性缺失时默认值」三种情况。
-
-第 4 步最容易被忘。Boot 3 不再通过 `spring.factories` 加载自动配置，文件写错位置或名字拼错，依赖全在、配置类就是不生效。
-
-### 5. 注册文件长什么样
-
-下面解析这个文件，只保留「一行一个类名、空行和注释跳过」的最小规则：
+autoconfigure 模块的核心是一个带条件的配置类。类级条件决定整个配置参不参与，Bean 级条件决定默认实现要不要让位，配置属性类则把使用方能配的项收拢到一个前缀下。三者配合，starter 才能既开箱即用又不霸道。
 
 ```java
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.StringReader;
-import java.util.ArrayList;
-import java.util.List;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
 
-/**
- * 模拟 Spring Boot 3 读取 AutoConfiguration.imports 的最小逻辑：
- * 一行一个类名，空行和 # 注释跳过。
- */
-public class AutoConfigurationImportsParser {
+// 只有使用方真的引了 sms-sdk，这个自动配置才会参与解析
+@AutoConfiguration
+@ConditionalOnClass(SmsClient.class)
+@EnableConfigurationProperties(SmsProperties.class)
+public class SmsAutoConfiguration {
 
-    static List<String> parse(String content) throws IOException {
-        List<String> classes = new ArrayList<>();
-        try (BufferedReader reader = new BufferedReader(new StringReader(content))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                String text = line.strip();
-                if (text.isEmpty() || text.startsWith("#")) {
-                    continue;
-                }
-                classes.add(text);
-            }
-        }
-        return classes;
-    }
-
-    public static void main(String[] args) throws IOException {
-        String imports = """
-                # 自定义 starter 的自动配置登记
-                com.acme.autoconfigure.AcmeAutoConfiguration
-                com.acme.autoconfigure.AcmeMetricsAutoConfiguration
-                """;
-        System.out.println(parse(imports));
+    // 使用方自己定义了 SmsClient 就用它的，starter 只提供缺省实现
+    @Bean
+    @ConditionalOnMissingBean
+    public SmsClient smsClient(SmsProperties properties) {
+        return new SmsClient(properties.getEndpoint());
     }
 }
 ```
 
-真实实现还会做去重、排序和条件过滤，但加载入口就是「读这个文件、拿到候选类列表」。
+### 注册自动配置：AutoConfiguration.imports 文件
 
-### 6. 为什么用户只引 starter，自动配置就生效
+类写好了不等于生效，必须登记到 imports 文件里，Boot 启动时才会把它列为候选。文件路径和文件名都是固定的，写错位置的现象是「类在、条件也对，但就是不装配」。
 
-starter 传递依赖了 autoconfigure 模块，后者的 jar 里带着 imports 文件；Boot 启动时读取候选配置类，再逐个跑条件注解，决定装不装。所以链路上有三道关卡：依赖有没有传递进来、注册文件有没有列上、条件满不满足。任何一道断了，表现都是「依赖在、bean 没有」。
+```properties
+# 文件路径固定在 META-INF/spring/ 下，Boot 3 只认这个文件名
+com.example.sms.autoconfigure.SmsAutoConfiguration
+# 一行一个类，多个自动配置用 @AutoConfiguration(after) 控制顺序而不是行序
+com.example.sms.autoconfigure.SmsMetricsAutoConfiguration
+```
 
-### 7. 什么时候不该做 starter
+### 在自己的项目里引 starter 并管好版本
 
-Starter 的本质是「给一类使用场景提供有主见的默认值」。如果只是公司内部两个服务复用几个工具类，直接做成普通库更简单；硬包一层 starter，反而把依赖选择权藏起来了。官方也提醒：starter 不要塞一堆可选依赖，否则会把用不到的东西强加给所有使用者。
+使用方只引 starter，不写版本号，版本由 BOM 统一提供。单模块项目直接继承 `spring-boot-starter-parent`，多模块项目或已有父 POM 时改用 import 方式引入 BOM，两种方式不要混着用。
+
+```xml
+<dependencyManagement>
+    <dependencies>
+        <!-- 多模块项目用 BOM 统一版本，子模块引 starter 时不必写 version -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-dependencies</artifactId>
+            <version>3.5.0</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+<!-- 有了上面的 BOM，这里再引 starter 就不需要写版本号 -->
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-web</artifactId>
+</dependency>
+```
+
+### 给 starter 留开关和默认值
+
+成熟的 starter 都会给一个总开关，用 `@ConditionalOnProperty` 控制是否装配，再给每个配置项一个合理默认值。这样使用方可以整体关掉，也可以只覆盖某一项，不用改代码。
+
+```yaml
+# starter 的配置按前缀集中写，前缀用 artifact 名避免和业务配置撞车
+app:
+  sms:
+    # 关闭后 @ConditionalOnProperty 条件不匹配，整个自动配置都不会装配
+    enabled: true
+    # 默认值建议写在 @ConfigurationProperties 字段上，这里只是显式覆盖
+    endpoint: https://sms.example.com
+```
+
+### 验证 starter 到底装配了没有
+
+排查 starter 问题不要靠猜，先看条件报告：装配成功会在 Positive matches 里出现，被否决则出现在 Negative matches 里。生产不方便开日志时，临时暴露 conditions 端点用 HTTP 查。
+
+```properties
+# 启动加 debug，能在条件报告里看到 SmsAutoConfiguration 是 Positive 还是 Negative
+debug=true
+# 也可以临时暴露 conditions 端点，在线确认是不是被某个条件否决了
+management.endpoints.web.exposure.include=health,conditions
+```
+
+## 底层它是干嘛的
+
+Starter 在链路里负责两件事：依赖聚合和默认配置的入口。它自己不参与运行时逻辑，使用方把它加进 pom 的那一刻，构建工具就按传递依赖把 SDK、自动配置模块、配置元数据处理器一起带进 classpath。真正干活的是 autoconfigure 模块：Boot 启动时扫描所有 jar 的 imports 文件，把候选自动配置类收集起来，条件注解再逐层筛选，最后像普通配置类一样注册 Bean。版本管理则交给 BOM，它是一份已经测试过的依赖组合，保证几十个 Spring 生态 jar 彼此兼容。理解这个分工就能明白：starter 里加业务代码是错位的，改默认行为应该去改 autoconfigure 模块的条件和配置属性类。
 
 ## 追问与加分点
 
-- **只引 autoconfigure 模块行不行**：可以，官方明确支持，适合想自己挑依赖组合的人，只是少了 starter 提供的默认依赖集合。
-- **starter 里要写 `spring-boot-maven-plugin` 吗**：不需要。starter 是给别的应用用的依赖，不是可执行应用，插件配置属于应用模块。
-- **配置项怎么放**：自定义 starter 的配置键要使用自己的命名空间，并用 kebab-case；占位符引用和绑定走同一套名称归一逻辑。
-- **条件注解写在哪一层**：类级条件决定整个自动配置是否装配，方法级条件决定单个 bean 是否装配；用户自定义 bean 的退让要靠 `@ConditionalOnMissingBean`。
-- **为什么测试 starter 要专门写**：自动配置的坑几乎都在条件组合上，`ApplicationContextRunner` 能在不起完整应用的情况下验证每种组合。
-- **第三方 starter 的版本策略**：跟 Spring Boot 大版本对齐，比如 Boot 3.x 的 starter 用 3.x 版本号，避免用户误引 Boot 2 的依赖。
+- **starter 和 autoconfigure 为什么要拆成两个模块？** 职责不同：starter 是给使用方引的依赖入口，autoconfigure 是代码与默认配置。拆开后使用方可以只引 autoconfigure 复用自动配置，也可以做多个 starter 共享同一份自动配置，避免重复代码。
+- **自定义 starter 一定要拆成两个模块吗？** 不强制，小团队可以一个模块里同时放 pom 和自动配置类。但只要这个 starter 会被多个项目引用，拆开更清晰，也方便单独发布 autoconfigure 的版本。
+- **为什么自定义 starter 最好依赖 `spring-boot-starter` 而不是 `spring-boot-starter-web`？** 依赖 Web starter 等于强制所有使用方引入 Tomcat 和 MVC，非 Web 应用会被迫排除一堆东西。需要 Web 能力时应该由使用方自己引。
+- **`spring-boot-configuration-processor` 为什么要标 optional？** 它只在当前模块编译期生成配置元数据，不需要传递给使用方；不标 optional 会把注解处理器传染给下游项目，增加构建负担。
+- **`spring-boot-starter-parent` 和 `spring-boot-dependencies` 怎么选？** 单模块、没有既有父 POM 时用 parent 最省事；公司规范已有父 POM 或多模块工程时，用 import 方式引 BOM，parent 只保留一个。
 
 ## 别踩的坑
 
-- **只建了 starter 模块、忘了写 imports 注册文件**：现象是依赖加上了、自动配置永远不加载；原因是 Boot 3 不再扫描 `spring.factories` 里的自动配置；修法是补上 `AutoConfiguration.imports` 并确认路径。
-- **把自动配置类放进 starter 模块并指望组件扫描**：现象是本地能跑、作为依赖引入后失效；原因是自动配置不靠扫描，扫描范围也不包含依赖 jar 内的包；修法是按约定放在 autoconfigure 模块并注册。
-- **自动配置类没加 `@ConditionalOnMissingBean`**：现象是用户自定义的 bean 被覆盖或启动冲突；原因是自动配置在用户配置之后装配却仍强行注册；修法是给每个可替换 bean 加退让条件。
-- **给第三方 starter 起名 `spring-boot-starter-xxx`**：现象是看起来像官方组件、升级时混淆；原因是前缀官方保留；修法是按项目名加前缀命名。
-- **starter 里塞大量 optional 依赖或写死版本**：现象是依赖冲突、升级 Boot 时版本对不上；原因是破坏了 BOM 的版本管理；修法是只声明必要依赖、版本交给 Boot 管理。
+- **现象**：使用方引了自定义 starter，启动后自动配置却没生效，条件报告里也找不到它。**原因**：注册文件路径或文件名写错，或者仍沿用 Boot 2 的 `spring.factories`。**修法**：确认文件在 `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`，内容是一行一个全限定类名。
+- **现象**：使用方自己声明的 Bean 不生效，或者启动报 Bean 定义冲突。**原因**：自动配置的 `@Bean` 没写 `@ConditionalOnMissingBean`，默认实现和用户实现同时注册。**修法**：给每个默认实现的 `@Bean` 补上该条件，让用户定义优先。
+- **现象**：引了一个短信 starter，项目里却莫名其妙多了 Tomcat。**原因**：starter 的 pom 直接依赖了 `spring-boot-starter-web`。**修法**：把依赖降级为核心 starter，Web 能力交给使用方按需引入。
+- **现象**：application 配置里写 starter 的属性没有 IDE 补全和提示。**原因**：没引入 `spring-boot-configuration-processor`，或者 `@ConfigurationProperties` 的字段注释没写。**修法**：加 optional 的元数据处理器依赖，给字段补 Javadoc，重新编译后元数据 JSON 才会生成。

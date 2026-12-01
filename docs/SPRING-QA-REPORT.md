@@ -1,3 +1,6 @@
+> ⚠️ **本报告是 v4 契约时期的历史记录（30 篇 / 四小节 / java 围栏 javac 编译），已不再代表当前状态。**
+> v5 重写后 36 篇的结构、配置清单、带注释示例与验收结果见 `docs/SPRING-MD-V5-REPORT.md`，当前契约见 `docs/SPRING-MD-SPEC.md`。
+
 # Spring 全家桶 30 篇 Markdown 独立事实核查报告
 
 > 核查员：spring-qa（独立核查，未参与写作） · 时间：2026-11-30 22:35（Asia/Shanghai）

@@ -4,111 +4,191 @@ topic: spring-cloud
 title: 分布式事务：Seata AT 与最终一致
 level: 进阶
 readingMinutes: 9
-summary: AT 把两阶段做成低侵入：本地提交加补偿信息登记，代价是中间态可见；长流程更适合 Saga 与本地消息。
-tags: [分布式事务, Seata, 最终一致]
+summary: 讲清 Seata AT 的职责边界与配置接入，对比 TCC、Saga、本地消息表，说清什么场景不该用强一致。
+tags: [分布式事务, Seata, 最终一致, 本地消息表]
 sources:
   - https://martinfowler.com/articles/patterns-of-distributed-systems/two-phase-commit.html
-  - https://docs.spring.io/spring-framework/reference/data-access/transaction/event.html
+  - https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html
 related:
   - project/project-service
+  - interview/interview-transaction-failure
   - spring-cloud/spring-cloud-openfeign
-  - spring-data/spring-data-transaction-propagation
 ---
 
 ## 一句话答案
 
-分布式事务要解决的是「多个独立资源要么都成功、要么都回滚」，单库事务由数据库保证，跨库就得引入协调者。常见三条路：两阶段提交类的强一致方案（XA、Seata AT 都属这一类）、TCC/Saga 这类补偿型方案、以及「本地消息表 + 重试」的最终一致。AT 的思路是把两阶段做成低侵入：一阶段各分支提交本地事务，同时登记回滚所需的补偿信息；二阶段全局提交就异步清理，全局回滚则按登记信息反向补偿。代价是一阶段提交后中间态对别人可见，隔离性弱于单库事务。长流程、跨公司、非数据库资源这些场景，AT 并不合适，更常用 TCC、Saga 或本地消息表；Seata 的日志表、角色划分、注解参数这类实现细节以官方文档为准，本文只讲模式层。
+分布式事务解决「跨服务、跨库的一组操作要么全成功要么全失败」。Seata AT 是最省事的方案：业务照常写本地事务，Seata 通过全局事务 ID 把各服务纳入同一次协调，由 TC 统一决定提交或回滚，业务代码只多一个 `@GlobalTransactional`。代价是中间态对其它事务可见、全局锁会带来额外开销，所以只该用在对一致性要求高的短链路。长流程、跨公司、允许最终一致的场景更适合 TCC、Saga 或本地消息表；能不分布式事务就别用，先考虑把边界收进一个服务。
 
-## 展开讲
+## 配置清单
 
-以下机制以 Spring Framework 6.2 / 通用分布式事务模式为基线核对；Seata 实现细节以官方文档为准。
+Seata 客户端接入、事务分组、注册中心和注解都在这一张表里，事务分组名对不上是启动报错最常见的原因。
 
-### 经典两阶段提交的代价
-
-协调者先问所有参与者「能提交吗」，全答应才发提交指令，任一拒绝就全体回滚。同步阻塞、协调者单点、参与者宕机后恢复慢，是它被诟病的三个点；XA 就是这套模型在数据库层的实现。它的优点是强一致语义清晰，缺点是把资源锁的持有时间拉长到整个事务期间，高并发下吞吐很差。分布式事务方案本质上都在「一致性强度」和「可用性、性能」之间选位置。
-
-### AT 模式把两阶段做成低侵入
-
-一阶段让每个分支在本地事务里把「业务变更 + 回滚所需的补偿信息」一起落库并登记，然后直接提交本地事务，把锁的持有时间压到最短；二阶段全局提交时协调者异步清理登记信息，全局回滚时各分支按登记信息生成反向操作来补偿。代价是：一阶段已提交，数据对其他事务可见，隔离性弱于单库事务；回滚是「反做」而不是「撤销」，中间态的脏读要靠业务或实现提供的机制兜底。以 Seata 为代表的框架把这套流程封装成可接入的 AT 模式，具体的角色划分、日志表结构和回滚校验规则属于实现细节，以 Seata 官方文档为准。
-
-### 一次全局事务的时序（AT）
-
-1. 入口方法开启全局事务，向事务协调者申请一个全局事务 id（XID）。
-2. XID 通过 RPC 上下文透传到每个参与方，参与方注册为分支事务。
-3. 各参与方执行本地业务 SQL，同时把前镜像、后镜像写入 undo 日志表。
-4. 各参与方提交本地事务——注意此时业务数据已经对其他事务可见。
-5. 所有分支都成功，协调者发全局提交，各参与方异步删除 undo 日志。
-6. 任一步失败，协调者发全局回滚，各参与方按 undo 日志生成反向 SQL 并校验冲突。
-7. 回滚过程中若发生数据被改、无法还原，需要人工介入或按框架提供的机制重试。
-
-第 2 步是接入时最容易断的一环：线程池、消息队列、定时任务不在原始调用链上，XID 不会自动跟过去，下游事务就不在全局事务里。
-
-### 接入时要做好的几件事
-
-参与全局事务的库都要能正常本地提交，并按所选框架的要求把补偿信息登记下来；事务上下文（全局事务标识）要沿调用链透传，否则下游的本地事务不在全局事务里，回滚时没人管它。OpenFeign、Dubbo 这类 RPC 通常有对应集成，消息队列、异步线程、定时任务不在同一条链上，需要自己把上下文传过去。
-
-数据源代理也必须接对：AT 模式靠代理数据源拦截 SQL 才能生成 undo 日志，只加注解不改数据源，日志表永远是空的，回滚也就无从谈起。
-
-### 最终一致的常见落地
-
-TCC 把业务拆成 Try（预留资源）、Confirm（确认）、Cancel（释放）三个方法，侵入大但资源控制精细，适合支付、库存这类核心链路；Saga 把长事务拆成若干本地事务，失败就反向执行补偿，适合流程长、参与者多的场景；「本地消息表」把业务数据和待发消息写进同一个本地事务，再由后台任务投递并重试，配合消费端幂等实现最终一致。Spring 里可以用 `@TransactionalEventListener` 的 `AFTER_COMMIT` 阶段在本地事务提交后再触发动作，避免「事务还没提交就发消息」导致下游读到旧数据；这部分以 Spring Framework 6.2 为基线核对，参考文档链接指向 latest。
-
-| 方案 | 一致性 | 侵入程度 | 典型场景 |
+| 配置项 | 默认值 | 作用 | 备注 |
 | --- | --- | --- | --- |
-| XA / 2PC | 强一致 | 低（但锁时间长） | 少量短事务、内部系统 |
-| Seata AT | 最终一致（中间态可见） | 低 | 跨库 CRUD，业务能接受补偿 |
-| TCC | 最终一致（资源预留） | 高 | 支付、库存扣减 |
-| Saga | 最终一致（反向补偿） | 中 | 长流程编排 |
-| 本地消息表 | 最终一致 | 中 | 异步解耦、通知类 |
+| `seata.enabled` | true | 是否启用 Seata 自动配置 | 关闭后注解不再生效 |
+| `seata.application-id` | 无（取 spring.application.name） | 事务参与方应用名 | 与 TC 侧记录对应，建议显式配置 |
+| `seata.tx-service-group` | 无 | 事务分组名 | 决定客户端连哪个 TC 集群 |
+| `seata.service.vgroup-mapping.<tx-group>` | 无 | 事务分组到 TC 集群的映射 | key 必须是 tx-service-group 的值 |
+| `seata.registry.type` | file | 注册中心类型 | 改成 nacos 后走注册发现找 TC |
+| `seata.config.type` | file | 配置中心类型 | 生产建议接配置中心统一管理 |
+| `seata.service.grouplist` | 无 | 直连 TC 的地址列表 | registry.type=nacos 时可不配 |
+| `@GlobalTransactional` | 无 | 声明全局事务入口 | 只标在发起方的方法上 |
+| `@Transactional` | 无 | 本地事务边界 | 与全局事务配合，保证单库操作原子 |
+| `@TwoPhaseBusinessAction` | 无 | 声明 TCC 参与者方法 | 需自行实现 try/confirm/cancel |
+
+## 用法与示例
+
+### yaml 接入 Seata：分组、注册中心与配置中心
+
+最小接入三件事：起个事务分组名、配好分组到集群的映射、指定注册中心让客户端找到 TC。
+
+```yaml
+seata:
+  enabled: true
+  application-id: order-service     # 参与方应用名，TC 侧按它区分资源
+  tx-service-group: order-tx-group  # 事务分组名，下单链路的所有服务要保持一致
+  service:
+    vgroup-mapping:
+      order-tx-group: default       # key 必须等于 tx-service-group，value 是 TC 集群名
+  registry:
+    type: nacos                     # 从 Nacos 发现 TC 地址，而不是写死在 grouplist 里
+    nacos:
+      server-addr: 127.0.0.1:8848
+      namespace: public
+  config:
+    type: nacos                     # 规则与配置也走 Nacos，避免每台机器改本地文件
+```
+
+### @GlobalTransactional：下单入口开启全局事务
+
+全局事务只标在链路发起方，参与方仍然只是普通的本地事务方法，Seata 通过远程调用把 XID 传下去。
 
 ```java
-import java.util.ArrayList;
-import java.util.List;
+import io.seata.spring.annotation.GlobalTransactional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-public class SagaDemo {
+@Service
+public class OrderPlaceService {
 
-    // 每一步都是本地事务，失败就反向执行已成功步骤的补偿
-    interface Step {
-        void execute();
+    private static final Logger log = LoggerFactory.getLogger(OrderPlaceService.class);
+    private final InventoryClient inventoryClient;
+    private final AccountClient accountClient;
 
-        void compensate();
+    public OrderPlaceService(InventoryClient inventoryClient, AccountClient accountClient) {
+        this.inventoryClient = inventoryClient;
+        this.accountClient = accountClient;
     }
 
-    static void runSaga(List<Step> steps) {
-        List<Step> finished = new ArrayList<>();
-        try {
-            for (Step step : steps) {
-                step.execute();
-                finished.add(step);
-            }
-        } catch (RuntimeException e) {
-            // 补偿必须幂等：重试、重复投递都可能让同一个补偿执行多次
-            for (int i = finished.size() - 1; i >= 0; i--) {
-                finished.get(i).compensate();
-            }
-            throw e;
-        }
+    // 全局事务入口：只标在发起方，参与方的接口不需要再标全局注解
+    @GlobalTransactional(name = "place-order", rollbackFor = Exception.class)
+    public void place(Long orderId, Long skuId, Long userId) {
+        // 本地事务先落订单，失败会触发全局回滚
+        saveOrder(orderId, skuId);
+        // 远程扣库存与扣款，异常向上抛，由 TC 协调各参与方回滚
+        inventoryClient.deduct(skuId);
+        accountClient.debit(userId);
+        log.info("下单成功 orderId={}", orderId);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void saveOrder(Long orderId, Long skuId) {
+        // 本地库写入订单，这一层仍由 Spring 本地事务控制
     }
 }
 ```
 
-### 项目里的落点
+### 本地消息表：长流程用最终一致代替强一致
 
-`project/project-service` 的跨服务写操作按业务性质分流：强一致要求高的少量场景用 AT，长流程用 Saga 或本地消息表，通知类异步化；`spring-cloud/spring-cloud-openfeign` 调用下游时确保 XID 透传，`spring-data/spring-data-transaction-propagation` 讲的传播行为决定了「内层方法加入外层事务还是另起一个」，这是单库范围内最容易和分布式事务混淆的地方——传播行为只作用于同一个数据源，跨服务它管不到。
+跨公司或长链路场景，强一致代价太高，用本地消息表把「写业务 + 记消息」放进同一本地事务，再异步补偿。
+
+```java
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+@Entity
+class OutboxMessage {
+
+    @Id
+    private Long id;            // 消息主键，兼幂等键
+    private String bizKey;      // 业务唯一键，防止重复投递
+    private String payload;     // 消息内容，JSON 序列化后存储
+    private String status;      // NEW/SENT/FAILED，补偿任务按状态扫描
+    private Integer retryCount; // 已重试次数，超过上限转人工处理
+}
+
+@Service
+public class OutboxService {
+
+    private final OutboxRepository repository;
+    private final TransactionTemplate transactionTemplate;
+
+    public OutboxService(OutboxRepository repository, TransactionTemplate transactionTemplate) {
+        this.repository = repository;
+        this.transactionTemplate = transactionTemplate;
+    }
+
+    public void saveBusinessAndMessage(Long orderId, String json) {
+        // 业务落库与消息落库在同一个本地事务里，保证不会出现「业务成功消息丢失」
+        transactionTemplate.executeWithoutResult(status -> {
+            repository.save(new OutboxMessage(null, "order:" + orderId, json, "NEW", 0));
+        });
+    }
+}
+```
+
+### TCC 参与者：需要精细控制时自己写两段逻辑
+
+TCC 适合资源需要预留、或无法靠数据库回滚的场景；try 预留、confirm 确认、cancel 释放，三件事都要自己保证幂等。
+
+```java
+import io.seata.rm.tcc.api.BusinessActionContext;
+import io.seata.rm.tcc.api.BusinessActionContextParameter;
+import io.seata.rm.tcc.api.TwoPhaseBusinessAction;
+import org.springframework.stereotype.Component;
+
+@Component
+public class InventoryTccAction {
+
+    // try 方法负责预扣库存，cancel 与 confirm 都通过 actionContext 拿到参数
+    @TwoPhaseBusinessAction(name = "inventoryTcc", commitMethod = "confirm", rollbackMethod = "cancel")
+    public boolean tryDeduct(@BusinessActionContextParameter(paramName = "skuId") Long skuId) {
+        // 这里只做库存预留：把可用库存挪到冻结库存，不直接扣减
+        return true;
+    }
+
+    public boolean confirm(BusinessActionContext context) {
+        // 确认阶段把冻结库存真正扣掉，必须保证幂等，重复回调不能多扣
+        return true;
+    }
+
+    public boolean cancel(BusinessActionContext context) {
+        // 取消阶段把冻结库存释放回可用库存，失败由 Seata 重试直到成功
+        return true;
+    }
+}
+```
+
+## 底层它是干嘛的
+
+Seata 里有三个角色：TC 是事务协调器，负责记录全局事务状态并决定提交或回滚；TM 在发起方开启和结束全局事务；RM 管各服务的数据源，负责把本地执行结果登记给 TC。AT 模式把大部分工作藏在框架里：业务方法执行时，RM 拦截本地 SQL 生成 undo log，并把行锁登记为全局锁，二阶段由 TC 通知各 RM 提交或按 undo log 回滚，业务代码几乎不用改。TCC 把控制权交给业务，需要自己实现预留、确认、取消；Saga 则按正向步骤配反向补偿，适合长流程。职责边界是：Seata 管跨服务的一致性协调，本地事务仍旧交给 Spring 的事务管理器，两者是配合而不是替代关系。
 
 ## 追问与加分点
 
-- **AT 和 XA 的区别**：XA 是数据库原生两阶段，一阶段不提交、全程持锁；AT 一阶段直接提交本地事务，靠登记信息事后补偿，锁粒度小、侵入低，但中间态可见，回滚是「补偿」不是「撤销」。
-- **AT 的读隔离怎么保证**：一阶段提交意味着默认隔离弱于单库事务；需要强读时要结合实现提供的机制（例如按官方文档做加锁查询），代价是并发下降，具体隔离规则以所用框架的官方文档为准。
-- **为什么全局事务注解只在入口方法有效**：它靠代理拦截开启全局事务，同类内部方法调用不经过代理，注解不会生效；这和 Spring 声明式事务的代理边界是同一个坑，事务边界要放在能被外部调用的方法上。
-- **MQ 事务消息算不算分布式事务**：算最终一致的一种实现：本地事务和消息发送绑定，消费端幂等，失败靠重试和补偿表兜底，不强求全局原子。
-- **补偿失败了怎么办**：补偿不是 100% 成功的，要有重试、告警和人工处理入口；关键业务应在上游先做资源预留（TCC），把「补偿」变成「释放」。
+- **AT、TCC、Saga、本地消息表怎么选？** 短链路、想少改代码选 AT；需要资源预留或跨异构存储选 TCC；长流程、每步都有补偿选 Saga；跨公司、只能最终一致选本地消息表加对账。
+- **为什么 AT 不能让所有场景都用？** 它会持有全局锁，长事务会阻塞其它事务；中间态对其它事务可见，隔离性弱于单机事务。并发高、链路长时性能代价明显。
+- **什么时候不该用强一致？** 通知、积分、报表、跨公司结算这类业务允许延迟，用最终一致更稳；强一致只留给下单、支付扣款这类不可回滚的核心链路。
+- **本地消息表的关键是什么？** 业务与消息同库同事务、消息状态机可追踪、消费端幂等、失败可重试并有人工兜底。缺一项就会出现丢消息或重复消费。
+- **分布式事务和本地事务的关系？** 全局事务只协调跨服务结果，每个服务内部的原子性仍由 `@Transactional` 保证；把本地事务写对是使用 Seata 的前提。
 
 ## 别踩的坑
 
-- 补偿信息没落库或数据源没接好：现象是全局回滚时无据可依、事务只能半成功，原因是 SQL 没被代理拦截，修法是接好代理数据源并确认 undo 日志表有数据。
-- 把耗时长、调用第三方接口的操作塞进全局事务：现象是资源锁和连接持有时间被拉长、故障面扩大，原因是事务边界画得太大，修法是把外部调用移出事务，用最终一致处理。
-- 异步线程、消息消费里访问数据库却没传全局事务上下文：现象是以为还在全局事务里、实际早已脱离、回滚管不到，原因是 XID 没有透传，修法是手动传递上下文或把这些动作改成显式补偿。
-- 补偿逻辑不幂等：现象是重试一次就多退一次款、多扣一次库存，原因是补偿没有做去重与状态校验，修法是补偿前查状态或加唯一键。
-- 一阶段提交后中间态被其他事务读到：现象是列表页出现「已扣库存但未生成订单」的脏数据，原因是 AT 隔离性弱，修法是业务上做状态机约束或采用 TCC 预留。
-- 以为 `@Transactional` 能跨服务生效：现象是下游异常后上游数据没回滚，原因是不是同一个数据源、没有全局事务，修法是明确分布式事务边界并选择合适方案。
+- **启动报找不到事务分组**：现象是启动失败，提示 no available service 或 vgroup mapping 不存在。原因是 `seata.tx-service-group` 与 `seata.service.vgroup-mapping` 的 key 不一致，或 TC 侧没有对应集群；修法是让两处字符串完全一致，并确认 TC 注册到了同一个注册中心。
+- **全局事务回滚不彻底**：现象是部分服务数据已回滚、部分没动。原因是参与方方法吞了异常、没把异常抛给 TM，或参与方用了异步线程执行 SQL；修法是让异常向上抛，参与方保持同步执行并确认 `@Transactional` 生效。
+- **消息重复消费**：现象是用户收到两条相同通知。原因是本地消息表重试没有幂等控制；修法是消费端用 bizKey 做唯一约束或幂等表，重试前先查状态，别只靠「理论上不会重复」。
+- **把所有链路都套上全局事务**：现象是接口 RT 明显变长、数据库锁等待增多。原因是长链路持有全局锁，未考虑一致性要求；修法是只对核心写链路开启，其余改成本地消息表或补偿任务。

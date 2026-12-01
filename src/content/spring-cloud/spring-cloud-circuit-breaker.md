@@ -4,124 +4,201 @@ topic: spring-cloud
 title: 熔断限流：Sentinel 与 Resilience4j
 level: 进阶
 readingMinutes: 9
-summary: 熔断是状态机，限流是令牌桶；Spring 抽象统一接口，选型看规则要不要动态下发。
-tags: [熔断, 限流, Resilience4j]
+summary: 把熔断、限流、隔离三件事分开讲清，给出 Resilience4j 的配置与兜底写法，以及 Sentinel 的适用场景。
+tags: [熔断, 限流, Resilience4j, Sentinel]
 sources:
   - https://docs.spring.io/spring-cloud-circuitbreaker/reference/3.3/spring-cloud-circuitbreaker-resilience4j.html
   - https://docs.spring.io/spring-cloud-circuitbreaker/reference/3.3/spring-cloud-circuitbreaker-resilience4j/circuit-breaker-properties-configuration.html
   - https://docs.spring.io/spring-cloud-circuitbreaker/reference/3.3/spring-cloud-circuitbreaker-resilience4j/bulkhead-pattern-supporting.html
 related:
-  - spring-cloud/spring-cloud-openfeign
   - project/project-service
   - interview/interview-async-threadpool
+  - spring-cloud/spring-cloud-openfeign
 ---
 
 ## 一句话答案
 
-Spring Cloud Circuit Breaker 只提供抽象：你注入 `CircuitBreakerFactory`，用它按名字创建 `CircuitBreaker`，再把一次远程调用包进 `run(要执行的逻辑, 失败后的降级逻辑)`。具体实现由 starter 决定，`spring-cloud-starter-circuitbreaker-resilience4j` 用 Resilience4j 扛状态机和线程池隔离；Sentinel 走 Spring Cloud Alibaba 的 starter。选型关键不在功能多少，而在规则怎么下发：Resilience4j 的规则跟着配置文件与配置中心走；Sentinel 在规则动态下发上更强调控制台与配置中心，具体能力以 Sentinel 官方文档为准。
+熔断、限流、隔离解决的是三个不同问题：熔断看失败率，失败率超阈值就打开断路器，请求直接走兜底；限流看速率，超过 QPS 就拒绝；隔离限制并发资源，避免下游慢拖垮整个线程池。Spring Cloud CircuitBreaker 只定抽象接口，具体实现选 Resilience4j 或 Sentinel。Resilience4j 轻量、配置在本地或配置中心，适合大多数微服务；Sentinel 带控制台、规则可动态下发，适合需要热更新规则和流控观测的团队。熔断必须配兜底方法，否则请求失败只是换了个异常。
 
-## 展开讲
+## 配置清单
 
-以下机制以 Spring Cloud CircuitBreaker 3.3（Resilience4j 实现）为基线核对；官方参考文档当前展示 latest 版本，语义与 3.3 一致。
+Resilience4j 实例参数、超时、隔离开关和 Sentinel 接入都在表里，阈值类配置要先明确要保护的是失败率还是速率。
 
-### 抽象层只做三件事：建熔断器、执行、降级
+| 配置项 | 默认值 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `resilience4j.circuitbreaker.instances.<name>.sliding-window-size` | 100 | 统计窗口大小 | 计数窗口按次数算，时间窗口另配 |
+| `resilience4j.circuitbreaker.instances.<name>.failure-rate-threshold` | 50 | 失败率阈值（百分比） | 达到即从关闭态转打开态 |
+| `resilience4j.circuitbreaker.instances.<name>.minimum-number-of-calls` | 100 | 最少调用次数 | 样本不足时不触发熔断 |
+| `resilience4j.circuitbreaker.instances.<name>.wait-duration-in-open-state` | 60s | 打开态保持时长 | 到期后进入半开态放少量请求 |
+| `resilience4j.circuitbreaker.instances.<name>.permitted-number-of-calls-in-half-open-state` | 10 | 半开态放行请求数 | 全部成功才关闭熔断 |
+| `resilience4j.timelimiter.instances.<name>.timeout-duration` | 1s | 调用超时时间 | 超时按失败计入熔断统计 |
+| `resilience4j.bulkhead.instances.<name>.max-concurrent-calls` | 25 | 信号量隔离的最大并发 | 超过直接拒绝，不排队 |
+| `spring.cloud.openfeign.circuitbreaker.enabled` | false | 让 Feign 调用接入熔断 | 开启后 Feign 方法才会被断路器包裹 |
+| `spring.cloud.sentinel.transport.dashboard` | 无 | Sentinel 控制台地址 | 规则与监控都靠它下发和查看 |
+| `@CircuitBreaker` | 无 | 给方法声明断路器与兜底方法 | name 对应 instances 实例名 |
+| `@SentinelResource` | 无 | 声明 Sentinel 资源与兜底 | value 是资源名，blockHandler 处理限流 |
 
-核心接口就 `CircuitBreakerFactory`、`CircuitBreaker`、`ReactiveCircuitBreaker` 这几个，`create(String id)` 按名字取一个实例，名字既是隔离边界也是配置索引；阻塞式用 `run(Supplier, Function<Throwable, T>)`，响应式用 `ReactiveCircuitBreaker.run(Mono, Function)`。好处是业务代码只依赖抽象，换实现不改调用点；代价是抽象只覆盖「熔断 + 降级」，线程池隔离、限流要靠底层实现的能力。
+## 用法与示例
 
-`run` 的第二个参数是降级函数，参数是抛出来的异常；只写一个参数的 `run` 不带降级，失败直接把异常抛出去。降级函数里不该再调用同一个下游，否则熔断器打开时降级本身又失败，异常会变得更难读。
+### yaml 配置一个稳定的熔断实例
 
-### 一次被熔断保护的调用时序
+先用实例名把参数定下来：窗口够大、最少调用数合理，熔断才不会被一两次抖动误触发。
 
-1. 业务代码调用 `circuitBreaker.run(supplier, fallback)`，id 通常是下游服务名或接口名。
-2. 熔断器先判断当前状态：CLOSED 放行，OPEN 直接走降级，HALF_OPEN 只放有限的试探请求。
-3. 放行后交给 TimeLimiter 包一层限时执行（默认启用）。
-4. 调用远程服务，结果交给滑动窗口统计：成功记成功，异常与超时记失败。
-5. 失败率超过阈值或慢调用比例超限，熔断器切到 OPEN，并记录打开时间。
-6. OPEN 持续 `waitDurationInOpenState` 后自动转 HALF_OPEN，试探成功回 CLOSED，失败回到 OPEN。
+```yaml
+resilience4j:
+  circuitbreaker:
+    instances:
+      inventory:
+        sliding-window-size: 20            # 统计最近 20 次调用，窗口越小对抖动越敏感
+        failure-rate-threshold: 50         # 失败率超过 50% 就打开熔断，接口快速失败
+        minimum-number-of-calls: 10        # 至少 10 次调用才开始统计，避免冷启动误熔断
+        wait-duration-in-open-state: 30s   # 打开 30 秒后进入半开态，尝试放行探测请求
+        permitted-number-of-calls-in-half-open-state: 5  # 半开态最多放 5 个请求探测
+  timelimiter:
+    instances:
+      inventory:
+        timeout-duration: 2s               # 超过 2 秒算失败，慢调用同样计入熔断统计
+```
 
-第 3 步是常被忽略的：没有 TimeLimiter 或下层没有超时，慢调用会一直占着线程，熔断器根本统计不到「失败」，只会看到调用一直不返回。
+### @CircuitBreaker + fallback：注解式兜底
 
-### Resilience4j 的核心是状态机加计数器
-
-熔断器在 CLOSED、OPEN、HALF_OPEN 之间流转：CLOSED 阶段按滑动窗口统计失败率，超过阈值进 OPEN 直接拒绝；等待一段时间后进 HALF_OPEN，只放少量试探请求，成功就回 CLOSED，失败继续 OPEN。配置里常调的是 `slidingWindowSize` 窗口大小、`failureRateThreshold` 失败率阈值、`waitDurationInOpenState` 打开后等多久、`permittedNumberOfCallsInHalfOpenState` 半开时允许几个试探请求，窗口还能设成基于次数或基于时间。Spring Cloud 这边把配置分成三层，优先级从高到低是方法（实例 id）配置、服务（group）配置、全局默认配置，并且**配置文件优先于 Java 里的 `Customizer`**。另外 TimeLimiter 默认是启用的，每次执行都有时间上限，不想要可以设 `spring.cloud.circuitbreaker.resilience4j.disable-time-limiter=true`。
-
-配置有两条路：一是 `application.yml` 里的 `resilience4j.circuitbreaker.instances.<id>.*`，二是 Spring Cloud 的 `spring.cloud.circuitbreaker.resilience4j.*` 默认值加 `CircuitBreakerFactory` 的 `configureDefault`。两条路都能用，但同一个参数在两处都配时，牢记「谁覆盖谁」：Spring Cloud 的属性只给默认值，实例级 yaml 更具体。排查阈值不生效时，先确认熔断器 id 与配置 key 完全一致。
-
-| 状态 | 是否放行 | 何时切换 |
-| --- | --- | --- |
-| CLOSED | 全部放行 | 失败率/慢调用率超阈值 → OPEN |
-| OPEN | 全部拒绝，走降级 | 等待期结束 → HALF_OPEN |
-| HALF_OPEN | 放 `permittedNumberOfCalls` 个试探 | 成功回 CLOSED，失败回 OPEN |
-
-慢调用比例是另一个阈值维度（`slowCallRateThreshold` + `slowCallDurationThreshold`），它解决「调用没报错但很慢」的场景——这类问题在失败率上完全看不出来，却足以拖垮线程池。
-
-### 限流和隔离是另一套东西
-
-熔断解决「下游已经坏了，别再打」；限流解决「自己别被打爆」；隔离解决「一个慢依赖别占满所有线程」。Resilience4j 用 Bulkhead 做隔离，Signal 型的信号量隔离成本低但不控排队，ThreadPool 型给每个依赖独立线程池，代价是线程上下文切换和池大小难调。Sentinel 的定位更偏「流控与熔断的平台化」：规则可以通过独立控制台或配置中心下发，支持哪些规则类型、规则如何持久化以 Sentinel 官方文档为准，本文不展开它的能力清单；这是它在国内团队里流行的主要原因。反过来，Resilience4j 是纯库、无额外进程，规则随应用配置走，和 Spring 官方抽象结合更紧。
+注解方式最省事，name 指向上面配置的实例，fallback 方法签名要与原方法一致、最后多一个异常参数。
 
 ```java
-public class BreakerDemo {
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
 
-    enum State { CLOSED, OPEN, HALF_OPEN }
+@Service
+public class InventoryService {
 
-    // 熔断器本质是状态机：失败率超阈值就打开，等一段时间放少量请求试探
-    static final class Breaker {
-        private final int failureThreshold;
-        private final long openMillis;
-        private int failures;
-        private State state = State.CLOSED;
-        private long openedAt;
+    private static final Logger log = LoggerFactory.getLogger(InventoryService.class);
 
-        Breaker(int failureThreshold, long openMillis) {
-            this.failureThreshold = failureThreshold;
-            this.openMillis = openMillis;
-        }
+    // name 对应 resilience4j.circuitbreaker.instances 下的实例名
+    @CircuitBreaker(name = "inventory", fallbackMethod = "fallback")
+    public int queryStock(Long skuId) {
+        // 真实调用远程库存服务；抛异常或超时都会计入熔断统计
+        return remoteStock(skuId);
+    }
 
-        synchronized boolean allow() {
-            if (state == State.OPEN && System.currentTimeMillis() - openedAt >= openMillis) {
-                state = State.HALF_OPEN;
-            }
-            return state != State.OPEN;
-        }
+    // 兜底方法参数列表要和原方法一致，最后多一个 Throwable 接收失败原因
+    public int fallback(Long skuId, Throwable ex) {
+        // 记录失败原因并返回安全默认值，调用方拿到的是降级结果而不是异常
+        log.warn("查询库存失败，走兜底 sku={} 原因={}", skuId, ex.getMessage());
+        return 0;
+    }
 
-        synchronized void record(boolean success) {
-            if (success) {
-                failures = 0;
-                state = State.CLOSED;
-                return;
-            }
-            failures++;
-            if (state == State.HALF_OPEN || failures >= failureThreshold) {
-                state = State.OPEN;
-                openedAt = System.currentTimeMillis();
-            }
-        }
-
-        synchronized State state() {
-            return state;
-        }
+    private int remoteStock(Long skuId) {
+        // 真实项目里这里是 Feign 或 RestClient 调用
+        return 1;
     }
 }
 ```
 
-### 项目里的落点
+### CircuitBreakerFactory：编程式熔断
 
-`project/project-service` 里的跨服务调用都要有降级路径：查询类降级返回空列表或缓存值，写操作降级返回明确的「稍后重试」，不能静默成功。`spring-cloud/spring-cloud-openfeign` 负责发出请求并配超时，熔断器负责统计与切断，`interview/interview-async-threadpool` 里的线程池隔离原则同样适用于 Bulkhead——一个慢依赖不该占用整条线程池。项目约定：熔断器 id 用服务名，降级逻辑写日志和指标，阈值先按经验值上线再用真实数据调。
+不想依赖注解、或需要按租户动态选择实例时，用 Spring 的 CircuitBreakerFactory 手动包一层。
+
+```java
+import org.springframework.cloud.client.circuitbreaker.CircuitBreaker;
+import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
+import org.springframework.stereotype.Service;
+
+@Service
+public class PriceService {
+
+    private final CircuitBreakerFactory<?, ?> circuitBreakerFactory;
+
+    public PriceService(CircuitBreakerFactory<?, ?> circuitBreakerFactory) {
+        this.circuitBreakerFactory = circuitBreakerFactory;
+    }
+
+    public String queryPrice(Long skuId) {
+        // create 的第一个参数是实例名，second 参数是失败时的兜底逻辑
+        CircuitBreaker breaker = circuitBreakerFactory.create("price");
+        return breaker.run(
+                () -> remotePrice(skuId),
+                // 兜底 lambda 收到异常，返回缓存价或默认值，避免调用方直接失败
+                ex -> "0.00");
+    }
+
+    private String remotePrice(Long skuId) {
+        // 真实项目里调用价格中心
+        return "9.90";
+    }
+}
+```
+
+### TimeLimiter 与 Feign：给远程调用加超时熔断
+
+Feign 默认不接熔断，打开开关后配合 TimeLimiter 才能让慢调用触发降级，不然线程会一直挂住。
+
+```yaml
+spring:
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true    # 默认 false；开启后 Feign 方法才会被断路器与超时器包裹
+      client:
+        config:
+          default:
+            connectTimeout: 1000    # 建连超时，单位毫秒，连不上要立刻失败
+            readTimeout: 2000       # 读超时，超过就抛异常并计入熔断失败率
+resilience4j:
+  timelimiter:
+    instances:
+      ProductClient:
+        timeout-duration: 3s        # Feign 客户端名对应实例名，远程调用超过 3 秒即失败
+```
+
+### @SentinelResource：限流与熔断的 Sentinel 写法
+
+Sentinel 的资源名独立于方法名，限流规则按资源配；blockHandler 处理被限流的请求，fallback 处理业务异常。
+
+```java
+import com.alibaba.csp.sentinel.annotation.SentinelResource;
+import com.alibaba.csp.sentinel.slots.block.BlockException;
+import org.springframework.stereotype.Service;
+
+@Service
+public class CouponService {
+
+    // value 是资源名，限流规则按这个资源名配置；blockHandler 处理被限流的情况
+    @SentinelResource(value = "couponQuery", blockHandler = "blocked")
+    public String queryCoupon(Long userId) {
+        // 真实业务调用；异常会走 fallback，被限流会走 blockHandler
+        return remoteCoupon(userId);
+    }
+
+    // 限流兜底：参数与原方法一致，最后多一个 BlockException
+    public String blocked(Long userId, BlockException ex) {
+        // 这里返回提示或排队结果，不要抛异常，避免把压力继续传下去
+        return "当前查询人数较多，请稍后重试";
+    }
+
+    private String remoteCoupon(Long userId) {
+        // 真实项目里调用优惠券中心
+        return "COUPON-1";
+    }
+}
+```
+
+## 底层它是干嘛的
+
+熔断器维护一个滑动窗口，每次调用把成功、失败、超时记进统计；失败率超过阈值且样本足够时切换到打开态，之后一段时间内的请求直接走兜底，不再打到下游。打开态持续到等待时长结束，进入半开态放少量请求探测，探测成功就关闭，失败就再次打开。限流器用令牌桶或滑动窗口控制速率，超出的请求被拒绝而不是排队。隔离分两种：线程池隔离给每个依赖独立线程池，代价是线程切换与内存；信号量隔离只计并发数，轻量但挡不住慢调用占线程。Spring Cloud 的抽象层只定义 CircuitBreaker 与工厂接口，Resilience4j 和 Sentinel 各自提供实现和监控。
 
 ## 追问与加分点
 
-- **熔断、降级、限流、隔离的区别**：熔断看失败率自动切断；降级是切断后返回兜底结果；限流控制进入速率；隔离限制单个依赖能占多少资源。四件事常一起用，但不能互相替代。
-- **半开状态为什么要限制请求数**：下游刚恢复时如果一次放全量流量，很可能再次把它打挂。`permittedNumberOfCallsInHalfOpenState` 就是试探预算，设太大等于没有保护。
-- **Sentinel 的规则重启就丢怎么办**：默认规则在内存，要接 Nacos 这类配置中心做持久化，并在应用启动时拉取；不持久化就只能算临时演练。
-- **和 Feign、Gateway 怎么配合**：Feign 侧可以配 fallback 走熔断器，Gateway 有 CircuitBreaker 过滤器；注意别在两层都包超时和重试，请求会被放大。
-- **熔断阈值设多少合适**：没有通用数字。先看历史失败率与 P99，把阈值设得比正常波动高一点；阈值太低会频繁误断，太高等于没开。开完要观察 OPEN 的持续时间与恢复次数。
-- **熔断器打开后流量去哪了**：全部走降级函数，不再发出请求。降级里如果还调用同一个下游，等于绕过了熔断，必须避免。
+- **熔断和限流的区别？** 熔断看失败率和慢调用，目的是止损并给下游恢复时间；限流看请求速率，目的是保护自身容量。两者常一起用，但阈值和触发条件完全不同。
+- **线程池隔离和信号量隔离怎么选？** 下游慢且不可控时用线程池隔离，能真正隔离阻塞；追求低开销、调用本身很快时用信号量隔离，注意它挡不住线程被占满。
+- **熔断打开后请求去哪了？** 直接走 fallback 或抛出 CallNotPermittedException；所以兜底方法必须存在且返回安全值，否则等于把异常换了个名字。
+- **Resilience4j 和 Sentinel 怎么选？** 规则稳定、想少引入组件选 Resilience4j；需要控制台动态改规则、看实时 QPS 和链路选 Sentinel，代价是多一个控制台和客户端依赖。
+- **半开态为什么重要？** 它决定恢复是否谨慎：只放少量请求探测，成功才关闭；没有半开态就容易在依赖刚恢复时被瞬时流量再次打挂。
 
 ## 别踩的坑
 
-- 只配了熔断阈值，没配 TimeLimiter 或 Feign 超时：现象是慢调用一直占着线程、熔断器统计不到「超时失败」，原因是没有时间上限，修法是配超时与 TimeLimiter 并确认慢调用能记进窗口。
-- 降级逻辑里把异常吞掉、不打日志：现象是线上只看得到兜底值，根因永远查不到，原因是降级没有记录原始异常，修法是在降级里打日志、记指标并保留异常信息。
-- 各处 `create("order")` 名字不一致：现象是每个调用点一个熔断器、统计全是碎的，原因是 id 未统一，修法是按服务名统一定义并抽成常量。
-- Sentinel 规则只在控制台改、不落配置中心：现象是重启后限流形同虚设，原因是规则没有持久化，修法是接配置中心并在启动时加载。
-- 熔断器与重试同时开：现象是一次失败被放大成多次调用、下游雪崩更快，原因是重试发生在熔断判定之外，修法是明确只在一层重试或设置总次数预算。
-- 熔断器包住本地方法而非远程调用：现象是熔断器几乎不触发或误触发，原因是统计的失败来源不对，修法是把熔断包在真正可能失败的远程调用边界上。
+- **熔断不触发**：现象是下游持续报错但断路器一直是关闭态。原因是 `minimum-number-of-calls` 太大样本不够，或异常被 try-catch 吞掉没进统计；修法是调小最少调用数，并确认异常真的抛到被注解的方法外。
+- **配了 fallback 却还是抛异常**：现象是走不到兜底方法。原因是 fallback 方法签名不匹配（参数或异常类型对不上），或方法不是 public；修法是让参数列表与原方法一致并追加 Throwable，同时保持可访问性。
+- **Feign 开启熔断后全部超时**：现象是打开 `spring.cloud.openfeign.circuitbreaker.enabled` 后调用变慢。原因是 TimeLimiter 默认超时比 Feign 的 readTimeout 短，请求被提前中断；修法是让 TimeLimiter 略大于读超时，或给对应客户端单独配置。
+- **限流把整条链路限死**：现象是配置限流后正常用户也大量被拒。原因是 KeyResolver 返回固定值或按 IP 维度切得太粗；修法是按用户、租户或接口维度设计 key，并在压测中验证桶容量。

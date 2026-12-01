@@ -3,114 +3,178 @@ id: spring-circular-dependency
 topic: spring-core
 title: 循环依赖：三级缓存到底解决了什么
 level: 进阶
-readingMinutes: 9
-summary: 说清单例 setter 循环依赖靠三级缓存如何提前暴露引用、构造器循环为什么直接失败，以及为什么不该把它当设计目标。
-tags: [循环依赖, 三级缓存, BeanCurrentlyInCreationException]
+readingMinutes: 8
+summary: 讲清循环依赖在单例池里的形成过程、三级缓存的提前暴露机制，以及构造器注入为何救不了。
+tags: [循环依赖, 三级缓存, 提前暴露, 构造器注入]
 sources:
   - https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-collaborators.html
   - https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-lazy-init.html
+  - https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html
 related:
-  - project/project-service
   - interview/interview-circular-dependency
+  - project/project-service
   - spring-core/spring-aop
 ---
 
 ## 一句话答案
 
-Spring 只能解决「单例 + setter 或字段注入」的循环依赖，手段是提前暴露未初始化完的对象引用：容器先把刚创建、属性还没填的 Bean 放进缓存，另一个 Bean 需要它时先拿到这个早期引用，等两边都装配完再继续。构造器注入的循环没有「先有鸡还是先有蛋」的缝，启动时直接抛 `BeanCurrentlyInCreationException`。这是容错机制，不是设计目标。
+循环依赖是 A 依赖 B、B 又依赖 A 的引用闭环。Spring 只对「单例 + setter/字段注入」这一种形态解环：A 实例化后先把一个能解析出 A 的对象工厂放进三级缓存，再去创建 B，B 注入 A 时拿到的是提前暴露的引用，等 B 创建完，再把真正的 A 填完属性放进单例池。构造器注入没有这个窗口，必须拿到完整的对方才能 new，所以直接启动失败。Boot 2.6 起默认禁止循环依赖，setter 环也会被拦下，需要显式打开开关；更好的做法是拆依赖或用 `@Lazy` 延迟一方。
 
-## 展开讲
+## 配置清单
 
-本文引用的 Spring Framework 参考文档为 latest 页面，语义已按 Framework 6.2 基线核对。
+解环开关、延迟注解和几个会放大问题的配置都在这里，先看前两行再考虑改代码。
 
-### 1. 三级缓存各自是什么
+| 配置项 | 默认值 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `spring.main.allow-circular-references` | false | 是否允许容器自动解开单例循环依赖 | Boot 2.6 起默认 false，setter 环也会启动失败 |
+| `spring.main.lazy-initialization` | false | 全局延迟初始化，间接掩盖部分依赖冲突 | 排障时应关闭，避免环在运行期才暴露 |
+| `@Lazy` | true（注解 value 默认值） | 给注入点加延迟代理，创建顺序被推迟 | 只打断一边就能解环；构造器参数上也能用 |
+| `@Lazy(false)` | 无 | 在全局延迟初始化下强制某个 Bean 立即创建 | 用来单独恢复关键 Bean 的启动期校验 |
+| `@Autowired(required)` | true | 按类型注入，required=false 找不到时留空 | 置 false 会让环表现成空指针而不是启动失败 |
+| `@DependsOn` | 无 | 强制先创建指定 Bean | 只调整创建顺序，解不开真正的环 |
+| `@Primary` | 无 | 同类型多候选时选默认实现 | 环里有两个实现时先收敛候选，避免误判 |
+| `@Scope("prototype")` | singleton | 指定作用域 | prototype 的环容器不缓存提前引用，解不了 |
 
-它是单例注册表 `DefaultSingletonBeanRegistry` 的实现细节，官方参考文档只描述行为、不讲这三张表，所以要把「文档承诺」和「源码实现」分开说：
+## 用法与示例
 
-- 一级缓存 `singletonObjects`：成品单例，完全初始化好的 Bean。
-- 二级缓存 `earlySingletonObjects`：提前暴露的早期引用，也就是已经实例化但还没完成属性填充和初始化的对象。
-- 三级缓存 `singletonFactories`：`ObjectFactory` 工厂，真正决定「提前暴露的是原对象还是它的代理」。
+### setter 注入形成的环：能解，但要打开开关
 
-另外还有一个 `singletonsCurrentlyInCreation` 集合，记录当前线程正在创建哪些 Bean，用来检测环和抛 `BeanCurrentlyInCreationException`。
-
-### 2. 一次循环依赖的完整流程
-
-创建 A，实例化 A，在 `populateBean` 之前调用 `addSingletonFactory` 把 A 的 ObjectFactory 放进三级缓存；填充 A 的属性时发现依赖 B，转去创建 B；填充 B 的属性时发现依赖 A，`getSingleton("a", true)` 走到三级缓存的工厂，工厂被调用产出 A 的早期引用（必要时提前生成代理），放进二级缓存并清掉三级；B 拿着这个引用完成初始化，进入一级缓存；A 再用 B 完成初始化，也进入一级缓存。二级缓存的价值是避免同一个 Bean 被反复调用工厂，早期引用一旦生成就缓存住。
-
-源码上要能说出三个方法：`addSingletonFactory`（暴露工厂）、`getSingleton(String, boolean allowEarlyReference)`（先查一二级，再回退三级）、`getEarlyBeanReference`（让 `SmartInstantiationAwareBeanPostProcessor` 提前生成代理）。
-
-### 3. 为什么是三级而不是两级
-
-因为提前暴露的可能不是原始对象，而是代理对象。工厂里可以调用 `getEarlyBeanReference`，让 `SmartInstantiationAwareBeanPostProcessor`（比如 AOP 的 `AbstractAutoProxyCreator`）在必要时提前生成代理。如果只需要原始对象，两级缓存也够；Spring 用 ObjectFactory 把「要不要代理」这个决策推迟到真正被依赖的那一刻，这就是第三级存在的意义。
-
-下面的纯 Java 代码模拟「先实例化、再回填」的提前暴露过程：
+A、B 互相 setter 注入时，容器在 A 实例化后就能提前暴露引用，理论上可解；但 Boot 2.6 起默认关掉了这条路。
 
 ```java
-public class CircularDemo {
-    static class ServiceA {
-        private ServiceB b;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
-        void setB(ServiceB b) {
-            this.b = b;
-        }
+@Service
+public class OrderService {
 
-        String hello() {
-            return "A";
-        }
+    private PaymentService paymentService;
+
+    // setter 注入发生在实例化之后，容器有机会先暴露未完成初始化的 A 再创建 B
+    @Autowired
+    public void setPaymentService(PaymentService paymentService) {
+        this.paymentService = paymentService;
     }
 
-    static class ServiceB {
-        private final ServiceA a;
+    public void submit() {
+        // 运行期两个引用都已填好，业务代码感知不到中间的半成品阶段
+        paymentService.charge();
+    }
+}
 
-        ServiceB(ServiceA a) {
-            this.a = a;
-        }
+@Service
+class PaymentService {
 
-        String hello() {
-            return "B -> " + a.hello();
-        }
+    private OrderService orderService;
+
+    // 反向依赖同样走 setter，形成 A 与 B 的引用闭环
+    @Autowired
+    public void setOrderService(OrderService orderService) {
+        this.orderService = orderService;
     }
 
-    public static void main(String[] args) {
-        // 对应 addSingletonFactory 提前暴露：a 先实例化，依赖还是 null
-        ServiceA a = new ServiceA();
-        // B 在构造时拿到 A 的早期引用
-        ServiceB b = new ServiceB(a);
-        // 回填，两边都装配完成
-        a.setB(b);
-        System.out.println(b.hello());
-        System.out.println("a 是否持有 b: " + (a.b == b));
+    public void charge() {
+        // 调用时 orderService 已经完成注入，不会拿到 null
     }
 }
 ```
 
-ServiceA 先实例化，此时 b 还是 null；ServiceB 构造时拿到的 a 就是早期引用；等 b 建好再回填给 a。这就是 setter 循环依赖能走通的原因，也是「对象已经存在、但还没完全初始化」的真实含义。
+### 构造器注入形成的环：直接启动失败
 
-### 4. 构造器为什么不行
+构造器要求创建 A 之前先拿到完整的 B，B 又要求完整的 A，容器没有可提前暴露的对象，于是抛异常。
 
-A 的构造器要 B，B 的构造器要 A，两个对象都必须在对方构造完成前存在，没有提前暴露的窗口，容器只能检测到正在创建中的 Bean 并抛异常。文档在 factory-collaborators 里写得很清楚：构造器注入的循环依赖会在运行时被检测到，抛出 `BeanCurrentlyInCreationException`。文档同时说 setter 注入虽然能绕过，但并不推荐，因为循环依赖通常意味着职责划分有问题，而且一个 Bean 被注入时另一个还没完全初始化，行为会依赖初始化顺序。
+```java
+import org.springframework.stereotype.Service;
 
-### 5. @Lazy 与关闭开关
+@Service
+public class AService {
 
-给注入点加 `@Lazy` 后，容器注入的是一个延迟解析的代理：`ContextAnnotationAutowireCandidateResolver#buildLazyResolutionProxy` 生成代理，真正调用时才去容器拿 Bean，从而把创建时机错开。它解决的是启动期的依赖环，不是运行期语义问题。另外，Spring Boot 2.6 起默认禁止循环依赖（`spring.main.allow-circular-references=false`），要开启得显式配置，这是 Boot 的默认值变化，不是 Framework 强制的。
+    private final BService bService;
 
-### 6. 和相邻模块的差异
+    // 构造器注入在实例化阶段就要拿到 B，此时 A 还只是个待创建的定义，没有引用可暴露
+    public AService(BService bService) {
+        this.bService = bService;
+    }
+}
 
-构造器注入的循环属于设计问题，见 `spring-ioc-di`；AOP 与事务代理会让「早期引用还是最终代理」的判断变复杂，见 `spring-aop` 与 `spring-transaction`；Boot 启动失败时如何定位到具体 Bean，见 `spring-boot-startup`。项目里 service 之间互相注入形成环，通常说明事务边界或职责边界需要重画（落点见 `project/project-service`）。
+@Service
+class BService {
+
+    private final AService aService;
+
+    // B 又要求完整的 A，两边互相等待，启动时直接抛 BeanCurrentlyInCreationException
+    public BService(AService aService) {
+        this.aService = aService;
+    }
+}
+```
+
+### 用 @Lazy 打断其中一边
+
+给注入点加 `@Lazy`，容器注入的是延迟代理，真正调用时才去容器取目标对象，环就被推迟到运行期。
+
+```java
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Service;
+
+@Service
+public class NotifyService {
+
+    private final AuditService auditService;
+
+    // @Lazy 让容器注入一个延迟代理，创建 NotifyService 时不必先创建 AuditService
+    public NotifyService(@Lazy AuditService auditService) {
+        this.auditService = auditService;
+    }
+
+    public void send() {
+        // 第一次真正调用时才解析目标 Bean，此时对方通常已经创建完成
+        auditService.record();
+    }
+}
+
+@Service
+class AuditService {
+
+    private final NotifyService notifyService;
+
+    // 只打断一边就够了，另一边保持正常构造器注入
+    public AuditService(NotifyService notifyService) {
+        this.notifyService = notifyService;
+    }
+
+    public void record() {
+        // 记录审计日志，调用链可回环到 NotifyService
+    }
+}
+```
+
+### 用 yaml 显式打开循环依赖开关
+
+迁移遗留项目时可能暂时需要打开开关，但要清楚它只是让容器容忍环，不是把设计问题解决掉。
+
+```yaml
+spring:
+  main:
+    allow-circular-references: true   # 默认 false；仅为兼容旧代码临时打开，新代码不要依赖它
+    lazy-initialization: false        # 保持启动即初始化，让循环依赖在启动期就暴露而不是运行期
+```
+
+## 底层它是干嘛的
+
+容器创建单例 A 时，先反射实例化得到原始对象，在属性填充之前把它的 ObjectFactory 放进三级缓存（singletonFactories），同时把半成品放进二级缓存（earlySingletonObjects）作为提前引用。接着填充属性发现需要 B，转去创建 B；B 填充属性又需要 A，此时从缓存拿到 A 的提前引用（必要时经 ObjectFactory 生成代理），B 顺利完成创建。回到 A，把 B 注入后走完初始化，最后把成品放进一级缓存 singletonObjects。三级缓存的意义在于「延迟决定是否要代理」：只有真的发生循环引用时才调用工厂生成代理对象，避免所有单例都提前代理。构造器注入没有实例化后的窗口，所以解不了；prototype 不缓存提前引用，也解不了。
 
 ## 追问与加分点
 
-- **prototype 为什么解不了**：prototype 不缓存，容器不为它保留早期引用，循环时同样抛 `BeanCurrentlyInCreationException`。
-- **构造器注入加 @Lazy 能启动吗**：能，注入的是代理，构造时不需要真实 Bean 存在。
-- **三级缓存里为什么放 ObjectFactory 而不是实例**：把「是否提前生成代理」延迟到被依赖时，否则所有 Bean 都得提前代理，AOP 的正常流程会被打乱。
-- **循环依赖叠加 AOP 容易错位**：如果提前暴露的是原始对象，后面生成的代理和早期引用就对不上，可能出现「注入的是原对象、容器里是代理」，这正是需要 `getEarlyBeanReference` 的原因。
-- **检测到循环依赖怎么排查**：先看异常里的 Bean 名和创建链，再临时把 `spring.main.allow-circular-references` 打开确认是否真是环，最后决定拆依赖、改事件解耦还是用 `@Lazy`。
-- **@Lazy 注入的是什么**：一个实现接口的代理对象，每次方法调用都去容器取真实 Bean，所以能打破环，但也让「依赖是否已就绪」变得不直观。
+- **三级缓存分别是哪三级？** 一级 singletonObjects 放成品单例；二级 earlySingletonObjects 放提前暴露的半成品；三级 singletonFactories 放能生成提前引用的 ObjectFactory。取用顺序是一级、二级、三级。
+- **为什么需要三级而不是两级？** 为了支持 AOP：工厂可以在真正发生循环引用时才决定生成代理，普通单例不必提前代理，省掉不必要的开销与语义变化。
+- **构造器注入为什么不行？** 构造器参数必须在实例化之前就绪，A 还没实例化，没有对象可提前暴露，只能互相等待并最终报错。
+- **allow-circular-references 打开就万事大吉？** 不是。它只对单例 setter/字段注入生效，prototype 环、构造器环仍然失败；而且掩盖了设计问题，升级 Spring 时容易踩坑。
+- **应该怎么彻底解决？** 优先拆职责，把公共逻辑下沉到第三个 Bean；退一步用 `@Lazy` 只延迟一边；再不行才考虑 `ApplicationContext` 延迟取 Bean，别长期依赖开关。
 
 ## 别踩的坑
 
-- **用字段注入「修好」循环依赖**：现象是启动能过、单测和代理一致性却出问题；原因是把设计问题藏进了注入方式；修法是拆服务边界或事件解耦，别把「能启动」当正确。
-- **以为 @Lazy 让循环依赖彻底消失**：现象是运行期偶发拿不到 Bean 或初始化顺序错乱；原因只是把创建推迟，调用链仍然互相依赖；修法是审视依赖方向，必要时引入第三个协调者。
-- **在 @PostConstruct 里调用循环依赖的另一半**：现象是拿到未完成初始化的对象、偶发空指针；原因是对方可能还停在早期引用阶段；修法是移到 `ApplicationReadyEvent` 或 `SmartInitializingSingleton`。
-- **关掉 allow-circular-references 后启动失败就急着开开关**：现象是启动直接报 `BeanCurrentlyInCreationException`；原因是环确实存在；修法是先按异常里的创建链拆环，而不是关掉检测。
-- **把「能解决循环依赖」当 Spring 的优点讲**：文档明确不推荐，Boot 默认也禁了；这属于兼容历史代码的容错能力。
+- **setter 环启动报 BeanCurrentlyInCreationException**：现象是两个 Service 互相注入后应用起不来。原因是 Boot 2.6 起 `spring.main.allow-circular-references` 默认 false；修法是优先拆依赖或用 `@Lazy` 打断一边，确认必须兼容旧代码时才打开开关。
+- **构造器环里加 @Lazy 位置写错**：现象是仍然启动失败。原因是 `@Lazy` 加在了字段或类上，而构造器参数注入需要标在参数上；修法是把 `@Lazy` 放到构造器参数前，或改为 setter 注入。
+- **全局延迟初始化后问题延后爆发**：现象是启动很快、第一次调用才报空指针或栈溢出。原因是 `spring.main.lazy-initialization=true` 把创建推迟，环在运行期才显形；修法是排障时关掉全局延迟初始化，只对确需的 Bean 用 `@Lazy`。
+- **以为打开开关就安全**：现象是本地能起、线上换个调用顺序就出问题。原因是开关只容忍特定的环形态，prototype 和构造器环依旧失败；修法是把环当成设计信号，拆成单向依赖。

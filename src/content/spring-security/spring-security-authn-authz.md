@@ -2,7 +2,7 @@
 id: spring-security-authn-authz
 topic: spring-security
 title: 认证与授权：谁在验身份、谁在判权限
-level: 进阶
+level: 入门
 readingMinutes: 8
 summary: 拆开 AuthenticationManager、AuthenticationProvider、UserDetailsService 的职责，讲清授权规则与 ROLE_ 前缀、方法级注解的使用边界。
 tags: [认证, 授权, UserDetailsService, 方法安全]
@@ -15,129 +15,201 @@ related: [spring-security/spring-security-filter-chain, spring-security/spring-s
 
 ## 一句话答案
 
-认证回答「你是谁」：`AuthenticationManager` 把认证请求交给某个 `AuthenticationProvider`（常见是 `DaoAuthenticationProvider`），Provider 用 `UserDetailsService` 查用户、用 `PasswordEncoder` 校验密码，成功后产出带权限的 `Authentication` 放进 SecurityContext。授权回答「你能做什么」：URL 级靠 `authorizeHttpRequests` 规则，方法级靠 `@PreAuthorize` 这类注解。记住 `hasRole` 会自动加 `ROLE_` 前缀，`hasAuthority` 不会。
+认证回答「你是谁」：`AuthenticationManager` 把认证请求交给某个 `AuthenticationProvider`（常见是 `DaoAuthenticationProvider`），Provider 用 `UserDetailsService` 查用户、用 `PasswordEncoder` 校验密码，成功后产出带权限的 `Authentication` 放进 SecurityContext。授权回答「你能做什么」：URL 级靠 `authorizeHttpRequests` 规则，方法级靠 `@PreAuthorize` 这类注解。记住 `hasRole` 会自动补 `ROLE_` 前缀，`hasAuthority` 不会。
 
-## 展开讲
+## 配置清单
 
-**认证链路。** `AuthenticationManager` 是入口，默认实现 `ProviderManager`，它遍历 provider，谁能处理这个 Authentication 类型就交给谁。`DaoAuthenticationProvider` 依赖 `UserDetailsService` 和 `PasswordEncoder`：UserDetailsService 只负责按用户名加载 UserDetails（用户名、密码哈希、权限、是否锁定或过期），密码比对由 Provider 完成，所以别把校验逻辑塞进 UserDetailsService。
+认证与授权的配置一半在 `HttpSecurity` 的 DSL 里，一半在注解和少量属性上，下面这些是最常出现的：
 
-**认证在源码里的时序**（以数据库用户加 BCrypt 为例）：
+| 配置项 | 默认值 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `@EnableMethodSecurity` | 无 | 开启方法级安全 | 不开启时 @PreAuthorize 完全不会生效 |
+| `@PreAuthorize` | 无 | 方法执行前校验 | 支持 SpEL，可以调用容器里的 Bean |
+| `@PostAuthorize` | 无 | 方法返回后校验 | 能拿到返回值，适合判断资源归属 |
+| `@Secured` | 无 | 旧的注解式角色校验 | 不支持 SpEL，表达式能力弱 |
+| `spring.security.user.name` | user | 自动配置的内存用户名 | 只在没有自定义 UserDetailsService 时生效 |
+| `spring.security.user.password` | 空（启动时随机生成） | 默认用户密码 | 不配置会打印随机密码到启动日志 |
+| `spring.security.user.roles` | 空 | 默认用户的角色 | 这里不带 ROLE_ 前缀，比较时框架自动补 |
+| `@EnableWebSecurity` | 无 | 开启 Web 安全配置 | 声明 SecurityFilterChain 的配置类上常用 |
+| `authorizeHttpRequests` | 无 | URL 级授权规则入口 | 规则按声明顺序匹配，先声明先赢 |
+| `logging.level.org.springframework.security` | INFO | 安全调试日志 | 排查 401 与 403 时调到 DEBUG |
 
-1. 登录过滤器把用户名、密码包装成未认证的 `UsernamePasswordAuthenticationToken`，交给 `AuthenticationManager`。
-2. `ProviderManager.authenticate` 遍历已注册的 provider，用 `supports()` 挑出 `DaoAuthenticationProvider`。
-3. 父类 `AbstractUserDetailsAuthenticationProvider.authenticate` 调 `retrieveUser()`，最终走到 `UserDetailsService.loadUserByUsername`。
-4. 拿到 UserDetails 后先做 `preAuthenticationChecks`（锁定、过期、启用状态），再执行 `additionalAuthenticationChecks`，用 `PasswordEncoder.matches` 比对密码。
-5. `createSuccessAuthentication` 把 authorities 回填进 Authentication，并标记为已认证。
-6. `SecurityContextHolderStrategy.setContext` 写入线程上下文；要跨请求保持登录态时，还得调 `SecurityContextRepository.saveContext` 显式保存。
+## 用法与示例
 
-**Provider 和 UserDetailsService 的分工。** Provider 决定「怎么认证」，UserDetailsService 决定「用户从哪来」。想接数据库就换 UserDetailsService 实现；想加短信验证码、LDAP，就新增自定义 AuthenticationProvider，而不是硬改 UserDetailsService。密码编码用 BCrypt 或 Argon2，不要自己搓哈希。
+### 用 UserDetailsService 对接数据库用户
 
-**授权链路。** URL 级在 `authorizeHttpRequests` 里按声明顺序匹配，先写的先赢，所以精确规则放前面，兜底规则放最后。`hasRole("ADMIN")` 默认会转成 `ROLE_ADMIN` 去比较；`hasAuthority("ROLE_ADMIN")` 才是不加前缀的直接匹配。方法级用 `@EnableMethodSecurity` 开启，`@PreAuthorize` 在方法执行前检查，`@PostAuthorize` 可以拿到返回值做判断，老注解 `@Secured` 表达力更弱。
-
-**与相邻机制的差异。** URL 级授权最终由 `AuthorizationFilter` 调 `AuthorizationManager.check` 完成；方法级是由 `AuthorizationManagerBeforeMethodInterceptor` 在 AOP 代理里调用同一套 `AuthorizationManager`，所以规则模型一致，区别是方法级能拿到参数、返回值，适合做资源归属判断。OAuth2 资源服务器则不走这条链路：它不查 UserDetailsService，由 `JwtAuthenticationProvider` 验完令牌直接构造 Authentication。
-
-下面这段纯 Java 模拟 Provider 加 UserDetailsService 的认证过程：
+`UserDetailsService` 只负责「按用户名加载用户」，密码比对由 `DaoAuthenticationProvider` 用 `PasswordEncoder` 完成，所以不要把校验逻辑塞进这里。返回的 `UserDetails` 至少要有用户名、密码哈希、状态和权限。
 
 ```java
-import java.util.List;
-import java.util.Map;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
-public class AuthnDemo {
-    static class UserDetails {
-        final String username;
-        final String passwordHash;
-        final List<String> authorities;
+@Configuration
+public class UserDetailsConfig {
 
-        UserDetails(String username, String passwordHash, List<String> authorities) {
-            this.username = username;
-            this.passwordHash = passwordHash;
-            this.authorities = authorities;
-        }
+    @Bean
+    public UserDetailsService userDetailsService(JdbcTemplate jdbcTemplate) {
+        // 按用户名查一行记录，密码列里存的是 BCrypt 哈希，不是明文
+        return username -> jdbcTemplate.queryForObject(
+                "select username, password, enabled from sys_user where username = ?",
+                (rs, rowNum) -> User.withUsername(rs.getString("username"))
+                        .password(rs.getString("password"))
+                        .disabled(!rs.getBoolean("enabled"))
+                        .authorities("ROLE_USER")
+                        .build(),
+                username);
     }
 
-    interface UserDetailsService {
-        UserDetails loadUserByUsername(String username);
-    }
-
-    interface PasswordEncoder {
-        boolean matches(String raw, String encoded);
-    }
-
-    static class InMemoryUserDetailsService implements UserDetailsService {
-        private final Map<String, UserDetails> users;
-
-        InMemoryUserDetailsService(Map<String, UserDetails> users) {
-            this.users = users;
-        }
-
-        public UserDetails loadUserByUsername(String username) {
-            return users.get(username);
-        }
-    }
-
-    static class InternalAuthenticationServiceException extends RuntimeException {
-        InternalAuthenticationServiceException(String message) {
-            super(message);
-        }
-    }
-
-    static class BadCredentialsException extends RuntimeException {
-        BadCredentialsException(String message) {
-            super(message);
-        }
-    }
-
-    static class DaoAuthenticationProvider {
-        private final UserDetailsService userDetailsService;
-        private final PasswordEncoder passwordEncoder;
-
-        DaoAuthenticationProvider(UserDetailsService userDetailsService, PasswordEncoder passwordEncoder) {
-            this.userDetailsService = userDetailsService;
-            this.passwordEncoder = passwordEncoder;
-        }
-
-        List<String> authenticate(String username, String rawPassword) {
-            UserDetails user = userDetailsService.loadUserByUsername(username);
-            if (user == null) {
-                throw new InternalAuthenticationServiceException(
-                        "UserDetailsService returned null, which is an interface contract violation");
-            }
-            if (!passwordEncoder.matches(rawPassword, user.passwordHash)) {
-                throw new BadCredentialsException("Bad credentials");
-            }
-            return user.authorities;
-        }
-    }
-
-    public static void main(String[] args) {
-        UserDetails admin = new UserDetails("alice", "bcrypt-hash", List.of("ROLE_ADMIN"));
-        UserDetailsService service = new InMemoryUserDetailsService(Map.of("alice", admin));
-        PasswordEncoder encoder = (raw, encoded) -> raw.equals("secret");
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(service, encoder);
-        List<String> authorities = provider.authenticate("alice", "secret");
-        System.out.println("认证成功，权限: " + authorities);
-        System.out.println("hasRole('ADMIN') 匹配: " + authorities.contains("ROLE_ADMIN"));
-        System.out.println("hasAuthority('ADMIN') 匹配: " + authorities.contains("ADMIN"));
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        // BCrypt 自带随机盐，同一个密码每次编码结果都不同，校验只能用 matches
+        return new BCryptPasswordEncoder();
     }
 }
 ```
 
-最后两行输出很关键：`hasRole('ADMIN')` 之所以匹配，是因为 Spring Security 会把角色名加上默认前缀 `ROLE_` 再比较；`hasAuthority('ADMIN')` 原样比较，所以是 false。这个前缀差异是最高频的配置错误来源。
+### 自定义 AuthenticationProvider 支持短信登录
+
+想加短信验证码、LDAP 这类认证方式，正确做法是新增一个 `AuthenticationProvider`，而不是把判断塞进 `UserDetailsService`。`ProviderManager` 会遍历所有 Provider，用 `supports()` 决定谁能处理这种认证请求。
+
+```java
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.stereotype.Component;
+
+@Component
+public class SmsAuthenticationProvider implements AuthenticationProvider {
+
+    private final UserDetailsService userDetailsService;
+    private final SmsCodeService smsCodeService;
+
+    public SmsAuthenticationProvider(UserDetailsService userDetailsService, SmsCodeService smsCodeService) {
+        this.userDetailsService = userDetailsService;
+        this.smsCodeService = smsCodeService;
+    }
+
+    @Override
+    public Authentication authenticate(Authentication authentication) {
+        SmsAuthenticationToken token = (SmsAuthenticationToken) authentication;
+        // 先校验验证码，码错直接抛认证异常，不必再查用户
+        if (!smsCodeService.verify(token.getPhone(), token.getCode())) {
+            throw new BadCredentialsException("验证码错误或已过期");
+        }
+        UserDetails user = userDetailsService.loadUserByUsername(token.getPhone());
+        // 认证成功后回填权限，并把对象标记为已认证，否则拿到的仍是未认证 token
+        return new SmsAuthenticationToken(user, user.getAuthorities());
+    }
+
+    @Override
+    public boolean supports(Class<?> authentication) {
+        // 只有自定义的 token 类型才交给本 Provider，其余继续找下一个
+        return SmsAuthenticationToken.class.isAssignableFrom(authentication);
+    }
+}
+```
+
+### 方法级安全注解怎么用
+
+`@EnableMethodSecurity` 打开后，`@PreAuthorize` 会通过 AOP 拦截方法调用，和 URL 规则共用同一套 `AuthorizationManager`。区别是方法级能拿到参数和返回值，更适合做资源归属判断；注意同类内部自调用不走代理，注解不会生效。
+
+```java
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.access.prepost.PostAuthorize;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.stereotype.Service;
+
+@Configuration
+@EnableMethodSecurity
+public class MethodSecurityConfig {
+}
+
+@Service
+public class OrderService {
+
+    // 用权限点判断，比角色粒度细，且不受 ROLE_ 前缀规则影响
+    @PreAuthorize("hasAuthority('order:read')")
+    public Order find(long id) {
+        return orderRepository.findById(id);
+    }
+
+    // 方法返回后再判断归属，只能看自己创建的订单
+    @PostAuthorize("returnObject.ownerName == authentication.name")
+    public Order findOwn(long id) {
+        return orderRepository.findById(id);
+    }
+}
+```
+
+### 用规则顺序表达 URL 级授权
+
+`authorizeHttpRequests` 里的规则是按声明顺序匹配的，第一条命中就结束，所以精确规则要写在前面，`anyRequest()` 这种兜底规则放最后。权限点用 `hasAuthority`，角色用 `hasRole`，混用时先想清楚数据里存的是哪一种。
+
+```java
+import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Bean
+public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    http.authorizeHttpRequests(auth -> auth
+                    // 登录、注册入口必须放行，否则用户永远进不来
+                    .requestMatchers("/login", "/register").permitAll()
+                    // hasRole('ADMIN') 会自动比较 ROLE_ADMIN，数据库里存 ADMIN 即可
+                    .requestMatchers("/admin/**").hasRole("ADMIN")
+                    // 用权限点和角色解耦，后续调整角色映射不用改代码
+                    .requestMatchers(HttpMethod.GET, "/api/orders/**").hasAuthority("order:read")
+                    .anyRequest().authenticated())
+            .formLogin(form -> form.permitAll());
+    return http.build();
+}
+```
+
+### 本地调试用的默认用户
+
+没有自定义 `UserDetailsService` 时，Boot 会用 `spring.security.user.*` 生成一个内存用户，适合本地快速联调。一旦应用里出现 UserDetailsService 或 SecurityFilterChain 的自定义 Bean，这组配置就退让，别忘了线上的账号体系归你管。
+
+```yaml
+spring:
+  security:
+    user:
+      # 本地调试账号，只在没有自定义 UserDetailsService 时生效
+      name: dev
+      # 生产环境禁止使用默认密码，这里仅为本地起服务
+      password: dev-pass
+      # 角色列表不要带 ROLE_ 前缀，框架比较时会自动补
+      roles: ADMIN, USER
+logging:
+  level:
+    # 排查 401/403 时打开，日志会打印命中的规则与当前权限
+    org.springframework.security: DEBUG
+```
+
+## 底层它是干嘛的
+
+认证链路的核心是 `AuthenticationManager`，默认实现 `ProviderManager` 自己不比对密码，而是遍历注册的 Provider，用 `supports()` 挑出能处理当前认证类型的那个。`DaoAuthenticationProvider` 负责最常见的用户名密码认证：它调用 `UserDetailsService` 取回 `UserDetails`，先做锁定与过期检查，再用 `PasswordEncoder.matches` 比对密码，成功后把权限回填进 `Authentication`。授权链路在认证之后运行，URL 级由 `AuthorizationFilter` 调用 `AuthorizationManager`，方法级由 AOP 拦截器调用同一套 `AuthorizationManager`，两者判断模型一致，只是触发时机和可见上下文不同。
 
 ## 追问与加分点
 
-- **认证失败为什么看起来都是 BadCredentialsException**：`loadUserByUsername` 主动抛出的 `UsernameNotFoundException` 会被 `DaoAuthenticationProvider` 默认隐藏（`hideUserNotFoundExceptions`），改抛 `BadCredentialsException`，再交给 `ExceptionTranslationFilter` 转成 401，这样不会向用户暴露「用户不存在」和「密码错误」的区别。
-- **UserDetailsService 返回 null 会怎样**：接口契约要求返回非 null，违约返回 null 时 `DaoAuthenticationProvider` 抛的是 `InternalAuthenticationServiceException`（消息为 interface contract violation），不是 `UsernameNotFoundException`——前者说明认证服务自身有问题，后者才表示用户不存在，排查方向完全不同。
-- **同时支持密码和短信登录**：加一个 AuthenticationProvider，或者按请求类型选择不同 AuthenticationManager，别塞进一个 Provider 里判断。
-- **方法级安全能用在 Controller 吗**：能，但 URL 规则已覆盖时没必要重复；Controller 更适合放涉及资源归属的细粒度判断。
-- **表达式里能调 Bean 吗**：能，`@PreAuthorize("@authz.canEdit(#id)")` 常用来做资源级鉴权。
-- **内存用户换数据库用户**：换 UserDetailsService 实现即可，其余链路不动。
+- **认证失败为什么总是 BadCredentialsException**：`DaoAuthenticationProvider` 默认开启 `hideUserNotFoundExceptions`，会把「用户不存在」包装成凭据错误，避免被别人枚举账号；排查时看 debug 日志才能分辨。
+- **UserDetailsService 返回 null 会怎样**：接口契约要求返回非 null，违约时抛的是 `InternalAuthenticationServiceException`，代表认证服务自身出错，和用户不存在的含义完全不同。
+- **hasRole 和 hasAuthority 怎么选**：角色用 `hasRole`（不写 ROLE_ 前缀），权限点用 `hasAuthority`（写完整字符串），一套系统里最好只用一种。
+- **数字签名验证为什么不用查库**：资源服务器验 JWT 时走 `JwtAuthenticationProvider`，不查 `UserDetailsService`，权限来自令牌里的 claim。
+- **方法级安全的性能代价**：每个方法调用多一次代理与 SpEL 求值，热点方法上大量使用时要确认表达式足够简单。
 
 ## 别踩的坑
 
-- **现象**：给 admin 用户配了 `hasRole("ROLE_ADMIN")`，访问一直 403。**原因**：`hasRole` 会无条件再补一个 `ROLE_` 前缀，实际比较的是 `ROLE_ROLE_ADMIN`。**修法**：`hasRole("ADMIN")`，或者统一改用 `hasAuthority("ROLE_ADMIN")`。
-- **现象**：加了新规则却不生效，所有请求都能匿名访问。**原因**：规则按声明顺序匹配，`anyRequest().permitAll()` 写在了前面。**修法**：精确规则放前、兜底规则放最后，改完用 `/actuator/...` 或日志确认命中的是哪条链。
-- **现象**：接口被隐藏入口调用后越权。**原因**：只做了 URL 级授权，服务层方法本身没有校验。**修法**：敏感方法补 `@PreAuthorize`，资源归属用 `@PreAuthorize("@authz.canEdit(#id)")` 这类表达式。
-- **现象**：认证失败时日志只看到 `InternalAuthenticationServiceException`，定位不到用户。**原因**：在 UserDetailsService 里抛了自定义异常，被包装成「认证服务故障」。**修法**：用户不存在就返回 null 或抛 `UsernameNotFoundException`，其余异常照原样向上抛并记日志。
-- **现象**：数据库里能看到明文密码。**原因**：编码器配成了 `NoOpPasswordEncoder`，或者用了自己写的弱哈希。**修法**：统一用 `BCryptPasswordEncoder` 或 `Argon2PasswordEncoder`，历史数据迁移时用 `DelegatingPasswordEncoder` 兜底。
-- **现象**：`@PreAuthorize` 写了但完全不起作用。**原因**：没加 `@EnableMethodSecurity`，注解不会被代理拦截。**修法**：在配置类开注解，同时确认调用方是通过代理进来的，不是同类内部自调用。
+- **现象**：给 admin 配了 `hasRole("ROLE_ADMIN")`，访问一直 403。**原因**：`hasRole` 会无条件再加 `ROLE_` 前缀，实际比较的是 `ROLE_ROLE_ADMIN`。**修法**：写成 `hasRole("ADMIN")`，或统一改用 `hasAuthority("ROLE_ADMIN")`。
+- **现象**：加了新规则却完全不生效，所有请求都能匿名访问。**原因**：规则顺序反了，`anyRequest().permitAll()` 写在了前面。**修法**：精确规则放前、兜底规则放最后，用 DEBUG 日志确认命中的规则。
+- **现象**：`@PreAuthorize` 写了但方法照常执行。**原因**：没有 `@EnableMethodSecurity`，或者调用发生在同类内部自调用、绕过了代理。**修法**：开启注解支持，并通过代理对象调用目标方法。
+- **现象**：日志里只看到 `InternalAuthenticationServiceException`，定位不到具体用户。**原因**：在 UserDetailsService 里抛了自定义异常。**修法**：用户不存在就抛 `UsernameNotFoundException`，其他异常保留原样并记录日志。
+- **现象**：数据库里出现明文密码。**原因**：编码器配成了 `NoOpPasswordEncoder`，或自己实现了弱哈希。**修法**：统一用 `BCryptPasswordEncoder`，历史数据用 `DelegatingPasswordEncoder` 平滑迁移。

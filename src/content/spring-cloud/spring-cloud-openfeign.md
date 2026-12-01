@@ -1,7 +1,7 @@
 ---
 id: spring-cloud-openfeign
 topic: spring-cloud
-title: OpenFeign：声明式调用、超时与重试
+title: 'OpenFeign：声明式调用、超时与重试'
 level: 进阶
 readingMinutes: 9
 summary: 接口变代理、方法变请求；超时要显式配，重试默认关闭，别对写操作乱重试。
@@ -17,108 +17,153 @@ related:
 
 ## 一句话答案
 
-OpenFeign 让你只写一个接口加 `@FeignClient`，容器启动时扫描它，为每个具名客户端建一套组件（解码器、编码器、Contract 等），再用动态代理把接口方法翻译成 HTTP 请求。服务名既是客户端名字，也是负载均衡要解析的 serviceId。它默认**不重试**（容器里默认的 `Retryer` 是 `Retryer.NEVER_RETRY`），超时和日志级别不配就用底层默认；重试只应该给幂等调用加，否则一次超时可能变成两笔订单。
+OpenFeign 让你只写一个接口加 `@FeignClient`，容器启动时扫描它，为每个具名客户端建一套协作组件（编码器、解码器、Contract 等），再用动态代理把接口方法翻译成 HTTP 请求。服务名既是客户端名字，也是负载均衡要解析的 serviceId。它默认**不重试**，容器里的 `Retryer` 是 `Retryer.NEVER_RETRY`；超时和日志级别不配就用底层默认值。重试只应该给幂等调用加，否则一次超时可能变成两笔订单。
 
-## 展开讲
+## 配置清单
 
-以下机制以 Spring Cloud OpenFeign 4.3 为基线核对；官方参考文档当前展示 latest 版本，语义与 4.3 一致。
+超时、日志、底层客户端都能按客户端名字覆盖，`default` 是兜底那一份。排查调用超时前，先确认生效的是不是具名配置而不是全局默认。
 
-### 代理是核心，接口只是壳
+| 配置项 | 默认值 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `@EnableFeignClients` | 无 | 扫描接口并生成客户端代理 | 放在启动类上，可限定 `basePackages` |
+| `@FeignClient` | 无 | 声明一个声明式 HTTP 接口 | `name` 既是服务名也是配置前缀 |
+| `spring.cloud.openfeign.client.config.default.connectTimeout` | 10000 | 默认建连超时（毫秒） | 具名配置优先于 default |
+| `spring.cloud.openfeign.client.config.default.readTimeout` | 60000 | 默认读超时（毫秒） | 读超时要大于下游 P99 |
+| `spring.cloud.openfeign.client.config.default.loggerLevel` | NONE | 默认 Feign 日志级别 | 还要把 logging.level 调到 DEBUG |
+| `spring.cloud.openfeign.client.config.order-service.connectTimeout` | 继承 default | 按客户端名覆盖建连超时 | 前缀名就是 `@FeignClient` 的 name |
+| `spring.cloud.openfeign.client.config.order-service.readTimeout` | 继承 default | 按客户端名覆盖读超时 | 只给慢接口放宽，别全局放大 |
+| `spring.cloud.openfeign.lazy-attributes-resolution` | false | 延迟解析注解属性 | 4.x 默认饿解析，配置错会在启动期暴露 |
+| `spring.cloud.openfeign.okhttp.enabled` | false | 换 OkHttp 作为底层客户端 | 只加依赖不会生效 |
+| `spring.cloud.openfeign.httpclient.hc5.enabled` | true | 用 HttpClient 5 作为底层客户端 | 4.x 起不再支持 HttpClient 4 |
+| `spring.cloud.openfeign.client.refresh-enabled` | false | 允许客户端配置随刷新更新 | 与配置中心一起用时打开 |
+| `spring.cloud.openfeign.circuitbreaker.enabled` | false | 启用熔断器集成 | 打开后 fallback 才会生效 |
 
-`@EnableFeignClients` 扫描标注了 `@FeignClient` 的接口；每个具名客户端由 `FeignClientsConfiguration` 提供一套协作组件——`feign.Decoder`、`feign.Encoder`、`feign.Contract`，再拼上你在 `configuration` 属性里给的覆盖项。所以同一个接口可以配不同实现，同名不同用途时用 `contextId` 区分，否则容器里按名字建的子上下文会互相覆盖。Spring Cloud OpenFeign 4.x 起，注解属性默认是饿解析的，想延后解析要显式设 `spring.cloud.openfeign.lazy-attributes-resolution=true`。
+## 用法与示例
 
-接口方法到 HTTP 请求的翻译由 `Contract` 完成：默认的 `SpringMvcContract` 读 Spring MVC 注解（`@GetMapping`、`@RequestParam`、`@PathVariable`、`@RequestBody`），所以接口签名长得和 Controller 几乎一样。这也是「Feign 接口复用 Controller 接口」可行的原因，但复用会把服务端契约和客户端绑定在一起，版本不同步时编译期不报错、运行期 404，是否复用得看团队治理能力。
+### 声明接口：方法签名就是 HTTP 契约
 
-### 一次调用的完整链路
-
-1. 业务代码调用接口方法，实际进入 JDK 动态代理。
-2. 代理根据方法元数据（由 `Contract` 解析好）构造 `RequestTemplate`。
-3. `RequestInterceptor` 依次执行，补鉴权头、链路追踪头、租户信息。
-4. 目标 URL 里是服务名而不是 IP，交给 `FeignBlockingLoadBalancerClient` 解析。
-5. LoadBalancer 按策略选一个实例，把服务名替换成 `host:port`。
-6. `Client` 实现（默认 `Client.Default`，可换 OkHttp/Apache HttpClient 5）发出请求。
-7. 响应经 `Decoder`（默认 `ResponseEntityDecoder` 加 Jackson）反序列化成方法返回类型。
-8. 失败时由 `Retryer` 决定是否重试，再向外抛 `FeignException`。
-
-第 4、5 步就是「服务名调用」的全部秘密：Feign 自己没有注册发现能力，靠的是 LoadBalancer。
-
-### 负载均衡是可选拼图，不是自带
-
-文档明确写了：`spring-cloud-starter-openfeign` 支持 `spring-cloud-starter-loadbalancer`，但后者是可选依赖，想按服务名走注册发现加负载均衡，必须自己再引这个 starter。少了它，Feign 只能拿 `url` 直连，服务名解析直接失败。这一点在排「明明注册了却调不通」时经常是根因。
-
-### 超时和重试要分开看
-
-OpenFeign 只有两个超时参数：`connectTimeout` 管建连，`readTimeout` 从连接建立后开始算，等响应太久就中断。可以在默认客户端上配，也可以用 `spring.cloud.openfeign.client.config.<feignName>.connectTimeout` 这种具名配置覆盖；文档还提到 `feign.Request.Options` 是 refresh scope 的 bean，连接和读超时可以随配置刷新。重试这边，Spring Cloud 默认创建一个 `Retryer.NEVER_RETRY`，也就是默认不重试；要重试得自己提供 `Retryer` bean 或配置实现类。这跟「HTTP 客户端自身重试」「网关重试」「负载均衡重试」是不同层，叠在一起会放大流量。
-
-超时值不能拍脑袋：读超时要大于下游 P99 处理时间，又不能大到把调用方线程池拖死。Feign 的调用默认是同步阻塞的，线程池被慢调用占满后，故障会沿着调用链往上游扩散——所以超时之外通常还要配熔断和舱壁。
-
-### 日志和底层客户端
-
-Feign 为每个客户端建一个 logger，名字默认是接口全限定名，且只响应 DEBUG 级别，所以要同时把 `logging.level.<接口全限定名>` 调成 DEBUG。`Logger.Level` 四档：`NONE`（默认）、`BASIC`（方法、URL、状态码、耗时）、`HEADERS`（再加头）、`FULL`（头、体、元数据都打）。底层默认用 Feign 自带客户端；换 OkHttp 光加依赖不够，还要显式设 `spring.cloud.openfeign.okhttp.enabled=true`；Apache HttpClient 5 只要在 classpath 上就会启用，想关掉用 `spring.cloud.openfeign.httpclient.hc5.enabled=false`；HttpClient 4 从 OpenFeign 4 起不再支持。**鉴权、超时这类能力别写进业务方法**，用 `RequestInterceptor` 和配置统一做。
-
-`FULL` 级别会把请求体与响应体打进日志，生产上很容易带出密码和令牌，必须配合脱敏或只在排查时临时开。日志级别是「按客户端名调」的，别把整个包调成 DEBUG，否则一次调用刷屏。
+`@FeignClient` 标在接口上，方法上的 Spring MVC 注解由 `SpringMvcContract` 解析成请求。启动类加 `@EnableFeignClients` 后，容器启动时为每个客户端建一个子上下文和一份动态代理。
 
 ```java
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Proxy;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 
-public class FeignLikeProxy {
+// name 是服务名也是负载均衡的 serviceId，写错就报找不到实例
+@FeignClient(name = "order-service", path = "/api/orders", configuration = AuthFeignConfig.class)
+public interface OrderClient {
 
-    // 真实实现是 HTTP 调用；这里用函数式接口代表“发送一次请求”
-    interface Transport {
-        String execute(String path, String body) throws Exception;
-    }
+    // 方法与 MVC Controller 一一对应，参数绑定由 Contract 翻译
+    @GetMapping("/{id}")
+    OrderVO findById(@PathVariable("id") Long id);
 
-    interface OrderClient {
-        String find(long id);
+    // 查询类接口可以考虑用重试兜底，写操作要单独评估幂等
+    @GetMapping
+    OrderVO query(@RequestParam("status") String status);
+}
+```
 
-        String create(String body);
-    }
+### 超时与日志：按客户端名分别配
 
-    static OrderClient create(Transport transport) {
-        InvocationHandler handler = (proxy, method, args) -> {
-            String path = "find".equals(method.getName())
-                    ? "/orders/" + args[0]
-                    : "/orders";
-            String body = "create".equals(method.getName()) ? String.valueOf(args[0]) : "";
-            // 只给查询重试：写操作重试可能产生重复数据，这不是框架能替你判断的
-            int maxAttempts = method.getName().startsWith("find") ? 3 : 1;
-            Exception last = null;
-            for (int attempt = 0; attempt < maxAttempts; attempt++) {
-                try {
-                    return transport.execute(path, body);
-                } catch (Exception e) {
-                    last = e;
-                }
-            }
-            throw new IllegalStateException("调用失败：" + method.getName(), last);
-        };
-        return (OrderClient) Proxy.newProxyInstance(
-                OrderClient.class.getClassLoader(),
-                new Class<?>[]{OrderClient.class},
-                handler);
+超时只有建连和读两个参数，能配的地方有两层：`default` 是全局默认，具名条目只作用于对应客户端。日志级别只影响 Feign 自己的 logger，必须同时把该接口所在包的日志级别调到 DEBUG 才看得到输出。
+
+```yaml
+spring:
+  cloud:
+    openfeign:
+      client:
+        config:
+          # default 是兜底配置，具名客户端没单独配时用它
+          default:
+            # 建连超时给短一些，网络不通时快速失败，别把线程占住
+            connectTimeout: 2000
+            # 读超时按下游 P99 留余量，超时太长会把调用方线程池拖死
+            readTimeout: 5000
+            # 日志级别默认 NONE，排查问题时再临时调成 BASIC
+            loggerLevel: basic
+          order-service:
+            # 订单导出接口本来就慢，只给这个客户端放宽读超时
+            readTimeout: 15000
+            connectTimeout: 1000
+```
+
+### 统一加鉴权头：RequestInterceptor
+
+鉴权、灰度标记、链路追踪头这类横切逻辑不要写在业务方法里。注册一个 `RequestInterceptor`，Feign 每次构造请求前都会执行它，所有客户端共享同一套规则。
+
+```java
+import feign.RequestInterceptor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+// 这个配置类只通过 @FeignClient(configuration = ...) 引用，不要放主扫描路径
+@Configuration
+public class AuthFeignConfig {
+
+    // 令牌从配置中心或环境变量来，不写死在代码里
+    @Value("${app.auth.token}")
+    private String token;
+
+    @Bean
+    public RequestInterceptor authInterceptor() {
+        // Feign 每次发请求前执行，统一补鉴权头，业务接口不用每处再写
+        return template -> template.header("Authorization", "Bearer " + token);
     }
 }
 ```
 
-### 项目里的落点
+### 打开重试：提供 Retryer 才生效
 
-`project/project-service` 里的服务间调用统一用 `@FeignClient(name = "xxx-service")`，超时按接口分级配置，写操作不开重试；降级走熔断器的 fallback，并把原始异常记录到日志与指标里，避免「降级成功」掩盖真实故障。`spring-cloud/spring-cloud-load-balancer` 讲实例选择，`spring-cloud/spring-cloud-circuit-breaker` 讲失败隔离，三者组合才是完整的服务间调用方案。
+Spring Cloud 默认注入的是 `Retryer.NEVER_RETRY`，不显式提供 `Retryer` 就不会重试。重试参数别拍脑袋：次数和间隔相加的时间要落在上游总超时之内，否则上游先超时，重试只是白跑。
+
+```java
+import feign.Retryer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class RetryConfig {
+
+    @Bean
+    public Retryer feignRetryer() {
+        // 最多 3 次、初始间隔 100ms、每次乘 2，只对幂等接口有意义
+        // 它重试的是同一个实例，换实例重试在负载均衡那一层，别混为一谈
+        return new Retryer.Default(100, 1000, 3);
+    }
+}
+```
+
+### 排查调用问题：日志级别要两边一起开
+
+只把 Feign 的 `loggerLevel` 调高不够，因为它打印日志用的是接口全限定名对应的 logger，该 logger 的级别默认不是 DEBUG。两边都打开才能看到请求行、响应码和耗时。
+
+```properties
+# Feign 的 loggerLevel 决定打印多少内容，这条打开才会输出请求明细
+spring.cloud.openfeign.client.config.order-service.loggerLevel=headers
+# 只把目标客户端的包调成 DEBUG，不要整个应用开 DEBUG 刷屏
+logging.level.com.example.order.client.OrderClient=DEBUG
+# 换底层客户端时确认开关，光加依赖不会自动切过去
+spring.cloud.openfeign.okhttp.enabled=true
+```
+
+## 底层它是干嘛的
+
+OpenFeign 的工作发生在启动期和调用期两段。启动期，`@EnableFeignClients` 扫描接口，为每个 `@FeignClient` 建一个独立子上下文，把 `Contract`、编码器、解码器、`Retryer`、`Client` 组装好，再用 JDK 动态代理生成接口实现塞进容器。调用期，代理根据方法元数据拼出请求模板，依次执行拦截器补头，把服务名交给负载均衡解析成实例地址，再由底层 `Client` 发出请求，响应交给解码器转成返回类型。失败时由 `Retryer` 决定是否重试，最终以 `FeignException` 抛回业务代码。
 
 ## 追问与加分点
 
-- **Feign 的重试和 LoadBalancer 的重试有什么区别**：Feign 的 `Retryer` 重试的是同一个实例的同一个请求；LoadBalancer 侧重试会重新选实例。两者都开时，失败一次可能被放大成多次调用，配置时要算总次数而不是只看一层。
-- **为什么线上经常看到读超时，但服务端日志显示处理很快**：可能是连接池耗尽或排队，`readTimeout` 从连接建立后才开始算，排队时间算在别处。要区分建连慢、排队久、服务端真慢，得看客户端指标。
-- **`@FeignClient` 的 `name` 改了会怎样**：它是负载均衡的 serviceId、也是子上下文和配置前缀的名字，改了要同步改配置里的 `client.config.<name>` 和日志级别。
-- **Fallback 要不要用**：它依赖 Spring Cloud CircuitBreaker 的集成；没有熔断器时 fallback 不会生效。用了也要记录原始异常，否则降级会把故障吞掉。
-- **接口能不能直接复用服务端的 Controller 接口**：技术上可以（都是 Spring MVC 注解），但会把两个服务的编译期绑在一起，客户端升级节奏受制于服务端；共享接口模块更常见。
-- **同步 Feign 会不会拖垮线程池**：会。阻塞调用在慢下游面前会占满线程，必须配超时、熔断和隔离，或者改用 WebClient 之类的响应式客户端。
+- **Feign 的重试和负载均衡的重试有什么区别？** Feign 的 `Retryer` 重试的是同一个实例上的同一请求；负载均衡侧重试会重新选实例。两层都开时失败一次会被放大成多次调用，要按总次数算。
+- **为什么服务名调用直接报找不到实例？** `spring-cloud-starter-loadbalancer` 是可选依赖，只引 openfeign 不会带进来。没有它，Feign 只能用 `url` 直连。
+- **`@FeignClient` 的 `name` 改了会怎样？** 它是负载均衡的 serviceId，也是子上下文名和 `client.config.<name>` 的配置前缀，改了要同步改配置和日志级别。
+- **`fallback` 为什么配了却不生效？** 它依赖 Spring Cloud CircuitBreaker 的集成，需要 `spring.cloud.openfeign.circuitbreaker.enabled=true` 并在 classpath 上有熔断器实现。
+- **接口能不能直接复用服务端的 Controller 接口？** 技术上可以，因为都是 MVC 注解，但会把两个服务的编译期绑定在一起。共享独立的契约模块更常见。
 
 ## 别踩的坑
 
-- 只引了 openfeign 没引 loadbalancer：现象是服务名调用直接报找不到实例，原因是 LoadBalancer 是可选依赖，修法是补 `spring-cloud-starter-loadbalancer`。
-- 超时用默认值不显式配置：现象是下游一抖动，调用方线程池先被占满、故障扩散到上游，原因是没有超时兜底，修法是为每个客户端配 connect/read 超时并对齐下游 P99。
-- 给 POST 创建接口也开重试：现象是网络超时但服务端其实成功，最终产生重复数据，原因是重试发生在非幂等操作上，修法是只对查询开重试或加幂等键。
-- 在 `@FeignClient` 的配置类上又加 `@Configuration` 且被组件扫描到：现象是配置从「只对该客户端生效」变成全局生效，原因是配置类被主容器扫描，修法是把它挪出扫描路径或去掉 `@Configuration`。
-- 把 `logging.level` 调到 DEBUG 却没看 Feign 的级别：现象是日志里只有方法名没有请求体，原因是 Feign 的 logger 默认 `NONE`，修法是给对应客户端配置 `Logger.Level`。
-- 换 OkHttp 只加了依赖：现象是底层仍是默认客户端，原因是没设 `spring.cloud.openfeign.okhttp.enabled=true`，修法是显式开启并确认 classpath。
+- **现象**：服务名调用报 `No instances available`。**原因**：只引了 openfeign，没引 loadbalancer，服务名没人解析。**修法**：补 `spring-cloud-starter-loadbalancer`，或者给客户端写死 `url` 走直连。
+- **现象**：下游一抖动，调用方线程池先被占满，故障往上游扩散。**原因**：超时用了底层默认值，慢调用长期持有线程。**修法**：为每个客户端显式配 connect/read 超时，读超时对齐下游 P99。
+- **现象**：网络超时重发后，服务端出现两条重复订单。**原因**：给非幂等的写操作打开了重试。**修法**：只对查询开重试，写操作改用幂等键或业务去重。
+- **现象**：Feign 配置类一加 `@Configuration` 又被组件扫描到，所有客户端都带上了鉴权头。**原因**：配置类进了主容器，变成全局生效。**修法**：把它移出 `@SpringBootApplication` 的扫描路径，只通过 `configuration` 属性引用。
+- **现象**：调了 `loggerLevel: headers`，日志里却什么都没有。**原因**：Feign 的 logger 对应接口全限定名，其日志级别没调成 DEBUG。**修法**：同时设置 `logging.level.<接口全限定名>=DEBUG`，且只在排查时临时打开。

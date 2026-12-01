@@ -1,15 +1,14 @@
 ---
 id: spring-data-jdbc-template
 topic: spring-data
-title: JdbcTemplate：批处理、主键回填与事务
+title: JdbcTemplate：SQL 直写与结果映射
 level: 入门
-readingMinutes: 8
-summary: JdbcTemplate 只是薄封装：SQL 自己写、参数自动绑定；批处理与主键回填靠 KeyHolder，事务靠 @Transactional。
-tags: [JdbcTemplate, 批处理, 主键回填, RowMapper]
+readingMinutes: 9
+summary: 薄封装 JDBC，SQL 自己写、映射自己给；事务靠 DataSourceTransactionManager 与线程绑定连接。
+tags: [JdbcTemplate, RowMapper, 批处理, 事务]
 sources:
   - https://docs.spring.io/spring-framework/reference/data-access/jdbc/core.html
   - https://docs.spring.io/spring-framework/reference/data-access/jdbc/advanced.html
-  - https://docs.spring.io/spring-boot/3.5/reference/data/sql.html
 related:
   - project/project-repository
   - spring-data/spring-data-jpa-basics
@@ -18,96 +17,239 @@ related:
 
 ## 一句话答案
 
-`JdbcTemplate` 是 Spring 对 JDBC 的一层薄封装：帮你做连接获取与释放、`PreparedStatement` 创建与参数绑定、结果集遍历、异常转换，但 SQL 仍然由你写。它没有 ORM 的实体映射和脏检查，也没有 MyBatis 的 XML 动态 SQL，换来的是可控、可读、没有魔法。批处理用 `batchUpdate`，要拿数据库生成的主键用 `GeneratedKeyHolder` 配合 `RETURN_GENERATED_KEYS`；事务还是 Spring 那套 `@Transactional`，只要 `JdbcTemplate` 和事务管理器用同一个 `DataSource`，它就能自动加入当前事务。
+`JdbcTemplate` 是 JDBC 的薄封装：它帮你取连接、编译 `PreparedStatement`、绑参数、遍历结果集、释放资源，再把 `SQLException` 翻译成统一的 `DataAccessException`，但不做对象映射和缓存，SQL 完全由你写。行到对象的转换交给 `RowMapper`，具名参数用 `NamedParameterJdbcTemplate` 的 `:name`，批量与主键回填要显式处理。事务不归模板管，只要和 `@Transactional` 用同一个 `DataSource`，它就会自动加入当前事务。
 
-Spring Framework 6.1 起还提供了 `JdbcClient`，用流式 API 写起来更顺（`sql(...).param(...).query(RowMapper)`），底层仍是 `JdbcTemplate`，新项目可以优先用它，老代码继续用模板也没问题。
+## 配置清单
 
-## 展开讲
+数据源参数来自 `spring.datasource.*`，连接池细节在 `spring.datasource.hikari.*` 下，初始化脚本走 `spring.sql.init.*`。
 
-### 核心对象与入口
+| 配置项 | 默认值 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `spring.datasource.url` | 无 | 数据库连接串 | 不配就建不出数据源，启动直接失败 |
+| `spring.datasource.username` / `spring.datasource.password` | 无 | 连接账号与密码 | 生产用 `${DB_PASSWORD}` 从环境变量或配置中心注入 |
+| `spring.datasource.driver-class-name` | 无（按 URL 自动探测） | 指定 JDBC 驱动 | 多数据源或非标准 URL 时才需要显式写 |
+| `spring.datasource.hikari.maximum-pool-size` | `10`（HikariCP 默认） | 连接池上限 | 和数据库最大连接数、并发量一起算，别只调大 |
+| `spring.datasource.hikari.connection-timeout` | `30000ms`（HikariCP 默认） | 借连接超时 | 超时抛 `SQLTransientConnectionException`，可调短做快速失败 |
+| `spring.datasource.hikari.idle-timeout` | `600000ms`（HikariCP 默认） | 空闲连接回收时间 | 应小于数据库 wait_timeout，避免拿到已被服务端断开的连接 |
+| `spring.sql.init.mode` | `embedded` | 是否执行初始化脚本 | 生产默认不跑，避免误建表或误删数据 |
+| `spring.sql.init.schema-locations` | 无 | 建表脚本位置 | 不配就按约定位置找，配了就只认这里 |
+| `spring.sql.init.data-locations` | 无 | 初始化数据脚本位置 | 和建表脚本分开，便于只灌数据不动结构 |
+| `@Transactional` | 无 | 声明事务边界 | 只对运行时异常回滚，自调用同样会失效 |
+| `JdbcTemplate` | 无 | 核心模板 bean | 单例、线程安全，注入直接用 |
+| `NamedParameterJdbcTemplate` | 无 | 具名参数模板 | 参数多、列表批量传参时更可读 |
+| `RowMapper` | 无 | 单行结果映射 | 每行调用一次，里面不要再查库 |
 
-`JdbcTemplate` 依赖一个 `DataSource`，构造后线程安全，可以单例复用。常用入口分四类：`query` 系列返回列表或单对象，`update` 系列执行增删改并返回影响行数，`batchUpdate` 执行批量语句，`execute` 执行任意 SQL（DDL、存储过程）。参数绑定有两种风格：位置参数 `?` 配 `Object...`，具名参数用 `NamedParameterJdbcTemplate` 的 `:name`，`in` 子句传集合时后者更省事。结果映射用 `RowMapper<T>`（每行一个对象）或 `ResultSetExtractor<T>`（自己控制整个结果集），简单 DTO 可以用 `BeanPropertyRowMapper` 按列名自动映射，但列名别名要写对。
+## 用法与示例
 
-### 一次 `query` 的机制时序
+### `query` 加 `RowMapper`：SQL 与映射各管一段
 
-1. `JdbcTemplate.query()` 通过 `DataSourceUtils.getConnection(dataSource)` 取连接。
-2. 如果当前线程有事务，`DataSourceUtils` 返回事务绑定的连接，并把 `autoCommit` 关掉；没有事务则取新连接并设自动提交。
-3. `applyStatementSettings()` 设置 fetch size、max rows、query timeout。
-4. `PreparedStatementCreator` 创建 `PreparedStatement`，`ArgumentPreparedStatementSetter` 逐个 `setObject` 绑定参数。
-5. 执行后用 `RowMapper` 遍历 `ResultSet`，逐行映射成对象；`queryForObject` 会额外校验结果数量，0 行或超过 1 行都抛异常。
-6. `finally` 里关闭 `ResultSet`、`Statement`，再通过 `DataSourceUtils.releaseConnection()` 归还连接——有事务时归还的是事务持有者，不会真正关闭。
-
-这条链解释了为什么「忘了关连接」在 JdbcTemplate 里很少见：它自己保证释放；但也解释了另一个坑——事务外每次调用都拿新连接，循环里调 `query` 等于循环取连接，批量场景要合并成一次 `in` 查询或批处理。
-
-### 批处理：batchUpdate 与 BatchPreparedStatementSetter
-
-`batchUpdate(sql, List<Object[]>)` 适合参数简单的批量插入/更新；需要按索引控制每条参数时用 `BatchPreparedStatementSetter` 的 `setValues(ps, i)` 和 `getBatchSize()`。批处理是否真正「批」取决于驱动：MySQL 默认需要在连接串加 `rewriteBatchedStatements=true`，否则驱动可能逐条发送；PostgreSQL 需要 `reWriteBatchedInserts=true`。另外一次 `batchUpdate` 的条数别太大，几千条一批、分批提交更稳，避免长事务和超大 SQL 包。
-
-### 主键回填：GeneratedKeyHolder
-
-单条插入回填主键，用 `PreparedStatementCreator` 在创建语句时指定 `Statement.RETURN_GENERATED_KEYS`，执行后把 `GeneratedKeyHolder` 传进去，再从 `getKey()` 或 `getKeys()` 取。批量插入回填主键要看驱动支持程度：MySQL 能返回多条生成键，PostgreSQL 需要 `getGeneratedKeys()` 配合 `RETURNING` 或 JDBC 的 generated keys 支持，部分驱动只返回最后一条。跨库可移植性差时，可以改用业务主键（UUID、雪花 id）在应用层生成，彻底绕开回填问题。
-
-### 与 JPA、MyBatis 的取舍
-
-JPA 省代码但 SQL 不可控、复杂查询和批量操作容易踩坑；MyBatis 把 SQL 交给你、有动态 SQL 和结果映射，适合复杂查询；JdbcTemplate 最轻，适合批量导入、幂等更新、报表统计、存储过程、数据迁移这些「一条 SQL 解决」的活儿。三者可以共存，前提是共享同一个 `DataSource` 和事务管理器；如果 JdbcTemplate 自己 new 了一个 `DataSource`，它就不在 Spring 事务里，回滚时它写的行不会回滚。
-
-### 和 `@Transactional` 配合
-
-`JdbcTemplate` 不自己管事务，它通过 `DataSourceUtils` 感知当前线程绑定的事务连接。所以把 `update` 放在 `@Transactional` 方法里，多条语句共享一个连接、一起提交或回滚；默认只对 `RuntimeException` 回滚，受检异常要写 `rollbackFor`。查询方法可以加 `@Transactional(readOnly = true)`，提示驱动和连接池走只读优化。注意自调用不经过代理，事务不生效；也注意事务里做远程调用会长时间持有连接和行锁。
+查询 API 把「执行 SQL」和「怎么变成对象」拆开，`RowMapper` 只负责一行到对象的转换，SQL 里的列名用什么、别名怎么起，都由你控制。列名和属性名不一致时要在 SQL 里起别名，别指望映射器自己猜。
 
 ```java
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
+
 import java.util.List;
-import java.util.Map;
 
-public class BatchKeyDemo {
+@Repository
+public class UserRepository {
 
-    record Row(long id, String sku, int qty) {
+    // 列名和属性名对不上时，用 SQL 别名对齐，映射器只按名字取值
+    private static final RowMapper<User> ROW_MAPPER = (rs, rowNum) -> new User(
+            rs.getLong("id"), rs.getString("user_name"), rs.getInt("age"));
+
+    private final JdbcTemplate jdbcTemplate;
+
+    public UserRepository(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
     }
 
-    // 模拟数据库：自增主键 + 存储
-    static final class FakeTable {
-        private long seq = 100;
-        private final Map<Long, Row> rows = new LinkedHashMap<>();
-
-        // 对应 batchUpdate + GeneratedKeyHolder：批量写入并回填自增主键
-        List<Long> insertBatch(List<String> skus, List<Integer> qtys) {
-            if (skus.size() != qtys.size()) {
-                throw new IllegalArgumentException("列数与值数不一致");
-            }
-            List<Long> keys = new ArrayList<>();
-            for (int i = 0; i < skus.size(); i++) {
-                long id = ++seq;
-                rows.put(id, new Row(id, skus.get(i), qtys.get(i)));
-                keys.add(id);
-            }
-            return keys;
-        }
+    // 参数用 ? 占位交给 PreparedStatement 绑定，别改成字符串拼接
+    public List<User> findByAge(int age) {
+        return jdbcTemplate.query("select id, user_name, age from t_user where age = ?", ROW_MAPPER, age);
     }
 
-    public static void main(String[] args) {
-        FakeTable table = new FakeTable();
-        List<Long> keys = table.insertBatch(List.of("SKU-1", "SKU-2", "SKU-3"), List.of(2, 5, 1));
-        System.out.println("回填主键：" + keys);
-        System.out.println("落库行：" + table.rows);
+    // queryForObject 要求恰好一行：查不到抛 EmptyResultDataAccessException
+    public User findOne(long id) {
+        return jdbcTemplate.queryForObject("select id, user_name, age from t_user where id = ?", ROW_MAPPER, id);
     }
 }
 ```
 
+### 具名参数：参数一多，`?` 就不好维护
+
+`NamedParameterJdbcTemplate` 用 `:name` 代替按位置传参，SQL 里改个顺序不用动参数列表，`in` 列表可以直接传集合，框架会展开成多个占位符。它同样走预编译，安全性没有打折。
+
+```java
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+
+@Repository
+public class ReportRepository {
+
+    private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
+
+    // 构造器注入即可，Boot 已经按同一个数据源自动配好这个模板
+    public ReportRepository(NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
+        this.namedParameterJdbcTemplate = namedParameterJdbcTemplate;
+    }
+
+    // in 列表用集合传参，由框架展开占位符，绝不拼字符串进 SQL
+    public List<Long> findIdsByStatus(List<String> statuses) {
+        String sql = "select id from t_order where status in (:statuses)";
+        MapSqlParameterSource params = new MapSqlParameterSource("statuses", statuses);
+        return namedParameterJdbcTemplate.queryForList(sql, params, Long.class);
+    }
+}
+```
+
+### 批处理：合并发送才有意义
+
+`batchUpdate` 会把多条语句交给驱动，但驱动默认仍可能一条条发；MySQL 要加 `rewriteBatchedStatements=true`，PostgreSQL 要加 `reWriteBatchedInserts=true`，否则只是省了往返调用的开销。批量大小也要控制，太大容易撞包体积上限。
+
+```java
+import org.springframework.jdbc.core.BatchPreparedStatementSetter;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.util.List;
+
+@Repository
+public class OrderBatchRepository {
+
+    private final JdbcTemplate jdbcTemplate;
+
+    public OrderBatchRepository(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    // 一批控制在几百到一千条，太大容易超出 max_allowed_packet
+    public int[] batchInsert(List<Order> orders) {
+        return jdbcTemplate.batchUpdate("insert into t_order(order_no, amount_cents) values (?, ?)",
+                new BatchPreparedStatementSetter() {
+                    @Override
+                    public void setValues(PreparedStatement ps, int i) throws SQLException {
+                        // 第 i 条记录绑定参数，是否真正合并由连接串参数决定
+                        ps.setString(1, orders.get(i).getOrderNo());
+                        ps.setLong(2, orders.get(i).getAmountCents());
+                    }
+
+                    @Override
+                    public int getBatchSize() {
+                        return orders.size();
+                    }
+                });
+    }
+}
+```
+
+### 主键回填要显式告诉驱动
+
+自增主键不是默认返回的，得在创建 `PreparedStatement` 时声明要回填哪一列，再用 `KeyHolder` 取回来。单条插入没问题，批量场景下部分驱动拿不到完整的 key，可移植性要求高时优先用应用侧生成的 id。
+
+```java
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
+import org.springframework.stereotype.Repository;
+
+import java.sql.PreparedStatement;
+
+@Repository
+public class OrderRepository {
+
+    private final JdbcTemplate jdbcTemplate;
+
+    public OrderRepository(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    // 第二个参数声明主键列名，驱动才会把生成的主键带回来
+    public Long insert(String orderNo, long amountCents) {
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbcTemplate.update(connection -> {
+            PreparedStatement ps = connection.prepareStatement(
+                    "insert into t_order(order_no, amount_cents) values (?, ?)", new String[]{"id"});
+            ps.setString(1, orderNo);
+            ps.setLong(2, amountCents);
+            return ps;
+        }, keyHolder);
+        // 单列主键用 getKey；复合键用 getKeys，批量时部分驱动返回 null
+        return keyHolder.getKey().longValue();
+    }
+}
+```
+
+### 与 `@Transactional` 配合：同一个 `DataSource` 才共享事务
+
+模板本身不开启事务，它每次执行都从 `DataSourceUtils` 取连接：当前线程有事务就返回事务绑定的连接，没有就去池里借。所以只要事务管理器管的是同一个 `DataSource`，多条 SQL 就在一个事务里，异常按注解规则回滚。
+
+```java
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class TransferService {
+
+    private final JdbcTemplate jdbcTemplate;
+
+    public TransferService(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    // 模板内部走 DataSourceUtils，会自动复用事务绑定的那条连接
+    @Transactional
+    public void transfer(long fromId, long toId, long amount) {
+        jdbcTemplate.update("update t_account set balance = balance - ? where id = ?", amount, fromId);
+        // 这里抛运行时异常，两条更新一起回滚；受检异常要补 rollbackFor
+        jdbcTemplate.update("update t_account set balance = balance + ? where id = ?", amount, toId);
+    }
+}
+```
+
+### YAML：连接串里藏着批量的开关
+
+数据源配置里有三个关键点：连接串上的批量改写参数、连接池上限、初始化脚本的开关。少写 `rewriteBatchedStatements`，批处理代码看着没错但实际还是一条条发。
+
+```yaml
+spring:
+  datasource:
+    # 同一条连接串，JdbcTemplate 与 @Transactional 才能共用事务连接
+    url: jdbc:mysql://db:3306/shop?rewriteBatchedStatements=true
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      # 池上限不是越大越好，超过数据库连接上限会互相挤占
+      maximum-pool-size: 20
+      # 借连接超时给短一点，快速失败比线程一起挂起更好排查
+      connection-timeout: 3000
+  sql:
+    init:
+      # 只在嵌入式库跑 schema.sql，生产库默认不执行初始化脚本
+      mode: embedded
+```
+
+## 底层它是干嘛的
+
+`JdbcTemplate` 把 JDBC 的样板代码包起来：从 `DataSourceUtils` 取连接，有事务就返回线程绑定的那条，没有才去池里借；把 SQL 编译成 `PreparedStatement`，用参数绑定器设值；执行后遍历 `ResultSet`，交给 `RowMapper` 或 `ResultSetExtractor` 转成对象；最后统一释放资源，并把 `SQLException` 翻译成 `DataAccessException` 体系。事务边界由 `DataSourceTransactionManager` 负责，它把 `ConnectionHolder` 绑定到线程并控制提交、回滚。所以模板是无状态的单例，真正有状态的是线程上绑定的连接。
+
 ## 追问与加分点
 
-- **`JdbcTemplate` 和 `JdbcClient` 怎么选？** 新代码优先 `JdbcClient`，链式 API 可读性好；已有代码、需要底层控制（自定义 `PreparedStatementCreator`、`ResultSetExtractor`）继续用 `JdbcTemplate`，两者可以共存。
-- **为什么 `queryForObject` 会抛 `EmptyResultDataAccessException`？** 它要求恰好一行；查不到是异常而不是 null。要么 `catch` 转成可选，要么用 `query(...).stream().findFirst()`。
-- **批处理为什么感觉没变快？** 驱动没开批量重写（MySQL 的 `rewriteBatchedStatements`、PG 的 `reWriteBatchedInserts`），或者每条语句都带不同 SQL 文本，无法复用预编译语句。
-- **主键回填能跨库通用吗？** 不能完全通用，各驱动对 generated keys 的支持不同。要求可移植时用应用层生成 id，或显式查询 `RETURNING`。
-- **`NamedParameterJdbcTemplate` 的 `in` 查询怎么写？** 传集合给具名参数，模板会展开成对应数量的 `?`；集合为空要提前返回，否则生成 `in ()` 语法错误。
-- **怎么防止大结果集 OOM？** 用 `setFetchSize` 配合 `ResultSetExtractor` 流式处理，或分页查询；`queryForList` 会把整个结果集读进内存。
+- **JdbcTemplate 和 JPA 怎么选？** 报表、批量、复杂 SQL、跨表更新用 JdbcTemplate 更直接；领域模型稳定、以单表 CRUD 为主用 JPA 省事。两者可以混用，前提是事务管理器和 `DataSource` 一致。
+- **为什么批量插入还是慢？** 驱动没开启批量改写时，`batchUpdate` 仍是一条条发；MySQL 加 `rewriteBatchedStatements=true`、PostgreSQL 加 `reWriteBatchedInserts=true` 才会合并成多值语句。
+- **`queryForObject` 为什么抛异常而不是返回 null？** 它的契约是「恰好一行」，零行抛 `EmptyResultDataAccessException`，多行抛 `IncorrectResultSizeDataAccessException`；可选结果就用 `query` 加 `Optional` 自己处理。
+- **列名和属性名不一致怎么映射？** 在 SQL 里起别名对齐，或用 `BeanPropertyRowMapper` 并保证列名能对上属性名；下划线转驼峰在 JDBC 层没有自动配置，要靠别名或自定义 `RowMapper`。
+- **JdbcClient 是什么？** Spring Framework 6.1 引入的链式 API，底层仍是 `JdbcTemplate`，代码更短；老项目不必迁移，新代码可以按团队习惯选。
 
 ## 别踩的坑
 
-- **现象**：在 `@Transactional` 方法里调用 JdbcTemplate，异常后数据库仍有部分数据。**原因**：JdbcTemplate 用的是另一个 `DataSource`，或方法未被代理（自调用），没加入当前事务。**修法**：统一注入同一个 `DataSource`，确认调用经过代理，并写回滚测试。
-- **现象**：批量插入几万条时超时或内存飙升。**原因**：一次 `batchUpdate` 条数过多，长事务加超大包。**修法**：分批（几百到一千条）提交，必要时用 `BatchPreparedStatementSetter` 控制。
-- **现象**：批量插入后拿不到主键，或只拿到最后一条。**原因**：没传 `RETURN_GENERATED_KEYS`，或驱动不支持批量返回。**修法**：用 `PreparedStatementCreator` 指定标志并读 `KeyHolder`；跨库场景改用应用层生成的 id。
-- **现象**：`BeanPropertyRowMapper` 映射出来的字段全是 null。**原因**：列名与属性名不匹配（下划线/别名），或类型不兼容。**修法**：SQL 里写别名，或改自定义 `RowMapper` 显式取值。
-- **现象**：循环里逐条 `update`，接口很慢。**原因**：每次调用都取连接、开语句、网络往返。**修法**：合并成 `batchUpdate` 或一条多值 `insert`，并用事务包住。
+- **现象**：循环里一条条 `update`，一万行跑了几十秒。**原因**：每次调用都是一次往返，没走批量。**修法**：改成 `batchUpdate`，分片控制每批大小，并在连接串上打开批量改写参数，用执行计划确认合并后的 SQL。
+- **现象**：插入成功但返回的主键是 `null`，`keyHolder.getKey()` 抛空指针。**原因**：没声明要回填主键列，或批量插入时驱动不支持返回 key。**修法**：单条用 `new String[]{"id"}` 声明列名，批量场景改为应用侧生成 id，或逐条插入后回填。
+- **现象**：两条更新都执行了，异常后查库发现只成功了一半。**原因**：方法没有 `@Transactional`，或者事务管理器管的是另一个 `DataSource`。**修法**：补事务注解并确认模板与事务管理器用同一个数据源，加一个回滚断言测试。
+- **现象**：`BeanPropertyRowMapper` 映射出来对象字段全是 `null`。**原因**：SQL 返回的列名和属性名对不上，又没有别名，映射器按名字找不到就不赋值。**修法**：SQL 里起别名对齐属性名，或换成手写 `RowMapper` 显式取值，并给映射加单测。

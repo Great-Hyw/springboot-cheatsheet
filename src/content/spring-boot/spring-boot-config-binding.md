@@ -1,137 +1,179 @@
 ---
 id: spring-boot-config-binding
 topic: spring-boot
-title: '@ConfigurationProperties 与配置绑定'
+title: '配置绑定：@ConfigurationProperties 实战'
 level: 入门
 readingMinutes: 8
-summary: 对比 @Value 与 @ConfigurationProperties，讲清松散绑定、构造器与 record 绑定、校验、元数据以及配置来源优先级。
-tags: [ConfigurationProperties, 配置绑定, 松散绑定]
+summary: 从 yaml 前缀到类型转换、宽松绑定、校验与元数据，把 @ConfigurationProperties 的绑定链路和边界讲透。
+tags: [配置绑定, ConfigurationProperties, 配置校验]
 sources:
   - https://docs.spring.io/spring-boot/3.5/reference/features/external-config.html
   - https://docs.spring.io/spring-boot/3.5/specification/configuration-metadata/annotation-processor.html
-  - https://docs.spring.io/spring-boot/3.5/reference/features/spring-application.html
 related:
-  - project/project-database
-  - interview/interview-config-priority
   - spring-boot/spring-boot-auto-config
+  - interview/interview-config-priority
+  - project/project-database
 ---
 
 ## 一句话答案
 
-`@Value` 适合注入单个值，写法就是占位符加 SpEL；`@ConfigurationProperties` 适合把一组有层级关系的配置绑定到一个对象上，支持松散绑定、JSR-303 校验和 IDE 元数据提示。配置项一多、结构一复杂，就应该用 `@ConfigurationProperties`，官方文档也明确说这种场景下 `@Value` 会比较笨重。
+`@ConfigurationProperties` 是一个前缀级的批量绑定器：你在类上声明 `prefix`，Spring 就把配置文件里这个前缀下的所有键按名字绑到字段或构造器参数上，并顺手做类型转换和宽松命名匹配。它和 `@Value` 的分工是清晰的：`@Value` 适合零星取一个值，`@ConfigurationProperties` 适合一组结构化配置。要让它真正生效，类必须被注册成 Bean，可以靠 `@EnableConfigurationProperties`、`@ConfigurationPropertiesScan` 或在类上加 `@Component`。再叠加 `@Validated` 和 JSR-303 注解，就能让配置写错时启动即失败，而不是运行到一半才暴露。
 
-## 展开讲
+## 配置清单
 
-### 1. 两种用法各自适合什么
+绑定这件事涉及注解、属性类注解和一个属性文件层面的开关，下表按「写在哪」排列：前面几行写在配置属性类上，后面几行写在启动配置或 application 文件里。
 
-| 维度 | `@Value` | `@ConfigurationProperties` |
-| --- | --- | --- |
-| 适合场景 | 零散的一两个值 | 一组有层级、有嵌套的配置 |
-| 类型安全 | 弱，属性名是字符串 | 强，绑定到 Java 类型 |
-| 原名 | 写死占位符 | 前缀 + 字段名 |
-| 校验 | 需自己写逻辑 | 支持 `@Validated` + Bean Validation |
-| 元数据/补全 | 无 | 有（配置处理器生成） |
-| 松散绑定 | 有限（占位符需规范写法） | 完整支持 |
+| 配置项 | 默认值 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `@ConfigurationProperties` | 无 | 按前缀批量绑定一组配置到 POJO | `prefix` 必须小写点分，如 `app.pay` |
+| `@EnableConfigurationProperties` | 无 | 在配置类上手动注册配置属性类 | 自动配置里最常用，被注册的类不必再标 `@Component` |
+| `@ConfigurationPropertiesScan` | 无 | 扫描包下所有配置属性类并注册 | 加在启动类上，省去逐个注册 |
+| `@Validated` | 无 | 绑定完成后触发 JSR-303 校验 | 必须配合 `jakarta.validation` 注解，否则不校验也不报错 |
+| `@Value` | 无 | 单值注入，支持 SpEL 与默认值 | 只适合零星取值，不支持结构化绑定和宽松命名 |
+| `@DefaultValue` | 无 | 给构造器或 record 参数指定默认值 | 只在构造器绑定里有意义，字段绑定用字段初始值 |
+| `@NotBlank` | 无 | 约束字符串非空且非纯空白 | 校验失败抛异常，应用启动失败 |
+| `spring.config.import` | 无 | 声明额外导入的配置文件 | Boot 2.4 起用它替代 profile 拼路径，导入失败默认报错 |
+| `spring.config.location` | 无 | 指定配置文件位置，替换默认搜索路径 | 元数据由注解处理器坐标 `spring-boot-configuration-processor` 生成，只影响 IDE 补全 |
+| `ignoreUnknownFields` | true | 绑定类上没有的配置项是否忽略 | 改成 false 可开启严格模式，把多余的键当错误 |
+| `ignoreInvalidFields` | false | 类型转换失败是否忽略 | 保持默认值，写错类型就应该启动失败 |
 
-`@Value("${my.service.timeout}")` 把单个属性注入字段或构造参数，能写 SpEL，适合零散值。但它的属性名是写死的字符串，配置改名时编译期发现不了，也没有类型安全的批量绑定能力。
+## 用法与示例
 
-`@ConfigurationProperties(prefix = "my.service")` 则是把前缀下的属性整体绑定到一个 JavaBean 或 record 上：`my.service.timeout` 对应 `timeout` 字段，`my.service.security.username` 对应嵌套对象的 `username`。绑定由 Spring Boot 的 Binder 完成，字段多、有嵌套、需要校验时优势明显。
+### 用 yaml 给一组配置起个前缀
 
-### 2. 松散绑定
+绑定的起点是配置文件里的前缀。前缀按小写点分写，下面可以嵌套对象、标量和列表，绑定类只关心结构，不需要关心具体是 yaml 还是 properties。
 
-同一个属性可以用多种写法表达，Boot 会把它们归一到规范形式。推荐在 `.properties` 和 YAML 里统一用 kebab-case，例如 `my.main-project.person.first-name`；`firstName`、`first_name` 这类写法也能绑上，环境变量则通常用大写加下划线。下面是名称归一的最小演示（真实 Binder 还会处理环境变量、集合下标等）：
+```yaml
+# 前缀统一小写点分，绑定类上的 prefix 必须和这里完全一致
+app:
+  pay:
+    # 中划线会被宽松绑定到 channelId 字段，写成 channelId 也能绑上
+    channel-id: alipay
+    timeout: 3
+    # 列表按下标绑定，元素类型由绑定类的泛型决定
+    retry-times:
+      - 1000
+      - 3000
+```
+
+### 用 record 做不可变绑定
+
+构造器绑定是 Boot 3 推荐的写法之一，record 天然只有构造器，写起来最短。参数名按宽松命名的规则和配置键对应，配置里缺失的项用 `@DefaultValue` 兜底，不用在业务代码里判空。
 
 ```java
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.List;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
 
-/**
- * 演示松散绑定的一步：把 camelCase / 下划线写法归一到推荐的 kebab-case 规范键。
- * 真实 Binder 还会处理环境变量、集合下标等，这里只演示名称归一。
- */
-public class RelaxedBindingDemo {
+// 类上只留前缀，注册交给 @EnableConfigurationProperties 或扫描
+@ConfigurationProperties(prefix = "app.pay")
+public record PayProperties(
+        String channelId,
+        // 配置里没写 timeout 时用注解上的默认值
+        @DefaultValue("5") int timeout,
+        // 列表没配置时传 null，业务侧要用 Collections.emptyList 兜底
+        List<Integer> retryTimes) {
+}
+```
 
-    static String canonical(String key) {
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i < key.length(); i++) {
-            char c = key.charAt(i);
-            if (c == '_') {
-                out.append('-');
-            } else if (c == '.') {
-                out.append('.');
-            } else if (Character.isUpperCase(c)) {
-                if (out.length() > 0) {
-                    char prev = out.charAt(out.length() - 1);
-                    if (prev != '.' && prev != '-') {
-                        out.append('-');
-                    }
-                }
-                out.append(Character.toLowerCase(c));
-            } else {
-                out.append(c);
-            }
-        }
-        return out.toString();
+### 松散绑定：properties 里的几种写法都能绑上
+
+配置文件里同一个逻辑属性可以有多种写法，绑定器会把中划线、下划线、全大写都折算成驼峰再去匹配字段。理解这一点的实际价值是：环境变量注入配置时不用特意换成 yaml 风格。
+
+```properties
+# 宽松绑定把中划线折算成驼峰，绑定到 channelId
+app.pay.channel-id=alipay
+# 下划线写法同样能绑到 channelId，环境变量风格也走这套规则
+app.pay.channel_id=wechat
+# 列表用带下标的写法，按下标顺序绑定到 retryTimes
+app.pay.retry-times[0]=1000
+app.pay.retry-times[1]=3000
+```
+
+### 加校验：绑定完立刻挡住非法配置
+
+只绑定不校验，配置写错就要等运行到那一行才炸。给配置属性类加 `@Validated` 和约束注解后，绑定完成的瞬间就会校验，不通过直接让应用启动失败，问题暴露在最便宜的时刻。
+
+```java
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
+
+// 标上 @Validated，Spring 才会在绑定后执行下面的约束注解
+@Validated
+@ConfigurationProperties(prefix = "app.pay")
+public class PayProperties {
+
+    // 渠道名是必填项，漏配直接启动失败而不是运行时报空指针
+    @NotBlank
+    private String channelId;
+
+    // 超时小于 1 会被判为非法配置，避免出线上调小到 0 的误配
+    @Min(1)
+    private int timeout = 5;
+
+    public String getChannelId() {
+        return channelId;
     }
 
-    public static void main(String[] args) {
-        Map<String, String> normalized = new LinkedHashMap<>();
-        for (String key : new String[]{
-                "my.service.first-name",
-                "my.service.firstName",
-                "my.service.first_name"}) {
-            normalized.put(canonical(key), key);
-        }
-        normalized.forEach((canonical, original) -> System.out.println(canonical + " <- " + original));
+    public void setChannelId(String channelId) {
+        this.channelId = channelId;
+    }
+
+    public int getTimeout() {
+        return timeout;
+    }
+
+    public void setTimeout(int timeout) {
+        this.timeout = timeout;
     }
 }
 ```
 
-字段名同理：Java 里的 `firstName` 会被绑定到 `first-name`，所以属性文件里写 `first-name` 最稳，写 `firstName` 也能工作。规范键统一用 kebab-case 的好处是，占位符引用（`${...}`）和 `@ConfigurationProperties` 走同一套匹配逻辑，跨来源读取时不会因为写法不同漏掉。
+### 让 IDE 认识你的配置项：元数据处理器
 
-### 3. 绑定方式与默认值
+配置属性类写完，application 文件里敲前缀却没有任何提示，原因是缺少编译期生成的元数据。加上注解处理器依赖后，构建时会产出 `spring-configuration-metadata.json`，IDE 才能补全并显示字段的 Javadoc。
 
-可变对象走 JavaBean 绑定：字段有 getter/setter，嵌套对象可以预先初始化，也可以由 Binder 通过默认构造器创建，所以类不能只有带参构造器。
-
-不可变对象走构造器绑定：类只有一个带参构造器时直接绑定，record 天然适用，不需要额外注解；多个构造器时才需要用 `@ConstructorBinding` 指明。构造参数上可以用 `@DefaultValue` 给默认值，避免配置缺失时绑出 `null`。record 的写法更短：
-
-```text
-@ConfigurationProperties(prefix = "app.mail")
-public record MailProperties(String host, @DefaultValue("25") int port, boolean ssl) {
-}
+```xml
+<dependency>
+    <!-- 元数据处理器在编译期扫描配置属性类，产出 IDE 用的描述文件 -->
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-configuration-processor</artifactId>
+    <!-- optional 保证处理器不会传递给下游模块，只在本模块编译期生效 -->
+    <optional>true</optional>
+</dependency>
 ```
 
-### 4. 校验与嵌套
+### 用 spring.config.import 引入外部配置
 
-在 `@ConfigurationProperties` 类上标注 `@Validated`，字段上加 `jakarta.validation` 约束注解（如 `@NotNull`、`@Min`），Boot 会在绑定后触发校验。嵌套对象要让外部约束级联，字段上需要加 `@Valid`。校验失败在启动阶段抛异常，属于快速失败，比运行到业务代码才发现配置缺项要好。
+需要把某组配置拆到独立文件、或者从配置中心拉取时，用 `spring.config.import` 声明而不是自己拼路径。导入的文件参与绑定，失败时的行为也能用 `optional:` 前缀控制。
 
-### 5. 配置从哪里来、谁优先
+```yaml
+spring:
+  config:
+    # 导入的配置文件会先于主配置生效，适合放各组件的默认值
+    import:
+      - classpath:pay-defaults.yml
+      # 加 optional: 前缀后目标不存在也不报错，适合可选的本地覆盖文件
+      - optional:file:./pay-local.yml
+```
 
-配置绑定只解决「值怎么落到对象上」，不解决「值从哪来」。Boot 的属性来源有明确顺序：命令行参数、`SPRING_APPLICATION_JSON`、`ServletConfig`/`ServletContext` 参数、JNDI、系统属性、环境变量、`application-{profile}.properties`、`application.properties`、`@PropertySource` 等。前面的覆盖后面的；同一来源里 profile 文件覆盖默认文件。所以排查「配置没生效」时，先确认是不是被更高优先级的来源覆盖了，而不是怀疑绑定逻辑。
+## 底层它是干嘛的
 
-### 6. 注册方式与元数据
-
-`@ConfigurationProperties` 类本身不是 bean，需要注册：标 `@Component`、用 `@EnableConfigurationProperties(MailProperties.class)`，或在启动类加 `@ConfigurationPropertiesScan` 批量扫描。自动配置里通常配合 `@EnableConfigurationProperties` 使用。
-
-给项目加 `spring-boot-configuration-processor` 依赖（通常设为 optional），编译时会为 `@ConfigurationProperties` 生成元数据，IDE 在 `application.properties` / YAML 里就能补全属性名并显示说明。元数据只影响开发体验，不影响运行时绑定结果。
-
-### 7. 和相邻模块的关系
-
-配置绑定是自动配置的搭档：自动配置类用 `@EnableConfigurationProperties` 把配置对象拉进来，再据此决定装哪些 bean（见 `spring-boot-auto-config`）；配置来源优先级在启动流程里由 `Environment` 准备阶段完成（见 `spring-boot-startup`）；项目里的数据源配置就是典型例子（见 `project/project-database`）。
+绑定由 Binder 组件完成，它拿到的是一份已经合并好的配置源视图，而不是某个 yaml 文件。绑定器从类上读出前缀，把前缀下的键路径展开，逐个字段做名字匹配：中划线、下划线、全大写先被归一化成驼峰，找到对应字段后再按目标类型做转换，字符串转数字、转枚举、转集合都在这一步。构造器绑定和字段绑定走的是不同的实例化路径，前者要求参数名与键对应。绑定完成后，如果类上有 `@Validated`，Spring 会再走一遍 Bean Validation。元数据处理器则在编译期扫描注解和字段注释，产出供 IDE 使用的描述文件。
 
 ## 追问与加分点
 
-- **`@Value` 能不能享受松散绑定**：占位符里写规范形式（kebab-case）时，Boot 会用统一的匹配逻辑从多种来源取值；写非规范形式时匹配范围会变小，环境变量尤其容易漏。
-- **为什么构造器绑定更推荐**：配置对象天然适合不可变，构造器绑定让字段可以是 `final`，也避免了「先 new 再 set」的中间状态；record 把这件事变成语言特性。
-- **绑定失败报错怎么读**：`BindException` 会带上属性名、期望类型和原始值，`@DefaultValue` 没生效、枚举值写错都在这里暴露。
-- **集合怎么绑**：YAML 列表直接写，properties 用 `app.servers[0].host` 这类下标写法；列表整体被覆盖，不能用多个来源 splice 合并。
-- **配置元数据为什么不是必需的**：它只是给 IDE 看的描述文件，缺失时绑定照样工作，但团队协作和排查拼写错误会麻烦很多。
-- **能不能在配置对象里放敏感信息**：能放但不该明文放在仓库；用环境变量或密钥管理注入，并避免把 `toString` 打日志。
+- **`@ConfigurationProperties` 和 `@Value` 到底怎么选？** 一组有结构、需要校验、需要 IDE 提示的配置用前者；全局常量、零星一个值、需要 SpEL 计算时用后者。两者可以共存，但同一个配置项不要两边都写。
+- **配置属性类一定要注册成 Bean 吗？** 是。绑定发生在 Bean 初始化阶段，没有注册就没有绑定。`@EnableConfigurationProperties` 是显式注册，`@ConfigurationPropertiesScan` 是扫包注册，类上直接标 `@Component` 也能生效但不推荐，容易和循环依赖一起出问题。
+- **`@Validated` 放在配置属性类上为什么有时不生效？** 常见原因是缺少 Bean Validation 实现依赖，或者把 `@Validated` 加在了外层配置类上而不是属性类本身。注意 `@Validated` 是 Spring 的注解，`@Valid` 才是 Bean Validation 的。
+- **构造器绑定和 setter 绑定有区别吗？** 有。构造器绑定创建不可变对象、字段可以是 final，但要求参数名能对应上配置键，编译时要保留参数名信息；setter 绑定兼容性更好，代价是对象可变。
+- **配置项写多了会报错吗？** 默认不会，未知字段被忽略。想让拼错的键立刻暴露，可在注解上把 `ignoreUnknownFields` 设为 false。
 
 ## 别踩的坑
 
-- **把 `@ConfigurationProperties` 类当成普通 bean 随手 `new`**：现象是字段全是默认值、校验不触发；原因是绕过了 Binder；修法是让容器注入，测试用 `ApplicationContextRunner`。
-- **嵌套对象只写了外层 `@Validated`、忘了字段上的 `@Valid`**：现象是外层校验生效、嵌套对象里的约束不报错；原因是校验没有级联；修法是给嵌套字段加 `@Valid`。
-- **属性文件混用 `firstName`、`first_name`、`first-name`**：现象是大部分能绑上、个别环境变量失效；原因是名称写法不统一；修法是规范键统一 kebab-case。
-- **以为 configuration-processor 会开启校验**：现象是有元数据但没有约束校验；原因是元数据处理器与校验是两件事；修法是加 `@Validated` 和约束注解，并确认 classpath 有 Bean Validation 实现。
-- **配置对象同时有默认构造器和带参构造器却没标 `@ConstructorBinding`**：现象是绑定到空对象或报绑定错误；原因是 Binder 无法确定用哪个构造器；修法是明确标注或只保留一个构造器。
+- **现象**：配置属性类里的字段永远是 null 或默认值，日志也看不到绑定过程。**原因**：类没有注册成 Bean，绑定压根没执行。**修法**：用 `@EnableConfigurationProperties` 显式注册，或在启动类加 `@ConfigurationPropertiesScan`。
+- **现象**：`@Validated` 加了，配置写错却照样启动成功。**原因**：缺少 `spring-boot-starter-validation` 依赖，或者校验注解来自错误的包。**修法**：补上校验 starter，确认 `@NotBlank`、`@Min` 来自 `jakarta.validation.constraints`。
+- **现象**：环境变量里配了值却绑不进去，字段还是默认值。**原因**：环境变量名的大小写与分隔符和宽松绑定规则对不上，或前缀在环境变量里被错误地拆成了别的层级。**修法**：环境变量用全大写、下划线分隔，比如 `APP_PAY_CHANNEL_ID` 对应 `app.pay.channel-id`。
+- **现象**：拆出去的配置文件内容没生效，启动也没报错。**原因**：文件只在 `spring.config.import` 里写了一半，忘了 `optional:` 与否决定缺失时的行为，或者文件路径不在 classpath 上。**修法**：先用不带 optional 的写法让缺失暴露成启动失败，确认路径正确后再按需要加 optional。

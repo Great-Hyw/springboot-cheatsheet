@@ -1,147 +1,166 @@
 ---
 id: spring-mvc-validation
 topic: spring-mvc
-title: '参数校验：@Valid、分组校验与全局错误处理'
-level: 入门
+title: 参数校验：@Valid 之后发生了什么
+level: 进阶
 readingMinutes: 8
-summary: 分清对象校验与方法参数校验两条路径，讲清 @Valid 和 @Validated 的分工、分组嵌套与统一错误处理。
-tags: [参数校验, Valid, Bean Validation]
+summary: 从 @Valid 触发校验，到异常交给全局处理器，逐步拆开参数校验这条链。
+tags: [Valid, 校验, BindingResult]
 sources:
   - https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-validation.html
-  - https://docs.spring.io/spring-boot/3.5/reference/io/validation.html
+  - https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html
+  - https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html
 related:
+  - spring-mvc/spring-mvc-argument-binding
+  - spring-mvc/spring-mvc-exception
   - conventions/conventions-dto-validation
-  - project/project-controller
-  - knowledge/validation-in-practice
 ---
 
 ## 一句话答案
 
-Spring MVC 的校验分两层：`@RequestBody`、`@ModelAttribute` 这类对象参数用 `@Valid` 触发 Bean Validation，失败抛 `MethodArgumentNotValidException`；直接写在方法参数上的约束属于方法校验，失败抛 `HandlerMethodValidationException`。分组要用 Spring 的 `@Validated` 指定，嵌套对象要在字段上加 `@Valid` 才会级联。全局错误处理最好两个异常都接住。
+`@Valid` 只负责触发：让参数解析器在拿到对象后调用 `Validator`，把违反约束的字段收集成 `BindingResult`。方法参数里紧跟的 `BindingResult` 会收到这些错误，没有它就直接抛 `MethodArgumentNotValidException`，由 `@ControllerAdvice` 转成 400。所以「校验」和「报错」是两个独立环节，接错了地方就会看到 500。
 
-## 展开讲
+## 配置清单
 
-以下机制以 Spring Framework 6.2 为基线核对；官方参考文档当前展示 latest 版本，语义与 6.2 一致。
+约束注解决定规则，这里的配置决定错误怎么表达、日期怎么解析、失败信息给多少。
 
-### 先确认校验真的在生效
+| 配置项 | 默认值 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `@Valid` | 无 | 触发对方法参数或字段的约束校验 | 放在请求体参数上校验 body，放在字段上让嵌套对象也参与 |
+| `@Validated` | 无 | Spring 自己的校验注解，支持指定分组 | 分组校验只能用它，`@Valid` 不支持 group |
+| `@NotNull` / `@NotBlank` | 无 | 声明字段不能为空或不能是空白串 | `@NotBlank` 只对字符串有效，`@NotNull` 允许空串 |
+| `@ControllerAdvice` | 无 | 统一把校验异常转成业务错误码 | 不写它就只能拿到 Boot 默认错误页 |
+| `spring.mvc.format.date` | 无默认 | 全局日期格式 | 同时作用于 `java.util.Date` 与 `java.time.LocalDate` |
+| `spring.mvc.format.date-time` | 无默认 | 全局日期时间格式 | 只影响 `LocalDateTime` 这类类型 |
+| `spring.mvc.format.time` | 无默认 | 全局时间格式 | 只影响 `LocalTime` |
+| `spring.mvc.message-codes-resolver-format` | 无默认 | 校验错误的 code 拼接格式 | 设成 `prefix_error_code` 后前端更容易按字段映射 |
+| `server.error.include-binding-errors` | `never` | 错误响应是否包含字段错误详情 | 调试绑定失败时临时打开 |
+| `spring.mvc.log-request-details` | `false` | 是否允许打印请求细节 | 校验失败时用来对照实际收到的值 |
+| `spring.mvc.problemdetails.enabled` | `false` | 框架异常是否输出 ProblemDetail | 开启后校验失败的结构和其他错误保持一致 |
 
-校验注解来自 `jakarta.validation`，但光有注解不够，classpath 上要有 JSR-303 实现，Boot 项目通常引入 `spring-boot-starter-validation`（内含 Hibernate Validator）。缺了这个 starter，注解不会报错，只是静默不校验，这是排查「为什么非法参数能进业务」时的第一检查项。
+## 用法与示例
 
-另一个隐性前提是参数来源：`@RequestBody` 由 `RequestResponseBodyMethodProcessor` 处理，`@ModelAttribute` 由 `ModelAttributeMethodProcessor` 处理，两者都会在绑定完成后调用校验；而 `@RequestParam` 上的约束走的是方法校验，是另一条路径。来源不同，异常类型和错误信息结构都不同。
+### @Valid 加在哪：方法参数还是字段
 
-### @Valid 与 @Validated
-
-`@Valid` 是 Bean Validation 标准注解，放在参数、字段或方法返回值上，作用是触发校验并级联到嵌套对象。`@Validated` 是 Spring 的注解，多了一个 `groups` 属性，可以按分组校验；它标在类上时还会让该类的方法参与 Spring 的方法校验。
-
-对象参数上用哪个：不分组就用 `@Valid`，要分组就把 `@Validated(UpdateGroup.class)` 标在参数上代替 `@Valid`。两者别混着标，语义重复且容易让人误判实际生效的分组。
-
-### 对象校验与方法校验
-
-对象校验针对一个命令对象：`@RequestBody @Valid UserForm form`，校验的是 `UserForm` 内部字段。方法校验针对方法参数本身：`@RequestParam @Min(1) int page`，约束写在参数上。Spring Framework 6.1 起 MVC 对控制器方法有内建的方法校验支持，不需要在类上标 `@Validated`；如果控制器类上仍然标了 `@Validated`，会退回 AOP 代理的方法校验路径，抛出的异常类型也不一样。要用内建支持，就把类级 `@Validated` 去掉。
-
-### 校验在链路里的执行位置
-
-以 `@RequestBody` 为例，一次请求的校验时序是：
-
-1. 参数解析器读出请求体，反序列化成 DTO；反序列化失败（比如字段类型不符）直接抛 `HttpMessageNotReadableException`，此时还没进入校验。
-2. 解析器检查参数上是否有校验注解（`@Valid`、`@Validated` 或自定义的 `@Constraint` 组合），有就调用 `WebDataBinder#validate`。
-3. `DataBinder` 里的 `Validator` 通常是 `SpringValidatorAdapter`，它把 Bean Validation 的 `ConstraintViolation` 翻译成 `FieldError`/`ObjectError`，放进 `BindingResult`。
-4. 解析器检查 `BindingResult#hasErrors`，有错误就抛 `MethodArgumentNotValidException`（这就是为什么控制器方法参数里出现 `BindingResult` 时不会抛异常：错误被交给你的参数处理了）。
-5. DispatcherServlet 的异常解析器接管，交给 `@ExceptionHandler` 或默认处理器，转成 400 响应。
-
-方法校验（参数上的 `@Min` 这类）发生在 handler 方法被调用的入口，由 `HandlerMethodValidator` 或 AOP 代理完成，所以它拿不到 `BindingResult`，只能以异常形式抛出。
+加在方法参数上，校验的是整个对象；加在字段上，校验的是这个字段指向的嵌套对象。两个位置语义不同，只在字段上加而参数上没有注解，等于什么都没做。
 
 ```java
-import java.util.ArrayList;
-import java.util.List;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
-/**
- * 演示校验的三件事：字段约束、嵌套级联、按分组决定是否校验。
- * Spring 用 Bean Validation 完成同样的判断，并把错误包装成 FieldError。
- */
-public class ValidationDemo {
+@RestController
+public class SignupController {
 
-    interface Create {
-    }
-
-    interface Update {
-    }
-
-    record Order(String id, int amount, Address address) {
-    }
-
-    record Address(String city) {
-    }
-
-    static List<String> validate(Order order, Class<?> group) {
-        List<String> errors = new ArrayList<>();
-        if (group == Create.class && (order.id() == null || order.id().isBlank())) {
-            errors.add("id: 创建时必须提供");
-        }
-        if (order.amount() <= 0) {
-            errors.add("amount: 必须大于 0");
-        }
-        if (order.address() == null || order.address().city() == null
-                || order.address().city().isBlank()) {
-            errors.add("address.city: 不能为空");
-        }
-        return errors;
-    }
-
-    public static void main(String[] args) {
-        Order order = new Order("", 0, new Address(""));
-        System.out.println(validate(order, Create.class));
-        System.out.println(validate(order, Update.class));
+    @PostMapping("/signup")
+    @ResponseStatus(HttpStatus.CREATED)      // 能执行到这里说明校验已通过，状态码按成功语义固定
+    public UserView signup(@Valid @RequestBody SignupRequest request) {
+        // @Valid 触发校验，没写 BindingResult 时失败会抛 MethodArgumentNotValidException
+        return userService.signup(request);
     }
 }
 ```
 
-### 分组与嵌套
+### 嵌套与集合：@Valid 的传播规则
 
-分组用标记接口：定义 `Create`、`Update` 两个空接口，约束上写 `groups = Create.class`，参数上写 `@Validated(Create.class)`，没有声明的约束在该分组下不校验。更新场景常要求「id 必填、其他字段可选」，分组比维护两套 DTO 轻。
+Bean Validation 不会自动递归进嵌套对象，字段上要再标一次 `@Valid`。集合里的元素同理，`@NotEmpty` 只管集合非空，元素内部的约束需要 `@Valid` 才会执行。
 
-分组不是越多越好：如果校验顺序有依赖（先校验「必填」，再校验「格式」），单靠分组做不到，需要用 `@GroupSequence` 声明顺序，而且 `@GroupSequence` 默认在当前分组上做短路——一旦前一组出错，后一组不再执行。跨字段约束（比如「开始时间早于结束时间」）要写自定义类级约束，注解放在类型上，`ConstraintValidator` 里拿整个对象比较。
+```java
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import org.springframework.format.annotation.DateTimeFormat;
 
-嵌套对象默认不会级联：`UserForm` 里有一个 `Address address` 字段，光校验 `UserForm` 不会校验 `Address` 的字段，必须在 `address` 上标 `@Valid`。集合元素同理，`List<@Valid Item>` 或者字段上加 `@Valid` 才会逐个校验。
+import java.time.LocalDate;
+import java.util.List;
 
-### 全局错误处理
+public class OrderRequest {
 
-对象校验失败抛 `MethodArgumentNotValidException`，方法校验失败抛 `HandlerMethodValidationException`。官方建议两个都处理，因为抛哪个取决于方法签名。前者可以 `getBindingResult().getFieldErrors()` 拿到字段名和消息，后者通过 `getAllValidationResults()` 或 visitor 按参数类型取错误。返回结构建议统一成错误码加字段级消息的列表，或者直接用 `ProblemDetail` 承载，别把整个异常对象序列化出去。
+    @NotBlank(message = "收货人不能为空")          // 字符串用 @NotBlank，空串和纯空格都算违规
+    private String receiver;
 
-```text
-// 只示意结构，不是完整编译单元；真实项目中放在 @RestControllerAdvice 里
-// @ExceptionHandler(MethodArgumentNotValidException.class)
-// ProblemDetail onInvalid(MethodArgumentNotValidException ex) {
-//     ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
-//     problem.setTitle("参数校验失败");
-//     problem.setProperty("errors", ex.getBindingResult().getFieldErrors().stream()
-//             .map(e -> Map.of("field", e.getField(), "message", e.getDefaultMessage()))
-//             .toList());
-//     return problem;
-// }
+    @Valid
+    @NotEmpty(message = "至少选择一个商品")         // 集合非空是一层，元素内部约束要再标 @Valid 才会跑
+    private List<OrderItem> items;
+
+    @DateTimeFormat(pattern = "yyyy-MM-dd")      // 查询参数或表单绑定日期时按这个格式解析
+    private LocalDate expectedDate;
+}
 ```
 
-服务层方法校验是另一条路：类上标 `@Validated`，方法参数上写约束，由 AOP 代理在调用时校验，失败抛 `ConstraintViolationException`。它依赖代理，自调用不会触发。
+### 分组校验：@Validated 指定 group
 
-把错误信息映射成稳定结构时，有两件事必须做：字段名不要直接暴露数据库列名，消息不要拼接内部类名；错误列表按字段去重，同一个字段多个约束失败时只返回最具体的一条，前端才不用自己挑。
+同一个 DTO 在创建和草稿两个场景的必填项不同，用分组把约束分到不同标签下，接口按需选择。约束默认属于 `Default` 组，不写 `groups` 的字段永远不会被分组校验覆盖。
 
-### 项目里的落点
+```java
+import jakarta.validation.groups.Default;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
 
-`conventions/conventions-dto-validation` 约定的「DTO 上标验证注解、Controller 只做 `@Valid` 触发、错误统一在 `@RestControllerAdvice` 转换」正好对应上面的分层。`project/project-controller` 的创建/更新接口用分组区分校验规则，避免建两套几乎相同的 DTO。校验失败返回 400 而不是 500，是接口契约的一部分，别让默认异常页兜底。
+@RestController
+public class DraftController {
+
+    @PostMapping("/drafts")
+    public DraftView save(@Validated({Draft.class, Default.class}) @RequestBody DraftRequest request) {
+        // 只跑草稿组和默认组的约束，创建场景才必填的字段在这里可以先放过
+        return draftService.save(request);
+    }
+
+    public interface Draft { }                 // 空接口只作分组标记，不承载任何逻辑
+}
+```
+
+### 日期与消息码：几个全局格式开关
+
+方法级注解只影响单个参数，跨接口统一格式要靠全局配置。`message-codes-resolver-format` 决定错误 code 长什么样，前端按 code 映射文案时它比 message 更可靠。
+
+```yaml
+spring:
+  mvc:
+    format:
+      date: yyyy-MM-dd                  # 全局日期格式，绑定 LocalDate 时没写注解就走这里
+      date-time: yyyy-MM-dd HH:mm:ss    # 日期时间单独配，避免和纯日期共用一个模式
+      time: HH:mm:ss                    # 只影响 LocalTime，配好之后方法上就不必重复写注解
+    message-codes-resolver-format: prefix_error_code   # 错误 code 带字段前缀，前端映射更稳定
+    problemdetails:
+      enabled: true                     # 框架异常输出统一结构，校验失败和业务错误的形状一致
+```
+
+### 排障：校验失败为什么变成 500
+
+校验本身很少出错，出错的是异常没人接。先确认抛的是哪个异常类型，再确认全局处理器有没有覆盖它。
+
+```bash
+# 故意发一个字段为空的请求，确认返回 400 且带字段名，而不是 500
+curl -i -X POST http://localhost:8080/signup -H 'Content-Type: application/json' -d '{"receiver":""}'
+
+# 打开请求细节日志，看绑定进来的值是否和你以为的一致
+java -jar app.jar --spring.mvc.log-request-details=true
+
+# 看校验失败时实际抛的是哪个异常，全局处理器就照着它写
+java -jar app.jar --logging.level.org.springframework.web=DEBUG 2>&1 | grep -i valid
+```
+
+## 底层它是干嘛的
+
+MVC 在校验这件事上只做接线。请求进来后 `HandlerAdapter` 把参数交给对应的 `HandlerMethodArgumentResolver`；请求体解析器反序列化完对象，发现参数上有 `@Valid` 或 `@Validated`，就用 `SmartValidator` 跑一遍 Bean Validation。违规项以 `ObjectError`、`FieldError` 的形式存进 `BindingResult`，紧跟其后的 `BindingResult` 参数会收到它，否则解析器把结果包装成 `MethodArgumentNotValidException` 抛出。`@ModelAttribute` 那条路更早：`WebDataBinder` 在绑定每个字段时就边转换边校验，错误同样攒进 `BindingResult`，只是最终抛出的类型是 `BindException`。两条路的分水岭，就在参数有没有 `@RequestBody`。
 
 ## 追问与加分点
 
-- **`@Valid` 和 `@Validated` 最本质的区别**：前者是标准，只负责触发和级联；后者是 Spring 扩展，带分组能力，还能开启类级方法校验。分组场景绕不开 `@Validated`。
-- **为什么控制器类上标了 `@Validated` 反而拿不到内建方法校验**：类级 `@Validated` 会让方法走 AOP 代理校验，而 MVC 6.1 的内建校验只对没被代理拦截的方法生效；两者只能选一条路。
-- **嵌套校验为什么总漏**：Bean Validation 不会自动递归普通对象字段，级联是显式契约，字段上必须标 `@Valid`，这一点和 JSON 反序列化是否成功无关。
-- **校验消息怎么国际化**：约束的 `message` 支持 `{key}` 占位，配合 `MessageSource` 和 `messages.properties` 就能按 locale 输出，不用在注解里写死中文。
-- **`@Valid` 和 `BindingResult` 同时出现时为什么不再抛异常**：参数解析器看到 `BindingResult`（或 `Errors`）参数就把错误交给它，由控制器自己决定怎么响应；这也意味着你必须显式检查 `hasErrors`，否则错误会被静默忽略。
+- **`MethodArgumentNotValidException` 和 `BindException` 什么关系？** 前者继承后者，区别只在触发路径：`@RequestBody` 抛前者，`@ModelAttribute` 抛后者，全局处理器可以统一按父类接。
+- **直接标在方法参数上的约束谁校验？** Spring 6.1 起交给 `HandlerMethodValidationException`，需要类上有 `@Validated` 才生效，处理器要单独写一个。
+- **`@Valid` 能校验私有字段吗？** 能，Bean Validation 通过反射读取字段，不要求提供 getter。
+- **自定义约束怎么写？** 实现 `ConstraintValidator` 接口，注解上标 `@Constraint(validatedBy = ...)`，注册后用法和内置注解完全一致。
+- **同一字段挂多个约束会怎样？** 全部通过才算有效，报错顺序不做保证，所以 message 要写清楚是哪条规则失败。
 
 ## 别踩的坑
 
-- 没引 `spring-boot-starter-validation`：现象是注解全都不生效且没有报错，接口看起来「校验没起作用」，原因是 classpath 里没有 JSR-303 实现、Spring 直接跳过校验，修法是查依赖树并补上 starter。
-- 嵌套对象字段忘加 `@Valid`：现象是外层对象校验通过、内层非法值照样进业务，原因是 Bean Validation 不自动递归普通字段，修法是在嵌套字段或集合元素上显式标注。
-- 只处理 `MethodArgumentNotValidException`：现象是参数上直接写约束的接口报 500 或空白响应，原因是方法校验抛的是 `HandlerMethodValidationException`，修法是两个异常都在 `@RestControllerAdvice` 里接住。
-- 在 Service 方法参数上直接写约束却不标类级 `@Validated`：现象是非法参数照常执行，原因是没有代理就没有方法校验，修法是加类级 `@Validated` 或改在 Controller 层校验。
-- 把校验异常原样返回：现象是响应里带内部字段名、类名甚至堆栈片段，原因是没有做错误映射，修法是转换成稳定的错误码 + 面向用户的消息，并统一在 advice 里脱敏。
-- 用了 `@GroupSequence` 却期望所有分组都跑完再汇总错误：现象是只看到第一组错误，原因是序列组是短路语义，修法是拆成两次显式校验或改用自定义类级约束。
+- **校验失败直接 500**：现象是字段为空时返回的是 500 而不是 400。原因是 `MethodArgumentNotValidException` 没被任何处理器接住，落到了兜底。修法是写 `@ExceptionHandler(MethodArgumentNotValidException.class)` 并返回 400。
+- **`@Valid` 加了却不生效**：现象是字段违规也照常进入方法体。原因是注解加在了类或字段以外的位置，或者嵌套对象缺了 `@Valid` 导致不传播。修法是确认注解在参数上，嵌套字段再标一次。
+- **分组校验把默认约束也跑了**：现象是草稿接口仍然要求创建时必填的字段。原因是约束没写 `groups` 就属于 `Default` 组，而接口把默认组也一起校验了。修法是给约束显式指定 `groups`，需要都校验时再列出多个组。
+- **日期格式配了仍然解析失败**：现象是全局格式配了，查询参数还是 400。原因是配置只是默认值，方法上若写了 `@DateTimeFormat` 会以方法注解为准。修法是统一到一处，别两边配不同格式。

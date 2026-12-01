@@ -1,130 +1,159 @@
 ---
 id: spring-boot-startup
 topic: spring-boot
-title: '启动流程：SpringApplication.run 做了什么'
+title: '启动链路：main 到 ApplicationReadyEvent'
 level: 进阶
 readingMinutes: 9
-summary: 按「准备环境、创建容器、refresh、调用 Runner」拆解启动流程，梳理事件顺序、初始化器与监听器的分工，以及失败排查入口。
-tags: [SpringApplication, 启动流程, 事件监听]
+summary: 把 SpringApplication 的启动链路拆成可观察的几段，讲清启动钩子该放哪、spring.main.* 怎么调、启动慢怎么量。
+tags: [启动流程, SpringApplication, 生命周期]
 sources:
   - https://docs.spring.io/spring-boot/3.5/reference/features/spring-application.html
   - https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/SpringApplication.html
-  - https://docs.spring.io/spring-boot/3.5/reference/features/spring-application.html#features.spring-application.application-events-and-listeners
 related:
-  - project/project-overview
-  - interview/interview-auto-configuration
   - spring-boot/spring-boot-auto-config
+  - interview/interview-graceful-shutdown
+  - project/project-overview
 ---
 
 ## 一句话答案
 
-`SpringApplication.run` 的骨架可以按官方列出的四步记：根据 classpath 创建合适的 `ApplicationContext`、把命令行参数注册成 `PropertySource`、`refresh` 容器并实例化所有单例 bean、最后触发 `CommandLineRunner`。这四步之间还夹着环境准备、初始化器回调、容器事件和可用性状态变更。理解这条主线，启动慢、启动失败、初始化顺序这几类问题才有下手的地方。
+`SpringApplication.run` 是一条有明确阶段的流水线：推断应用类型、准备 Environment、创建并刷新上下文、发布启动事件、最后调用 Runner 和就绪事件。日常开发要抓住三个可用钩子：`ApplicationRunner` 适合在上下文刷新完成后做初始化，`ApplicationReadyEvent` 适合在端口开始监听后做对外动作，`initializers` 和 `listeners` 适合更早的定制。启动慢的问题不要靠猜，先打开启动信息日志量出各阶段耗时，再决定是换懒加载、裁剪自动配置，还是把重初始化搬出主线程。`spring.main.*` 这组属性用来调整启动行为本身，比如 banner、启动信息、Web 类型和 JVM 关闭钩子。
 
-## 展开讲
+## 配置清单
 
-### 1. 构造 SpringApplication 与 run
+下面的属性都写在 application 文件里，影响的是启动过程而不是业务逻辑。默认值取自 Boot 3.5 的元数据，改动前先确认要解决的问题确实在启动阶段。
 
-`new SpringApplication(MyApplication.class)` 阶段只做准备工作：推断应用类型（Servlet、Reactive 还是普通应用）、加载 `ApplicationContextInitializer` 和 `ApplicationListener`。监听器和初始化器仍通过 `META-INF/spring.factories` 注册，注意这和自动配置用的 `AutoConfiguration.imports` 不是同一个文件，两个机制不要混。
+| 配置项 | 默认值 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `spring.main.web-application-type` | 无（按 classpath 推断） | 显式指定启动的 Web 类型 | 可选 SERVLET、REACTIVE、NONE |
+| `spring.main.banner-mode` | console | 控制启动 banner 的输出目标 | 生产与结构化日志场景设为 off |
+| `spring.main.log-startup-info` | true | 启动时打印应用与环境信息 | 排查启动问题前先确认没被关掉 |
+| `spring.main.lazy-initialization` | false | 全局改成懒加载 Bean | 启动变快，但问题推迟到首次调用 |
+| `spring.main.register-shutdown-hook` | true | 注册 JVM 关闭钩子 | 想自己托管生命周期时设为 false |
+| `spring.main.keep-alive` | false | 没有 Web 服务器时保持主线程存活 | 非 Web 常驻任务必须打开 |
+| `spring.main.allow-circular-references` | false | 允许循环依赖 | 只在定位问题时临时打开 |
+| `spring.main.allow-bean-definition-overriding` | false | 允许同名 Bean 定义覆盖 | 覆盖顺序不可控，优先用条件注解 |
+| `spring.main.sources` | 无 | 补充程序入口的配置源 | 一般由启动类自己充当，很少手写 |
+| `spring.banner.location` | classpath:banner.txt | 自定义 banner 文件位置 | 字符集由 `spring.banner.charset` 控制，默认 UTF-8 |
+| `@SpringBootApplication` | 无 | 组合注解：配置类、自动配置、组件扫描 | 启动类里只应有一个 main 方法 |
 
-`run` 开始后先准备 `Environment`：合并命令行参数、系统属性、配置文件等属性源，激活 profile。这一步结束会发布 `ApplicationEnvironmentPreparedEvent`，此时容器还没创建，所以监听器里拿不到 bean，只能操作 `Environment`。
+## 用法与示例
 
-### 2. 创建容器与 refresh
+### 启动类与 main 方法：先拿到上下文再决定做什么
 
-环境就绪后创建 `ApplicationContext`，把 `Environment` 设置进去，依次调用初始化器，然后加载 bean 定义。之后进入 `refresh`，这是 Spring Framework 的标准容器刷新流程：调用 `BeanFactoryPostProcessor`、注册 `BeanPostProcessor`、初始化单例 bean、发布容器刷新完成事件。大部分「启动时创建了什么」都发生在这里，十二个步骤的细节见 `spring-container-refresh`。
-
-用纯 JDK 模拟这条阶段链（真实实现有大量 SPI 和事件，这里只演示顺序与失败位置）：
+启动类本身是一个配置类，`SpringApplication.run` 返回的是 `ConfigurableApplicationContext`。多数项目直接丢弃返回值，但只要需要在退出前收尾、或者想读启动后的实际配置，就应该把上下文留下来。
 
 ```java
-import java.util.ArrayList;
-import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.ConfigurableApplicationContext;
 
-/**
- * 模拟 SpringApplication.run 的阶段顺序：环境准备 → 创建容器 → refresh → Runner。
- * 失败时统一从阶段链中抛出，对应真实实现里发布 ApplicationFailedEvent 并交给 FailureAnalyzer。
- */
-public class StartupPhaseDemo {
+@SpringBootApplication
+public class OrderServiceApplication {
 
-    interface StartupStep {
-        void run() throws Exception;
-    }
-
-    static void run(List<StartupStep> steps) {
-        long start = System.nanoTime();
-        try {
-            for (StartupStep step : steps) {
-                step.run();
-            }
-        } catch (Exception ex) {
-            throw new IllegalStateException("启动中止", ex);
-        } finally {
-            System.out.println("启动耗时 " + (System.nanoTime() - start) / 1_000_000 + " ms");
-        }
-    }
+    private static final Logger logger = LoggerFactory.getLogger(OrderServiceApplication.class);
 
     public static void main(String[] args) {
-        List<String> phases = new ArrayList<>();
-        List<StartupStep> steps = List.of(
-                () -> phases.add("准备 Environment"),
-                () -> phases.add("创建 ApplicationContext"),
-                () -> phases.add("refresh 容器"),
-                () -> phases.add("调用 Runner"));
-        run(steps);
-        System.out.println(phases);
+        // 保留上下文引用，后面可以拿环境信息或注册关闭逻辑
+        ConfigurableApplicationContext context = SpringApplication.run(OrderServiceApplication.class, args);
+        // 启动完再读一次生效的 profile，避免以为配置了却没生效
+        logger.info("order-service started, active profiles: {}", String.join(",", context.getEnvironment().getActiveProfiles()));
     }
 }
 ```
 
-### 3. 事件顺序与 Runner
+### 启动后做一次初始化：ApplicationRunner 与 @Order
 
-官方文档列出的事件顺序值得记牢：
+上下文刷新完成后、应用对外就绪前，Boot 会依次调用所有 Runner。做缓存预热、字典加载这类初始化就放在这里，配合 `@Order` 控制先后，不要塞进 `@PostConstruct` 里，那里拿不到完整的启动信息。
 
-| 事件 | 时机 | 容器可用吗 |
-| --- | --- | --- |
-| `ApplicationStartingEvent` | run 最开始 | 否 |
-| `ApplicationEnvironmentPreparedEvent` | Environment 就绪后 | 否 |
-| `ApplicationContextInitializedEvent` | 容器创建、初始化器执行后 | 部分 |
-| `ApplicationPreparedEvent` | bean 定义加载完、refresh 前 | 否 |
-| `ApplicationStartedEvent` | refresh 完成后、Runner 执行前 | 是 |
-| `ApplicationReadyEvent` | 所有 Runner 执行完之后 | 是 |
-| `ApplicationFailedEvent` | 启动失败时 | 否 |
+```java
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
 
-`ApplicationStartedEvent` 在容器刷新完成后、Runner 执行前发布；`ApplicationReadyEvent` 在所有 `ApplicationRunner` 和 `CommandLineRunner` 执行完之后发布，紧接着可用性状态切到「可接收流量」。所以想在启动完成后做一次预热，放在 Runner 或 `ApplicationReadyEvent` 监听器里，比塞进 `@PostConstruct` 更合适。
+// 实现 ApplicationRunner 的 Bean 会在上下文刷新后被统一调用一次
+@Component
+@Order(1)
+public class CacheWarmUpRunner implements ApplicationRunner {
 
-### 4. Initializer 与 Listener 的分工
+    @Override
+    public void run(ApplicationArguments args) {
+        // 字典与热点数据预热放这里，失败时能让启动直接失败，而不是带病上线
+        loadDictionary();
+        // 参数里能拿到 --key=value 形式的启动参数，用于一次性任务
+        if (args.containsOption("warmup-only")) {
+            return;
+        }
+        preloadHotItems();
+    }
+}
+```
 
-`ApplicationContextInitializer` 在容器 refresh 之前拿到 `ConfigurableApplicationContext`，适合注册属性源、设置环境、做容器级初始化；`ApplicationListener` 按事件时机工作，适合在特定阶段做动作。两者都不该做耗时操作：初始化器在所有初始化器链上串行执行，监听器默认在发布事件的主线程同步执行，阻塞它们就是阻塞启动。
+### 启动完成后再对外动作：监听 ApplicationReadyEvent
 
-Boot 3 还有一个 `ApplicationStartup` 机制，可以在启动过程中记录 `StartupStep`，把「哪个阶段花了多久」量化出来。排查启动慢时，比在每处加 `System.currentTimeMillis()` 更系统。
+`ApplicationReadyEvent` 在端口已开始监听之后才发布，是所有「可以对外说话了」的时机。发上线通知、注册服务到注册中心、启动后台轮询，都适合挂在这个事件上。
 
-### 5. 启动失败怎么排查
+```java
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
 
-启动失败时，注册的 `FailureAnalyzer` 会尝试把异常翻译成「问题 + 建议动作」，比如端口被占用会直接告诉你换端口。分析器覆盖不到的情况，打开 debug 属性或给 `ConditionEvaluationReport` 开 DEBUG 日志，能看到自动配置的条件评估报告，判断是哪个条件没满足。
+@Component
+public class ReadyReporter {
 
-定位 bean 创建失败时，异常栈里通常已经包含 bean 名称和依赖链，先看最内层的 `Caused by`；再对照 refresh 的步骤判断是「定义加载」「后置处理」「单例创建」还是「Web 服务器启动」阶段。Spring Boot 3 的 `APPLICATION FAILED TO START` 段落通常已经给出「Description」和「Action」，比翻完整堆栈更快。
+    // 事件在 Web 服务器就绪后发布，此时外部调用本服务不会连接被拒
+    @EventListener(ApplicationReadyEvent.class)
+    public void onReady() {
+        // 通知发布系统或注册中心，确保流量进来之前已经准备好
+        registerToRegistry();
+        // 打印一条明确的就绪日志，排障时好用 grep 定位
+        logReady();
+    }
+}
+```
 
-### 6. 启动任务该放哪
+### 用 spring.main.* 调整启动行为
 
-官方明确建议启动时该执行的任务交给 `ApplicationRunner`、`CommandLineRunner`，不要用 `@PostConstruct` 这类 bean 生命周期回调。Runner 在容器完全就绪后执行，失败语义和顺序也更清晰；需要控制顺序时用 `@Order` 或 `Ordered`，需要按参数类型解析时用 `ApplicationRunner`。
+这组属性直接改启动行为本身。生产环境常关掉 banner 和启动信息减少噪音；纯后台任务则必须打开 keep-alive，否则 main 返回后 JVM 会直接退出。
 
-还要区分「就绪」和「可用」：`ApplicationReadyEvent` 之后进程活着，但外部依赖（数据库、消息队列）未必可用，所以预热逻辑要有降级和超时，不能无限阻塞。
+```properties
+# 生产环境关掉 banner，日志里只保留真正有用的行
+spring.main.banner-mode=off
+# 启动信息里有大量环境与应用元数据，噪音大时再关
+spring.main.log-startup-info=false
+# 非 Web 常驻任务没有 Tomcat 撑着主线程，必须保持存活
+spring.main.keep-alive=true
+```
 
-### 7. 和相邻模块的关系
+### 排查启动慢：先量出阶段耗时再动手
 
-refresh 的十二步见 `spring-container-refresh`；自动配置在这个流程里由 `ConfigurationClassPostProcessor` 解析 `@Import` 时生效，见 `spring-boot-auto-config`；条件评估结果决定了哪些 bean 存在，见 `spring-boot-conditional`；项目从启动到就绪的整体视角见 `project/project-overview`。
+启动优化最常见的错误是上来就开全局懒加载，把启动问题换成运行时的偶发超时。正确顺序是先建立基线，看耗时分布，再针对具体阶段处理。
+
+```bash
+# 先记录当前总启动耗时作为基线，任何改动都要和这个数对比
+time java -jar order-service.jar --spring.main.log-startup-info=true
+# 打开 debug 能看到自动配置的匹配结果与 Bean 装配顺序，定位慢在哪一层
+java -jar order-service.jar --debug
+```
+
+## 底层它是干嘛的
+
+`SpringApplication` 的职责是把「一个带注解的类」变成「一个可用的应用上下文」。它先推断应用类型，决定要不要起 Web 服务器；然后准备 Environment，把命令行参数、配置文件、环境变量按优先级叠成一份配置视图。接着创建上下文、注册启动监听器、执行初始化器，再刷新上下文，这一步里完成 Bean 定义加载、自动配置筛选和单例实例化。刷新完成后它发布启动事件，再依次调用 Runner，最后广播就绪事件，整个启动过程结束。它本身不写业务逻辑，只负责按固定顺序驱动这些阶段并保证失败时能被观察到。
 
 ## 追问与加分点
 
-- **`ApplicationContextInitializer` 和 `ApplicationListener` 用哪个**：前者在容器 refresh 之前拿到 `ConfigurableApplicationContext`，适合改环境、注册属性源；后者按事件时机工作。两者都不该做耗时操作。
-- **为什么启动任务推荐用 Runner 而不是 `@PostConstruct`**：Runner 在容器完全就绪后执行，`@PostConstruct` 在单例创建阶段执行，异常会被包成 bean 创建失败，语义和排查都更绕。
-- **`ApplicationStartedEvent` 和 `ApplicationReadyEvent` 差在哪**：前者表示容器已经刷新完，但 Runner 可能还没跑；后者表示 Runner 也跑完了，应用可以接流量。做健康检查、发就绪通知要用后者。
-- **非 Web 应用为什么跑完就退出**：`run` 会返回上下文，但如果没有非守护线程撑着，JVM 会退出；这不是启动失败，是普通 Java 进程的正常行为。
-- **怎么让启动失败时保留现场**：`SpringApplication` 默认会报告失败并关闭上下文；排查阶段可以开启 `--debug`、保留 `FailureAnalyzer` 输出，必要时用 `ApplicationStartup` 记录步骤耗时。
-- **`run` 的返回值能做什么**：拿到 `ConfigurableApplicationContext` 后可以手动 `getBean`、注册关闭钩子、在测试里主动 `close()` 释放资源。
+- **`ApplicationRunner` 和 `CommandLineRunner` 有什么区别？** 前者拿到的是解析过的 `ApplicationArguments`，可以按名字取选项、区分非选项参数；后者只有原始字符串数组。新代码优先用 `ApplicationRunner`。
+- **`@PostConstruct`、Runner、`ApplicationReadyEvent` 三者怎么分工？** `@PostConstruct` 属于单个 Bean 的初始化，此时其他 Bean 可能还没就绪；Runner 在上下文刷新完成后执行，适合跨 Bean 的初始化；就绪事件在端口监听之后，适合对外动作。
+- **启动失败时怎么定位是哪个 Bean 的问题？** 看异常栈里的 `BeanCreationException` 链和失败分析报告，通常最后一行会给出具体配置类或自动配置；拿不准时开 debug 看条件报告，确认是不是某个自动配置被意外匹配。
+- **`spring.main.lazy-initialization=true` 有什么代价？** 启动时间下降，但首次调用的延迟上升，配置错误和 Bean 依赖问题会从启动期推到运行期，监控和预热不到位时表现为偶发超时。
+- **为什么非 Web 应用跑完 main 就退出了？** 没有 Web 服务器维持非守护线程，`run` 返回后 JVM 没有活跃线程就会结束。设置 `spring.main.keep-alive=true` 可以让主线程保持存活。
 
 ## 别踩的坑
 
-- **在 `ApplicationEnvironmentPreparedEvent` 监听器里注入普通 bean**：现象是空指针或注入失败；原因是这时容器还没创建；修法是只从事件对象拿 `Environment`，需要 bean 的动作放到 `ApplicationReadyEvent`。
-- **把耗时初始化塞进 `@PostConstruct`**：现象是启动变慢、失败信息被包成 bean 创建异常；原因是它跑在单例创建锁内；修法是移到 Runner，并加超时和日志。
-- **在 `ApplicationReadyEvent` 监听器里做阻塞操作**：现象是探针一直判未就绪、流量进不来；原因是可用性状态要等事件处理完才切换；修法是异步执行，就绪信号只做轻量确认。
-- **把 `spring.factories` 和 `AutoConfiguration.imports` 当成同一个注册文件**：现象是监听器或自动配置静默失效；原因是两者分工不同；修法是按扩展点类型分别登记。
-- **启动失败后继续持有上下文**：现象是后续请求偶发空指针、资源没释放；原因是 refresh 中途失败，单例只创建了一部分；修法是让启动失败直接退出或显式 close。
+- **现象**：非 Web 应用启动日志正常打印，进程却立刻退出。**原因**：没有 Web 服务器撑住主线程，`run` 返回后 JVM 直接结束。**修法**：设置 `spring.main.keep-alive=true`，或改用常驻的调度框架托管生命周期。
+- **现象**：启动时报循环依赖，本地却时好时坏。**原因**：生产与本地加载的 Bean 集合不同，某个组合才触发环；有人为了跑通临时开了允许循环依赖。**修法**：定位到环上的两个 Bean，用构造器注入或拆出中间组件打破，别长期打开 `spring.main.allow-circular-references`。
+- **现象**：Runner 里调用下游服务全部超时。**原因**：Runner 在端口监听之前执行，网关或注册中心还没把流量准备好。**修法**：把依赖外部可达性的动作挪到 `ApplicationReadyEvent` 监听器里。
+- **现象**：改了启动配置却没生效，日志照旧。**原因**：启动信息日志被关掉了，看不到实际环境，或者属性写在了不生效的 profile 文件里。**修法**：先确认 `spring.main.log-startup-info` 没被关，再核对激活的 profile 是否正确。

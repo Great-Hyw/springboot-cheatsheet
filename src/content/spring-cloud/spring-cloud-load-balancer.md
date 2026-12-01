@@ -4,137 +4,164 @@ topic: spring-cloud
 title: '客户端负载均衡：实例怎么选'
 level: 进阶
 readingMinutes: 9
-summary: 讲清 ServiceInstanceListSupplier 供实例、ReactorLoadBalancer 选实例与轮询/随机策略切换，以及和 OpenFeign、Gateway 的对接关系。
-tags: [负载均衡, LoadBalancer, OpenFeign]
+summary: 讲清 ServiceInstanceListSupplier 供实例、ReactorLoadBalancer 选实例与策略替换，以及和 OpenFeign、Gateway 的对接关系。
+tags: [负载均衡, LoadBalancer, 实例缓存]
 sources:
   - https://docs.spring.io/spring-cloud-commons/reference/4.3/spring-cloud-commons/loadbalancer.html
   - https://docs.spring.io/spring-cloud-commons/reference/4.3/spring-cloud-commons/common-abstractions.html
 related:
   - spring-cloud/spring-cloud-openfeign
-  - spring-cloud/spring-cloud-gateway
   - spring-cloud/spring-cloud-service-discovery
+  - spring-cloud/spring-cloud-gateway
 ---
 
 ## 一句话答案
 
-Spring Cloud LoadBalancer 把「选哪个实例」放在调用方本地完成：`ServiceInstanceListSupplier` 负责提供可用实例列表（可叠加缓存、健康过滤），`ReactorLoadBalancer` 按策略（默认轮询）从列表里挑一个，`LoadBalancerClient` 再把服务名替换成实例的 `host:port`。`@LoadBalanced` 的 `RestTemplate`/`WebClient`、OpenFeign 和 Gateway 的 `lb://` 路由，最终都走这一条链，区别只在谁触发、返回的是同步还是响应式结果。
+Spring Cloud LoadBalancer 把「选哪个实例」放在调用方本地完成：`ServiceInstanceListSupplier` 负责提供可用实例列表（外面可以再套缓存、健康过滤、同机房优先），`ReactorLoadBalancer` 按策略默认轮询地从列表里挑一个，最终把服务名替换成实例的 `host:port`。`@LoadBalanced` 的 `RestTemplate`、OpenFeign 的服务名调用、Gateway 的 `lb://` 路由都走这一条链，区别只在谁触发、返回同步还是响应式结果。它只负责选一次，重试和熔断是上层组件的事。
 
-## 展开讲
+## 配置清单
 
-以下机制以 Spring Cloud Commons 4.3、Spring Cloud OpenFeign 4.3 为基线核对；官方参考文档当前展示 latest 版本，语义与 4.3 一致。
+默认实现已经能跑，改配置主要为了两件事：控制实例列表的新鲜度，以及决定失败后要不要换实例重试。缓存和重试是相乘关系，两个都调大会把故障放大成流量。
 
-### 为什么要客户端做负载均衡
+| 配置项 | 默认值 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `spring.cloud.loadbalancer.cache.ttl` | 35s | 实例列表缓存时间 | 太短会频繁回源注册中心 |
+| `spring.cloud.loadbalancer.cache.enabled` | true | 是否启用实例列表缓存 | 关掉后每次选实例都回源 |
+| `spring.cloud.loadbalancer.health-check.interval` | 25s | 主动健康检查间隔 | 只对支持健康检查的 supplier 生效 |
+| `spring.cloud.loadbalancer.health-check.path` | 无 | 健康检查探测的路径 | 需要 supplier 支持才会被使用 |
+| `spring.cloud.loadbalancer.retry.enabled` | true | 负载均衡侧重试开关 | 与 Feign 重试叠加会放大流量 |
+| `spring.cloud.loadbalancer.retry.max-retries-on-next-service-instance` | 1 | 换实例重试的最大次数 | 只适合幂等请求 |
+| `spring.cloud.loadbalancer.retry.max-retries-on-same-service-instance` | 0 | 同一实例重试的最大次数 | 同实例重试收益低，默认关闭 |
+| `spring.cloud.loadbalancer.configurations` | default | 选择一套预设策略组合 | 内置 default 与 zone-preference |
+| `spring.cloud.loadbalancer.zone` | 无 | 当前调用方所属的 zone | 配合 zone-preference 预设使用 |
+| `spring.cloud.loadbalancer.nacos.enabled` | 引入 Nacos 时的默认实现 | 启用 Nacos 自带的负载均衡实现 | 与自定义策略二选一，别同时开 |
+| `@LoadBalancerClient` | 无 | 为某个服务指定负载均衡配置类 | `name` 是 serviceId，配置类不能被扫描到 |
+| `@LoadBalancerClients` | 无 | 批量声明多个服务的配置 | `defaultConfiguration` 可设全局默认 |
+| `@LoadBalanced` | 无 | 标记客户端按服务名解析地址 | 加了之后所有 URL 都会被当服务名解析 |
 
-传统的 Nginx/LVS 在流量入口做转发，调用方只需要知道一个 VIP；客户端负载均衡让调用方直接拿到实例清单并自己选，省掉一次转发和一层入口带宽，代价是把实例清单、健康判断和策略下放到 SDK 里。微服务间调用之所以能「多实例自动分流」，靠的就是这两件事的配合：注册中心负责「有哪些实例」，负载均衡负责「这一次选哪个」。
+## 用法与示例
 
-### 一条调用链上的角色
+### 手动选实例：LoadBalancerClient
 
-- `LoadBalancerClientFactory`：按服务名维护 `LoadBalancer` 和 `ServiceInstanceListSupplier` 的上下文，是懒加载的。
-- `BlockingLoadBalancerClient` / `ReactiveLoadBalancerClient`：同步与响应式两种门面，`choose(serviceId)` 返回 `ServiceInstance`。
-- `ReactorLoadBalancer<ServiceInstance>`：策略实现，默认 `RoundRobinLoadBalancer`，官方另提供 `RandomLoadBalancer`。
-- `ServiceInstanceListSupplier`：实例来源，默认 `DiscoveryClientServiceInstanceListSupplier` 从 `DiscoveryClient` 拉，外面可以再套 `CachingServiceInstanceListSupplier`（缓存）、`HealthCheckServiceInstanceListSupplier`（主动探测）、`ZonePreferenceServiceInstanceListSupplier`（同 zone 优先）。
-
-### 一次选实例的时序
-
-1. 调用方保留服务名发起请求，例如 `http://user-service/api/users/1`；这个 `user-service` 就是 serviceId。
-2. 拦截器取出 URI 里的 host 当 serviceId，向 `LoadBalancerClientFactory` 要该服务的 `LoadBalancer`。
-3. `ServiceInstanceListSupplier#get()` 返回实例列表流。默认走缓存，缓存过期才回源注册中心，避免每次调用都打注册中心。
-4. `loadBalancer.choose(request)` 按策略选出一个 `ServiceInstance`，同步链路里会阻塞等待结果。
-5. 把 URI 的 `host:port` 替换成选中实例，发出真实 HTTP 请求；响应回来后再回到调用方。
-
-失败处理不在这一步：负载均衡只负责选一次，重试是上层（Feign 的 `Retryer`、`RestTemplate` 的 `RetryLoadBalancerInterceptor`）的事，熔断又是另一层。把「选实例」和「重试」混在一个组件里，才会出现「重试风暴把下游打挂」。
-
-### 策略怎么换
-
-默认策略是轮询。换全局默认实现一个 `ReactorLoadBalancer<ServiceInstance>` 的 `@Bean`，或用配置类配合 `@LoadBalancerClient(name = "user-service", configuration = RandomConfig.class)` 只对某个服务生效。自定义配置类有两个硬要求：不要放在 `@ComponentScan` 能扫到的包下（否则会变成全局默认，污染其他服务）；在配置类里显式定义 `ReactorLoadBalancer` 或 `ServiceInstanceListSupplier`。
-
-权重需要自己实现：Spring Cloud LoadBalancer 本身不带权重策略，Nacos 的权重放在实例元数据里，要写一个自定义 `ServiceInstanceListSupplier` 或 `ReactorLoadBalancer` 读元数据按权重挑选。这一点和 Nacos 自带的 `NacosLoadBalancer`（较新版本提供）要对齐，别同时开两套。
-
-### 和 OpenFeign、Gateway 的关系
-
-- OpenFeign：`FeignBlockingLoadBalancerClient` 把 `@FeignClient(name = "user-service")` 的服务名解析成实例；不写 `url` 就走负载均衡，写了 `url` 就直连、绕过负载均衡。
-- Gateway：`ReactiveLoadBalancerClientFilter` 处理 `lb://user-service` 路由，在过滤器链里属于路由级过滤器，负责把 `lb://` 转成真实实例地址；Gateway 侧的限流、断言是另一组过滤器，别和负载均衡混在一起讲。
-- WebClient：`@LoadBalanced` 的 `WebClient.Builder` 在响应式链路里同样走 `ReactorLoadBalancer`，不要在响应式调用里用阻塞版客户端。
-
-### 实例「下线了还被打到」怎么解释
-
-实例列表来自缓存，注册中心推送或缓存 TTL 决定新鲜度；健康检查（`spring.cloud.loadbalancer.health-check.*`）和优雅停机（先 `deregister` 再停流量）共同决定「打完最后一批请求再摘掉」。只开缓存不开健康检查，实例已经不可用了列表里还在；只开健康检查把间隔设得很短，又会把注册中心打爆。
+`LoadBalancerClient` 是命令式门面，`choose` 返回一个 `ServiceInstance`，适合需要自己拼 URL 的场景。它和 `@LoadBalanced` 的自动替换是同一套底层，只是把选择权交回给调用方。
 
 ```java
-import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.atomic.AtomicInteger;
+import org.springframework.cloud.client.ServiceInstance;
+import org.springframework.cloud.client.loadbalancer.LoadBalancerClient;
+import org.springframework.stereotype.Service;
 
-/**
- * 用纯 JDK 模拟负载均衡选实例：轮询、随机、按权重三种策略，
- * 并演示「不健康实例先过滤」这一前置步骤。
- * Spring Cloud 里对应的是 ReactorLoadBalancer 与 ServiceInstanceListSupplier。
- */
-public class LoadBalancerDemo {
+@Service
+public class ManualPickService {
 
-    record Instance(String id, int weight, boolean healthy) {
+    private final LoadBalancerClient loadBalancerClient;
+
+    public ManualPickService(LoadBalancerClient loadBalancerClient) {
+        this.loadBalancerClient = loadBalancerClient;
     }
 
-    static Instance roundRobin(List<Instance> instances, AtomicInteger counter) {
-        List<Instance> healthy = instances.stream().filter(Instance::healthy).toList();
-        if (healthy.isEmpty()) {
-            throw new IllegalStateException("没有可用实例");
+    public String instanceOf(String serviceId) {
+        // 按当前策略选一个实例，默认轮询，不会去重也不会检查健康
+        ServiceInstance instance = loadBalancerClient.choose(serviceId);
+        // 实例为 null 说明列表为空，常见原因是服务名写错或实例全被摘除
+        if (instance == null) {
+            throw new IllegalStateException("没有可用实例：" + serviceId);
         }
-        int index = Math.floorMod(counter.getAndIncrement(), healthy.size());
-        return healthy.get(index);
-    }
-
-    static Instance random(List<Instance> instances) {
-        List<Instance> healthy = instances.stream().filter(Instance::healthy).toList();
-        if (healthy.isEmpty()) {
-            throw new IllegalStateException("没有可用实例");
-        }
-        return healthy.get(ThreadLocalRandom.current().nextInt(healthy.size()));
-    }
-
-    static Instance weighted(List<Instance> instances) {
-        List<Instance> healthy = instances.stream().filter(Instance::healthy).toList();
-        int total = healthy.stream().mapToInt(Instance::weight).sum();
-        int point = ThreadLocalRandom.current().nextInt(total);
-        for (Instance instance : healthy) {
-            point -= instance.weight;
-            if (point < 0) {
-                return instance;
-            }
-        }
-        return healthy.get(healthy.size() - 1);
-    }
-
-    public static void main(String[] args) {
-        List<Instance> instances = List.of(
-                new Instance("user-1", 1, true),
-                new Instance("user-2", 3, true),
-                new Instance("user-3", 1, false));
-
-        AtomicInteger counter = new AtomicInteger();
-        for (int i = 0; i < 4; i++) {
-            System.out.println("轮询选中 " + roundRobin(instances, counter).id());
-        }
-        System.out.println("随机选中 " + random(instances).id());
-        System.out.println("加权选中 " + weighted(instances).id());
+        return instance.getHost() + ":" + instance.getPort();
     }
 }
 ```
 
-项目里的落点是 `project/project-service` 之间的 Feign 调用：注册多个实例后，客户端自动分流；要验证效果就看两个实例的访问日志是不是交替出现。部署时 `project/project-deploy` 的多副本配置决定实例数量，注册中心的注销时机决定摘流是否干净。
+### 换策略：自定义 ReactorLoadBalancer
+
+默认是轮询，要随机或者按权重挑，就注册一个 `ReactorLoadBalancer<ServiceInstance>` 的 bean。实例列表不要自己拉，从 `LoadBalancerClientFactory` 里取现成的 supplier，缓存和健康过滤才不会丢。
+
+```java
+import org.springframework.cloud.client.ServiceInstance;
+import org.springframework.cloud.loadbalancer.core.RandomLoadBalancer;
+import org.springframework.cloud.loadbalancer.core.ReactorLoadBalancer;
+import org.springframework.cloud.loadbalancer.core.ServiceInstanceListSupplier;
+import org.springframework.cloud.loadbalancer.support.LoadBalancerClientFactory;
+import org.springframework.context.annotation.Bean;
+import org.springframework.core.env.Environment;
+
+// 这个类不能放进主应用扫描路径，否则会顶掉全局默认策略
+public class RandomLoadBalancerConfig {
+
+    @Bean
+    public ReactorLoadBalancer<ServiceInstance> randomLoadBalancer(Environment environment,
+            LoadBalancerClientFactory loadBalancerClientFactory) {
+        // 服务名从环境里取，工厂按名字给出这个服务专属的子上下文
+        String name = environment.getProperty(LoadBalancerClientFactory.PROPERTY_NAME);
+        // 用工厂的 supplier 而不是自己 new 一个，缓存与健康检查才会继续生效
+        return new RandomLoadBalancer(
+                loadBalancerClientFactory.getLazyProvider(name, ServiceInstanceListSupplier.class), name);
+    }
+}
+```
+
+### 只给某个服务换策略：@LoadBalancerClient
+
+全局换策略影响面太大，通常只给一两个服务定制。`@LoadBalancerClient` 把配置类绑定到指定 serviceId，名字对不上就不会生效，`name` 写错的现象是策略看起来没换。
+
+```java
+import org.springframework.cloud.loadbalancer.annotation.LoadBalancerClient;
+import org.springframework.context.annotation.Configuration;
+
+// name 是 serviceId，configuration 指向不在扫描路径上的自定义配置类
+// 只影响 user-service 一个服务，其余服务继续用全局默认的轮询策略
+@Configuration
+@LoadBalancerClient(name = "user-service", configuration = RandomLoadBalancerConfig.class)
+public class UserServiceLoadBalancerConfig {
+}
+```
+
+### 缓存与健康检查：控制实例列表的新鲜度
+
+实例列表不是每次请求都去注册中心拉，而是按 TTL 缓存。缓存越短越新鲜，但注册中心压力越大；健康检查则能在一个 TTL 周期内更早发现坏实例，代价是额外的探测流量。
+
+```yaml
+spring:
+  cloud:
+    loadbalancer:
+      cache:
+        # 缓存时间决定实例下线的最大延迟窗口，别和注册中心的剔除时间长得离谱
+        ttl: 10s
+        enabled: true
+      health-check:
+        # 主动探活间隔，只对装配了健康检查 supplier 的服务生效
+        interval: 10s
+        # 探活路径要和被调服务的健康检查端点一致
+        path: /actuator/health
+```
+
+### 排查「没有可用实例」
+
+`No instances available` 是最常见的报错，原因分三类：服务名不对、注册表里确实没有实例、本地缓存还没刷新。先确认前两类，再动缓存配置。
+
+```properties
+# 先关掉缓存直接回源一次，能把「缓存没刷新」和「注册表里真没有」区分开
+spring.cloud.loadbalancer.cache.enabled=false
+# 换实例重试只对幂等请求有意义，写操作要谨慎打开
+spring.cloud.loadbalancer.retry.max-retries-on-next-service-instance=1
+# 同实例重试默认 0，保持默认即可，同一个实例重试收益很低
+spring.cloud.loadbalancer.retry.max-retries-on-same-service-instance=0
+```
+
+## 底层它是干嘛的
+
+负载均衡组件在链路里的职责是「把服务名翻译成一次具体的目标地址」。它按服务名维护一个延迟初始化的子上下文：`ServiceInstanceListSupplier` 提供实例流，外层缓存按 TTL 决定多久回源一次，健康检查 supplier 负责过滤掉探测不通过的实例；`ReactorLoadBalancer` 拿到这份列表后按策略选一个 `ServiceInstance`。选择本身不重试也不熔断，失败处理交给调用方的重试拦截器或熔断器。响应式链路走的是同一条路，只是把结果包装成 `Mono`，同步客户端则在内部阻塞等待这个结果。
 
 ## 追问与加分点
 
-- **默认策略是什么，怎么换**：默认 `RoundRobinLoadBalancer`；换某个服务用 `@LoadBalancerClient(configuration = ...)`，换全局默认注册一个 `ReactorLoadBalancer<ServiceInstance>` 的 Bean。
-- **第一次调用为什么明显慢**：`LoadBalancerClientFactory` 懒加载，首次要拉实例列表并初始化缓存，这就是常见的「冷启动第一跳慢」；可以做预热或让健康检查先跑一轮。
-- **重试和负载均衡的边界**：负载均衡只选一次，重试在 Feign/`RestTemplate` 外层；重试次数和实例数要一起考虑，否则一次失败会被放大成 N 次请求。
-- **多 zone / 同机房优先怎么配**：给实例打 zone 元数据，用 `ZonePreferenceServiceInstanceListSupplier` 优先同 zone，跨 zone 作为兜底。
-- **Nacos 权重为什么不生效**：Spring Cloud LoadBalancer 无内置权重策略，Nacos 权重在元数据里，需要自定义 supplier/balancer；或者直接启用 Nacos 提供的 `NacosLoadBalancer`，但不要和自定义策略同时启用。
+- **默认策略是什么，怎么换？** 默认 `RoundRobinLoadBalancer`。换某个服务用 `@LoadBalancerClient(configuration = ...)`，换全局默认注册一个 `ReactorLoadBalancer<ServiceInstance>` 的 bean。
+- **第一次调用为什么明显慢？** `LoadBalancerClientFactory` 是懒加载的，首次要拉实例列表并初始化缓存，这就是「冷启动第一跳慢」。可以做预热，或让健康检查先跑一轮。
+- **重试和负载均衡的边界在哪？** 负载均衡只选一次，重试在 Feign 或重试拦截器外层。重试次数要和实例数一起算，否则一次失败会被放大成 N 次请求打到不同实例。
+- **多个 zone / 同机房优先怎么配？** 用 `spring.cloud.loadbalancer.configurations=zone-preference` 加上 `spring.cloud.loadbalancer.zone`，同 zone 实例优先，跨 zone 作为兜底。
+- **Nacos 的权重为什么不生效？** 标准实现只做轮询和随机，不读权重。要按权重分流得自己写 supplier 或 balancer，或者启用 Nacos 提供的实现，但两套策略只能留一套。
 
 ## 别踩的坑
 
-- 给固定 IP 的 `RestTemplate` 加了 `@LoadBalanced`：现象是把 IP 当 serviceId 去解析、报 `No instances available`，原因是拦截器对所有请求都做服务名替换，修法是只给「按服务名调用」的那个 `RestTemplate` 加注解。
-- 自定义负载均衡配置类被组件扫描成全局默认：现象是其他服务的策略也被改了，原因是没有隔离 `@LoadBalancerClient` 的配置类包路径，修法是把配置类放到主应用扫描范围之外，或用 `@LoadBalancerClients` 显式声明。
-- 只换策略不加缓存：现象是每个请求都查一次注册中心、RT 抖动明显，原因是 `ServiceInstanceListSupplier` 没有套缓存，修法是保留默认的 `CachingServiceInstanceListSupplier` 再叠加自定义逻辑。
-- 实例刚停就报大量连接拒绝：现象是摘流不干净，原因是注册中心注销与缓存 TTL 有延迟、也没做优雅停机，修法是先 `deregister`、等缓存过期窗口再停进程，同时打开健康检查。
-- 响应式链路里调阻塞客户端：现象是线程池被打满、吞吐骤降，原因是在 `WebClient` 的响应式流里用了阻塞版 `RestTemplate`，修法是统一用响应式客户端并保持整条链非阻塞。
+- **现象**：给固定 IP 的 `RestTemplate` 加了 `@LoadBalanced`，调用报 `No instances available`。**原因**：拦截器把所有 URL 的 host 都当 serviceId 去解析。**修法**：只给按服务名调用的那个 `RestTemplate` 加注解，直连的另建一个 bean。
+- **现象**：给一个服务换了策略，其他服务的策略也跟着变了。**原因**：自定义配置类被 `@ComponentScan` 扫进主容器，变成全局默认。**修法**：把配置类放到启动类扫描范围之外，只用 `configuration` 属性引用。
+- **现象**：实例刚停就出现大量连接拒绝。**原因**：注册中心注销和缓存 TTL 都有延迟，加上没做优雅停机。**修法**：先注销并等一个大于缓存 TTL 的窗口，再停进程，同时打开健康检查。
+- **现象**：每次请求都查一次注册中心，响应时间抖动明显。**原因**：`ServiceInstanceListSupplier` 没套缓存，被换成了每次直接回源的实现。**修法**：保留默认的缓存 supplier 再叠加自定义逻辑，别把缓存层整个替换掉。

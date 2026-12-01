@@ -1,163 +1,175 @@
 ---
 id: spring-mvc-interceptor-filter
 topic: spring-mvc
-title: '拦截器 vs Filter：顺序与典型用途'
+title: 拦截器与 Filter：顺序和边界
 level: 进阶
-readingMinutes: 8
-summary: 对比 Filter 与 HandlerInterceptor 的作用域、执行顺序，并说明鉴权、跨域、异步场景该放哪一层。
-tags: [HandlerInterceptor, Filter, 执行顺序]
+readingMinutes: 9
+summary: 同一个请求里 Filter 包着拦截器，讲清两者顺序、各自能改什么，以及该把逻辑放在哪一边。
+tags: [Filter, HandlerInterceptor, 请求链路]
 sources:
-  - https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet/handlermapping-interceptor.html
   - https://docs.spring.io/spring-framework/reference/web/webmvc/filters.html
-  - https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/filter/OncePerRequestFilter.html
+  - https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet/handlermapping-interceptor.html
+  - https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html
 related:
   - interview/interview-filter-interceptor
+  - spring-mvc/spring-mvc-request-flow
   - project/project-auth
-  - spring-security/spring-security-filter-chain
 ---
 
 ## 一句话答案
 
-Filter 属于 Servlet 规范，在 `DispatcherServlet` 之前执行，拿不到「哪个 Controller 方法要处理请求」；`HandlerInterceptor` 属于 Spring MVC，在 `DispatcherServlet` 内部、handler 调用前后执行，能拿到 `HandlerMethod`。一次请求的包围顺序是：Filter 链进入 → DispatcherServlet → 拦截器 `preHandle` → Controller → `postHandle` → 响应渲染 → `afterCompletion` → Filter 链返回。鉴权、跨域、请求包装放 Filter，基于 handler 的权限判断、操作日志放拦截器。
+Filter 属于 Servlet 容器，包在整个 `DispatcherServlet` 外面，能改请求和响应但不知道要执行哪个 Controller 方法；拦截器由 `HandlerMapping` 挂载，在 MVC 内部，能拿到即将执行的方法和它的注解。所以鉴权、编码、跨域这类容器级事情放 Filter，和 Controller 强相关的登录态、耗时统计、线程变量清理放拦截器。
 
-## 展开讲
+## 配置清单
 
-以下机制以 Spring Framework 6.2 为基线核对；官方参考文档当前展示 latest 版本，语义与 6.2 一致。
+两者都是代码组件，真正需要调的是自动注册的 Filter、路径规则和编码开关。
 
-### 作用域与能拿到什么
+| 配置项 | 默认值 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `@Order` | 无 | 决定多个 Filter 的执行顺序 | 数值小的先执行，但响应回写方向正好相反 |
+| `spring.mvc.hiddenmethod.filter.enabled` | `false` | 是否启用隐藏方法改写 Filter | 开启后表单可用 `_method` 发 `DELETE`，顺序上要早于参数解析 |
+| `spring.mvc.formcontent.filter.enabled` | `true` | 是否注册表单内容 Filter | 让 `PUT`、`PATCH` 的表单也能被读成参数，是 Boot 自动注册的 Filter |
+| `spring.web.resources.chain.compressed` | `false` | 是否解析已压缩的静态资源 | 开启后请求会优先命中 `.gz` 等压缩版本，调试时容易对不上文件 |
+| `spring.web.resources.chain.cache` | `true` | 资源链是否缓存解析结果 | 开发期关掉更容易看到改动 |
+| `server.servlet.encoding.force` | 无默认 | 是否强制请求和响应都用配置的字符集 | 设成 `true` 省掉分别配 force-request 和 force-response |
+| `server.servlet.context-path` | 无默认 | 应用上下文路径 | Filter 的映射按这个前缀截断后匹配，配错会出现拦截器生效而 Filter 不生效 |
+| `spring.mvc.servlet.path` | `/` | DispatcherServlet 的映射路径 | 拦截器只在这个前缀下生效，Filter 完全不受影响 |
+| `spring.mvc.dispatch-options-request` | `true` | OPTIONS 请求是否进入 MVC | 关掉后预检请求由容器回应，但 Filter 依然看得到它 |
+| `server.error.path` | `/error` | 错误分发路径 | 异常转发到错误页会再走一遍 Filter 链 |
+| `spring.mvc.log-request-details` | `false` | 是否允许打印请求细节 | 排查顺序问题时对照日志时间戳很有用 |
 
-Filter 是 Servlet 容器级别的组件，对所有进入容器的请求生效，包括静态资源、不存在的路径，也可以包装 `HttpServletRequest` 和 `HttpServletResponse`。它不感知 Spring MVC 的 handler，除非自己额外查询映射。
+## 用法与示例
 
-HandlerInterceptor 由 MVC 配置注册，只对经过 `DispatcherServlet` 且命中 handler 的请求生效，`preHandle` 的参数里有 `HandlerMethod`，能读到方法上的注解、参数类型，适合做「这个方法需要什么权限」的判断。
+### Filter：容器层的入口，靠 @Order 排队
 
-| 维度 | Filter | HandlerInterceptor |
-| --- | --- | --- |
-| 规范归属 | Servlet（jakarta.servlet） | Spring MVC（org.springframework.web.servlet） |
-| 生效范围 | 容器收到的一切请求 | 命中 handler 的 DispatcherServlet 请求 |
-| 能否拿 HandlerMethod | 不能（要手动查映射） | 能，`preHandle` 参数直接给 |
-| 注册方式 | `FilterRegistrationBean` / `@WebFilter` / `@Component` | `WebMvcConfigurer#addInterceptors` |
-| 排序 | `@Order` / `FilterRegistrationBean#setOrder` | `registry.addInterceptor(...).order(n)` |
-| 是否包住异常处理 | 是（异常处理器在它内部） | 否（异常会先经过 HandlerExceptionResolver） |
-
-### 一次请求的完整时序
-
-1. 容器把请求交给 Filter 链，按 order 从小到大依次进入；`OncePerRequestFilter` 在这里确定「本次派发是否该执行」。
-2. 最后一个 Filter 调用 `FilterChain#doFilter`，请求进入 `DispatcherServlet#doDispatch`。
-3. DispatcherServlet 通过 `HandlerMapping` 找到 handler，并组装 `HandlerExecutionChain`（handler + 拦截器列表）。
-4. 取得 `HandlerAdapter` 后，`HandlerExecutionChain#applyPreHandle` 按顺序调用各拦截器的 `preHandle`；任何一个返回 false 都会直接结束，不再调用后续拦截器和 handler。
-5. handler 执行业务逻辑，返回 `ModelAndView` 或已写好的响应。
-6. `applyPostHandle` 逆序调用 `postHandle`（注意是逆序），此时视图还没渲染；对 `@ResponseBody` 接口响应通常已经写出。
-7. 视图渲染或消息转换完成。
-8. `triggerAfterCompletion` 逆序调用 `afterCompletion`，用于清理资源。
-9. 回到 Filter 链，各 Filter 按进入的逆序执行 `doFilter` 之后的代码。
-
-`afterCompletion` 只对成功执行过 `preHandle` 的拦截器回调，而且是在同一次派发内；异常也会触发它（参数里带异常），但前提是异常已经被 DispatcherServlet 捕获并走完异常解析。
-
-### 执行顺序与洋葱结构
-
-Filter 之间、拦截器之间都是「先进后出」的洋葱结构：进入顺序和退出顺序相反。区别在于 Filter 的 order 由容器/注册顺序决定，拦截器的 order 由 `addInterceptors` 注册顺序和 `.order(n)` 决定。两者混排时，Filter 永远在拦截器外层——这也是为什么「Filter 里拿不到 handler、拦截器里拿不到原始请求体」这类问题会反复出现。
+Filter 是 Servlet 规范组件，由容器串成链，拿到的是原始请求。它适合做粗粒度拦截，因为此时还不知道哪个 Controller 会处理请求，也只应该做和业务方法无关的事。
 
 ```java
-import java.util.ArrayList;
-import java.util.List;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
 
-/**
- * 演示 Filter 与 Interceptor 的包围关系：Filter 在最外层，Interceptor 在 DispatcherServlet 内部。
- * 真实框架里还有异常处理与异步派发，这里只保留调用顺序。
- */
-public class LayerOrderDemo {
+import java.io.IOException;
 
-    interface Filter {
-        void doFilter(Runnable next);
-    }
+@Component
+@Order(1)                                     // 数值小的先执行，鉴权要排在日志和跨域之后
+public class AuthFilter extends OncePerRequestFilter {
 
-    interface Interceptor {
-        boolean preHandle();
-
-        void afterCompletion();
-    }
-
-    static void run(List<Filter> filters, Interceptor interceptor, Runnable controller) {
-        Runnable chain = () -> {
-            if (!interceptor.preHandle()) {
-                return;
-            }
-            try {
-                controller.run();
-            } finally {
-                interceptor.afterCompletion();
-            }
-        };
-        for (int i = filters.size() - 1; i >= 0; i--) {
-            Filter filter = filters.get(i);
-            Runnable next = chain;
-            chain = () -> filter.doFilter(next);
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
+        String token = request.getHeader("Authorization");
+        if (token == null) {
+            // 这里能直接写响应，但不知道哪个 Controller 会处理请求，所以只适合做粗粒度拦截
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+            // 不调用 chain 就等于短路后面所有 Filter 和整个 DispatcherServlet
+            return;
         }
-        chain.run();
-    }
-
-    public static void main(String[] args) {
-        List<String> events = new ArrayList<>();
-        List<Filter> filters = List.of(
-                next -> {
-                    events.add("filter-1 进入");
-                    next.run();
-                    events.add("filter-1 返回");
-                },
-                next -> {
-                    events.add("filter-2 进入");
-                    next.run();
-                    events.add("filter-2 返回");
-                });
-        Interceptor interceptor = new Interceptor() {
-            @Override
-            public boolean preHandle() {
-                events.add("preHandle");
-                return true;
-            }
-
-            @Override
-            public void afterCompletion() {
-                events.add("afterCompletion");
-            }
-        };
-        run(filters, interceptor, () -> events.add("controller"));
-        events.forEach(System.out::println);
+        chain.doFilter(request, response);
     }
 }
 ```
 
-### Filter 侧要点
+### 拦截器：注册到 MVC 的执行链上
 
-`OncePerRequestFilter` 保证同一请求的一次派发（dispatch）内只执行一次；异步派发和错误派发默认跳过，可以分别用 `shouldNotFilterAsyncDispatch()`、`shouldNotFilterErrorDispatch()` 调整。它并不定义 FORWARD 语义：FORWARD 派发会不会又经过这个 Filter，由注册时给的 DispatcherType 决定（默认只有 REQUEST）。手动注册 Filter 时同理，做请求缓存、MDC 清理这类逻辑，要先按派发类型想清楚它会被执行几次。
+拦截器通过 `WebMvcConfigurer` 注册，可以精确指定路径模式和顺序。它的价值在于 `handler` 参数就是即将执行的 `HandlerMethod`，能读到方法上的注解，因此适合做细粒度判断。
 
-跨域建议用框架提供的 `CorsFilter`，并且要排在 Spring Security 过滤器链之前，否则预检请求可能在鉴权阶段就被拒掉。请求体多次读取、XSS 转义、编码设置这些需要包装 request/response 的逻辑，也属于 Filter 层。
+```java
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-### 拦截器侧要点
+@Configuration
+public class WebConfig implements WebMvcConfigurer {
 
-`preHandle` 返回 false 会中断后续链路，此时要自己写响应，否则客户端拿到空响应。`postHandle` 在 handler 执行之后、视图渲染之前调用，但对于 `@ResponseBody` 的接口，响应已经在 `HandlerAdapter` 内部写入并提交，此时再想加响应头已经太晚，应该用 `ResponseBodyAdvice`。`afterCompletion` 在请求完成后回调，适合清理 ThreadLocal、记录耗时。
+    private final TraceInterceptor traceInterceptor;
 
-### 异步请求注意事项
+    public WebConfig(TraceInterceptor traceInterceptor) {
+        this.traceInterceptor = traceInterceptor;
+    }
 
-异步请求的时序和同步不同：`preHandle` 照常执行，但 handler 启动异步处理后，首轮 dispatch 不会调用 `postHandle` 和 `afterCompletion`，而是回调 `AsyncHandlerInterceptor` 的 `afterConcurrentHandlingStarted`。异步结果就绪后，容器会把请求重新 dispatch 回 DispatcherServlet，这一轮才重新走 `preHandle`、`postHandle`、`afterCompletion`。如果异步超时或发生网络错误，请求不会再 dispatch，`postHandle`、`afterCompletion` 也就不会被调用，需要清理的状态要在 `afterConcurrentHandlingStarted` 或异步回调里处理。依赖 ThreadLocal 的逻辑（比如用户上下文）不能假设在异步线程里仍然存在，要么显式传递，要么在异步回调里重新设置。Filter 侧同理，只有注册了 ASYNC 派发类型才会覆盖异步阶段。
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        // addPathPatterns 决定拦截范围，excludePathPatterns 用来放行登录和健康检查
+        registry.addInterceptor(traceInterceptor)
+                .addPathPatterns("/api/**")
+                .excludePathPatterns("/api/health", "/api/login")
+                .order(10);                   // 多个拦截器时 order 小的先进入 preHandle
+    }
+}
+```
 
-### 放到项目里怎么分工
+### 顺序：一次请求里谁先谁后
 
-`project/project-auth` 的登录鉴权适合放在 Filter（或 Spring Security 过滤器链）里：它在进入 MVC 之前就要判断 token，并且要把用户上下文写进请求作用域。而「这个方法需要 ADMIN、那个方法允许访客」这类基于注解的细粒度判断，放在拦截器里读 `HandlerMethod` 的注解更自然。操作日志如果需要记录实际执行的方法名与耗时，拦截器的 `preHandle`/`afterCompletion` 正好覆盖；如果只需要记录原始 URL 和状态码，Filter 就够。
+一次请求先经过所有匹配的 Filter，再进入 `DispatcherServlet`，然后按顺序走拦截器的 `preHandle`；方法执行完逆序走 `postHandle`，最后逆序走 `afterCompletion`。响应回写时 Filter 的方向也是反的，所以「谁最后改响应头谁生效」要看清楚。
+
+```bash
+# 观察响应头里各组件写进去的标记，按出现顺序能反推执行链
+curl -i http://localhost:8080/api/orders/1 | grep -Ei 'x-(trace|auth|cost)-'
+
+# 打开 MVC 的 DEBUG 日志，拦截器进入和退出都会打印 handler 和耗时
+java -jar app.jar --logging.level.org.springframework.web.servlet=DEBUG
+
+# 对比只打 Filter 与只打拦截器的日志时间戳，确认 Filter 一定更早
+grep -E 'AuthFilter|TraceInterceptor' logs/app.log | head -20
+```
+
+### 编码与静态资源：几个 Filter 相关的开关
+
+字符集、表单方法改写、资源压缩背后都是 Filter 在工作，它们由自动配置注册，顺序也由 Boot 安排。要覆盖行为只能通过配置，而不是再写一个同名 Filter 抢执行权。
+
+```yaml
+server:
+  servlet:
+    encoding:
+      charset: UTF-8            # 请求和响应都按这个字符集解析，中文乱码先看这里
+      force: true               # 强制覆盖请求头声明，避免前端声明和实际字节不一致
+spring:
+  mvc:
+    hiddenmethod:
+      filter:
+        enabled: true           # 表单伪装 DELETE/PUT 靠这个 Filter，关掉后 _method 字段完全无效
+  web:
+    resources:
+      chain:
+        compressed: true        # 解析预压缩的静态资源，请求会优先命中 .gz 版本，排查 404 时注意
+        cache: false            # 开发环境关掉资源链缓存，改文件后立刻能看到效果
+```
+
+### 排障：Filter 拦到了、拦截器却没拦到
+
+两边看到的路径不一定一样：Filter 的 URL 映射、拦截器的路径模式、以及 `context-path` 三层叠加后，同一个请求在两个组件眼里可能是不同字符串。排查时先把这三处配置和实际 URI 并排对照。
+
+```bash
+# 打印完整的请求行和请求头，确认 context-path 是否被拼进了路径
+curl -sv http://localhost:8080/demo/api/orders/1 2>&1 | grep -E '^(>|<) '
+
+# 打开 Boot 的 Servlet 注册日志，能看到自动注册的 Filter 顺序和匹配路径
+java -jar app.jar --logging.level.org.springframework.boot.web.servlet=DEBUG
+
+# 把拦截器的匹配规则全部打印出来，和实际请求路径逐字对比
+grep -rn 'addPathPatterns' src/main/java
+```
+
+## 底层它是干嘛的
+
+Filter 是 Servlet 规范的组件，容器在创建 `DispatcherServlet` 之前就按 `@Order` 把它们串成链，此时拿到的还是原始请求，Spring MVC 的映射结果一概不知。`DispatcherServlet` 收到请求后向 `HandlerMapping` 要一个 `HandlerExecutionChain`，这个对象里既有 `HandlerMethod`，也有匹配到的拦截器数组，所以拦截器才知道「即将执行哪个方法」。响应阶段 `postHandle` 在方法返回后、视图渲染前执行，`afterCompletion` 在渲染完成后执行；而 Filter 的 `chain.doFilter` 返回时，整个 `DispatcherServlet` 已经跑完。这也解释了为什么改响应头要在 Filter 里做：拦截器的后置阶段开始得太晚。
 
 ## 追问与加分点
 
-- **鉴权到底放哪一层**：认证和基于 URL 的授权用 Filter（Spring Security 就是这么做的）；已经进入 MVC、需要读注解或方法参数的细粒度权限，用拦截器更自然。
-- **Filter 能拿到当前 Controller 方法吗**：不能直接拿。请求进入 Filter 时还没做 handler 映射；真需要就在 Filter 里注入 `RequestMappingHandlerMapping` 手动查，但通常说明这个逻辑更适合放拦截器。
-- **`preHandle` 返回 false 后 `afterCompletion` 还会执行吗**：只对已经成功执行过 `preHandle` 的拦截器回调，提前中断的那个自己不会收到 `afterCompletion`，所以资源释放不要依赖它。
-- **拦截器里抛出的异常能被 `@ControllerAdvice` 处理吗**：`preHandle` 抛出的异常会进入 DispatcherServlet 的异常解析流程，能被 `@ExceptionHandler` 接住；但 `afterCompletion` 阶段响应往往已提交，再抛异常意义不大。
-- **跨域为什么总出问题**：预检请求不带业务凭证且可能不进入 handler 链，把 CORS 处理放在拦截器或 Controller 里，很容易漏掉 OPTIONS 请求；用 `CorsFilter` 放在最前面最稳。
+- **拦截器能读请求体吗？** 能读 `InputStream`，但流只能读一次，读完 Controller 就拿不到；要重复读必须用 `ContentCachingRequestWrapper` 包裹，而这正是 Filter 擅长的事。
+- **`preHandle` 返回 false 后还会执行 `afterCompletion` 吗？** 本拦截器不会，只有 `preHandle` 返回 true 的拦截器才会进 `afterCompletion`，并且是逆序执行。
+- **拦截器会拦静态资源吗？** 会，静态资源同样走 `HandlerMapping`，配 `/**` 就会连静态文件一起拦，通常要排除掉。
+- **为什么官方不建议用拦截器做安全层？** 它只覆盖进入 MVC 的请求，异步派发、错误派发等路径可能绕过；安全逻辑应该放在 Filter 或 Spring Security 里。
+- **`HandlerInterceptor` 和 `WebRequestInterceptor` 区别？** 后者面向更抽象的 `WebRequest`，能参与视图渲染阶段，接口开发里几乎用不到，知道存在即可。
 
 ## 别踩的坑
 
-- 在 `postHandle` 里给 `@ResponseBody` 接口加响应头：现象是响应头没出现、日志也没有异常，原因是 `HandlerAdapter` 内部已经写完并提交响应，改的是已发出的响应，修法是改用 `ResponseBodyAdvice` 或在 Filter 里包装 response。
-- 在 Filter 里抛业务异常，指望 `@ControllerAdvice` 接住：现象是错误页是容器默认页、全局异常处理器没进断点，原因是请求还没进 DispatcherServlet，异常解析器不会执行，修法是把判断前移到 Controller 层或在 Filter 内自己写错误响应。
-- 异步接口的 ThreadLocal 在异步线程里丢了：现象是异步线程里取不到用户上下文、NPE，原因是两段派发可能在不同线程，拦截器和 Filter 都不保证线程绑定延续，修法是显式传参或用 `RequestContextHolder` 的异步支持。
-- 手动注册 Filter 只映射 REQUEST 派发：现象是异步请求第二段、错误派发时 MDC 没清理、请求缓存失效，原因是注册时的 DispatcherType 没包含 ASYNC/ERROR，修法是显式设置 `setDispatcherTypes` 或换 `OncePerRequestFilter` 并覆写对应钩子。
-- 把 CORS 配在拦截器里：现象是预检请求 403 或响应缺 `Access-Control-Allow-Origin`，原因是 OPTIONS 可能根本不进 handler 链，修法是用 `CorsFilter` 并保证它在安全过滤器链之前。
-- 依赖拦截器 order 决定鉴权先后：现象是「登录校验」偶尔跑在「权限校验」后面，原因是注册顺序与 order 值不一致、分散在多个 `WebMvcConfigurer` 里，修法是集中注册并显式写 `.order()`。
+- **Filter 里读请求体导致 Controller 收不到**：现象是加了日志 Filter 之后接口报请求体为空。原因是 `getInputStream` 只能读一次，被 Filter 消费完了。修法是用 `ContentCachingRequestWrapper` 包裹后再读，且不关闭原流。
+- **拦截器改了响应头但前端没收到**：现象是 `postHandle` 里 `setHeader` 前端看不到。原因是 `@ResponseBody` 的响应在 `HandlerAdapter` 内就已经提交，后置阶段太晚。修法是改用 `ResponseBodyAdvice` 或 Filter 在提交前改。
+- **两个 Filter 顺序反了导致鉴权失效**：现象是跨域 Filter 先返回了 401，浏览器的预检直接失败。原因是 `@Order` 数值配反了，跨域必须早于鉴权。修法是显式标注 `@Order` 并让跨域那个数值更小。
+- **`excludePathPatterns` 写了却仍被拦**：现象是登录接口依然要求 token。原因是路径没带 `context-path` 前缀，或者结尾多写了斜杠导致匹配不上。修法是打印实际请求 URI 后逐字核对模式。

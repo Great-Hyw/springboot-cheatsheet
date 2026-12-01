@@ -1,99 +1,152 @@
 ---
 id: spring-cloud-config
 topic: spring-cloud
-title: 配置中心：Nacos 与 Spring Cloud Config
+title: '配置中心：Nacos 与 Spring Cloud Config'
 level: 进阶
 readingMinutes: 9
 summary: 配置中心管的是启动时拉取与运行时刷新两件事，刷新边界比拉取更容易出错。
 tags: [配置中心, RefreshScope, 配置加密]
 sources:
   - https://docs.spring.io/spring-cloud-config/reference/4.3/client.html
-  - https://docs.spring.io/spring-cloud-commons/reference/4.3/spring-cloud-commons/application-context-services.html
   - https://docs.spring.io/spring-cloud-config/reference/4.3/server/encryption-and-decryption.html
 related:
   - interview/interview-config-priority
-  - project/project-deploy
   - spring-boot/spring-boot-config-binding
+  - project/project-deploy
 ---
 
 ## 一句话答案
 
-配置中心把配置从镜像和代码仓库里拿出来，解决两件事：应用启动时按「应用名 + profile + label」拉取对应环境的配置；运行中改配置后，让指定 bean 重新绑定。Spring Cloud Config 是 server 加 client 的拉取模型，Spring Boot 2.4 起客户端默认用 `spring.config.import` 接入，不再需要 `bootstrap.yml`；Nacos 把注册与配置放在同一个组件里，省一次部署。刷新不是热更新整个容器：`@RefreshScope` 只重建被标注的 bean，没标的地方改了也不会生效。
+配置中心把配置从镜像和代码仓库里拿出来，解决两件事：应用启动时按「应用名 + profile + label」拉取对应环境的配置；运行中改配置后，让指定 bean 重新绑定。Spring Cloud Config 是 server 加 client 的拉取模型，Boot 2.4 起客户端默认用 `spring.config.import` 接入，不再需要 `bootstrap.yml`；Nacos 把注册与配置放在同一个组件里，省一次部署。刷新不是热更新整个容器：`@RefreshScope` 只重建被标注的 bean，没标的地方改了也不会生效。
 
-## 展开讲
+## 配置清单
 
-以下机制以 Spring Cloud Config 4.3 为基线核对；官方参考文档当前展示 latest 版本，语义与 4.3 一致。
+前几行是 Nacos 配置端，中间是 Spring Cloud Config 客户端，最后一行是刷新入口。远端配置和本地配置的优先级由导入方式决定，排查「哪个值生效」时先看这里。
 
-### 拉取：按坐标取一份 Environment
+| 配置项 | 默认值 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `spring.config.import` | 无 | 声明从配置中心导入配置 | `optional:` 前缀表示连不上也继续启动 |
+| `spring.cloud.nacos.config.server-addr` | 无（必填） | Nacos 配置中心地址 | 可与注册中心共用同一个地址 |
+| `spring.cloud.nacos.config.namespace` | public | 配置所在命名空间 | 填的是命名空间 ID，与发现端保持一致 |
+| `spring.cloud.nacos.config.group` | DEFAULT_GROUP | 配置分组 | 环境隔离靠命名空间加分组两层 |
+| `spring.cloud.nacos.config.file-extension` | properties | 配置的数据格式 | 用 yaml 时写 yaml，默认会按 properties 解析 |
+| `spring.cloud.nacos.config.prefix` | `${spring.application.name}` | dataId 的前缀 | 改这里前先确认 Nacos 上真实存在的 dataId |
+| `spring.cloud.nacos.config.refresh-enabled` | true | 监听配置变更并刷新 | 关掉后只能靠重启或手动刷新 |
+| `spring.cloud.nacos.config.shared-configs[0].data-id` | 无 | 多服务共享的配置文件 | 适合放公共中间件连接参数 |
+| `spring.cloud.config.uri` | `http://localhost:8888` | Config Server 地址 | 用 import 时 URL 内的地址优先级更高 |
+| `spring.cloud.config.fail-fast` | false | 拉取失败时是否启动失败 | 需要配合 spring-retry 才有重试能力 |
+| `spring.cloud.config.discovery.enabled` | false | 通过注册中心找到 Config Server | 省去把 server 地址写死在每个服务里 |
+| `management.endpoints.web.exposure.include` | [health] | 暴露 refresh 端点 | refresh 是 spring-cloud-context 带来的扩展端点，不在 Boot 内置端点表里 |
 
-Config Server 对外暴露的是 `/{application}/{profile}/{label}` 三个维度，底层 Environment Repository 可以是 Git、文件系统、JDBC、Redis 等后端。客户端默认用 `spring.application.name` 当 application、当前激活的 profile 当 profile，这三个值都能用 `spring.cloud.config.*` 覆盖。所以「多环境」在 Config Server 里就是不同 profile 或不同 label（分支），不需要为每个环境部署一套 server。
+## 用法与示例
 
-拉取到的结果最终合并进 `Environment`，优先级排在本地配置的特定位置——远端配置默认不会粗暴覆盖所有本地值，而是按 `spring.cloud.config.override-*` 开关决定是否「压过」本地。要排查「到底哪个值生效」，用 `/actuator/env` 看属性来源，比猜优先级顺序可靠。
+### 用 spring.config.import 接入 Nacos 配置
 
-### 接入方式在 Boot 2.4 之后变了
+Boot 2.4 之后的接入方式统一收敛到 `spring.config.import`，不再需要 bootstrap 上下文。import 里写 `optional:` 与否，直接决定配置中心不可用时应用是降级启动还是启动失败，这是接入时最该先想清楚的一件事。
 
-当前文档写得很明确：Boot 2.4 引入 `spring.config.import`，它现在是绑定 Config Server 的默认方式。写 `spring.config.import=optional:configserver:` 会连默认地址 `http://localhost:8888`，`optional:` 前缀表示连不上也继续启动；去掉前缀就连不上直接失败。import 里带的 URL 优先级高于 `spring.cloud.config.uri`。老的 bootstrap 方式仍然可用，但要通过 `spring.cloud.bootstrap.enabled=true`（必须是系统属性或环境变量）或引入 `spring-cloud-starter-bootstrap` 显式打开——升级到 Spring Cloud 2025.x 后如果配置拉不到，先检查是不是还在依赖一个没生效的 `bootstrap.yml`。
+```yaml
+spring:
+  application:
+    # 服务名同时也是 Nacos 上 dataId 的默认前缀
+    name: order-service
+  config:
+    # optional: 表示配置中心连不上也继续启动，核心服务建议去掉
+    import: optional:nacos:order-service.yaml
+  cloud:
+    nacos:
+      config:
+        # 配置中心和注册中心可以共用一套 Nacos，运维只维护一个组件
+        server-addr: 127.0.0.1:8848
+        # 命名空间 ID 决定去哪个环境拉配置，填名字会静默落到 public
+        namespace: 7c3f9a1e-2b4d-4f6a-9c11
+        # 指定 yaml 后按 YAML 解析，否则默认按 properties 解析导致结构错乱
+        file-extension: yaml
+```
 
-接入层由 `ConfigDataLocationResolver`/`ConfigDataLoader` 扩展点驱动，所以 `spring.config.import` 不只是 Config Server 专用：Nacos、Consul、Vault 的 starter 都通过同一机制扩展，写法风格一致。这也解释了为什么「加个依赖、写一行 import」就能接上新配置源。
+### 让 bean 跟着配置一起刷新
 
-### 刷新：代理加缓存，只影响被标注的 bean
-
-配置变更会发布 `EnvironmentChangeEvent`，监听方据此重新绑定 `@ConfigurationProperties`、刷新日志级别等。但 `@Value` 注入的值在 bean 初始化时就固定了，要跟着变，bean 必须落在 refresh scope 里。`@RefreshScope` 的 bean 是延迟初始化的代理，scope 本身充当已初始化值的缓存；`RefreshScope` 作为容器里的 bean 提供 `refreshAll()`，清掉目标缓存后下次调用才重建。触发方式可以是 `/actuator/refresh`，多实例部署时更好的做法是用 Spring Cloud Bus 广播事件，而不是让每个实例各自轮询。文档还特别提醒：`@RefreshScope` 标在 `@Configuration` 类上技术上可行，但类里定义的 `@Bean` 并不会因此都进 refresh scope，依赖它们的 bean 也不会自动更新。
-
-一次刷新的完整链路大概是这样：
-
-1. 配置仓库提交变更，Config Server 读到新的 commit。
-2. 某个实例收到 `/actuator/refresh`（或 Bus 广播事件）。
-3. 实例重新拉取配置，`Environment` 被更新，发布 `EnvironmentChangeEvent`。
-4. `ConfigurationPropertiesRebinder` 把带 `@ConfigurationProperties` 的 bean 重新绑定一遍。
-5. `RefreshScope` 清空缓存，下一次访问被 `@RefreshScope` 标注的 bean 时重建实例。
-
-注意第 4、5 步的差别：`@ConfigurationProperties` 不要求 refresh scope，重新绑定即可；而 `@Value`、`@Autowired` 注入到构造器的依赖只能靠 bean 重建，所以必须加 `@RefreshScope`。
-
-### 加密与多环境
-
-远端配置里以 `{cipher}` 开头的值由 server 端解密后再通过 HTTP 下发，客户端拿到的是明文；解不开的值会被移除并换成 `invalid` 前缀，避免密文被当密码误用。加解密端点 `/encrypt`、`/decrypt` 的前提是被保护起来、只允许受信调用。服务端支持对称密钥或密钥对，生产更推荐密钥对并做轮换。多环境与灰度的常见组合是：profile 定环境、label 定分支，实例级差异用启动参数覆盖；配置中心不可用时靠多 URL 或注册发现做高可用。
-
-配置中心本身也要高可用：Config Server 是无状态拉取端，前面挂负载均衡即可；客户端侧 `spring.cloud.config.discovery.enabled=true` 可以通过注册中心找到 server 实例，避免把 server 地址写死在每个服务里。但高可用不等于零风险——所有服务启动都依赖它，超时、重试、降级必须一起设计。
+刷新只对落在 refresh scope 里的 bean 生效。`@Value` 注入的值在初始化时就已经固定，加了 `@RefreshScope` 之后 bean 被代理，配置变更后下一次访问才会重建实例。
 
 ```java
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.context.config.annotation.RefreshScope;
+import org.springframework.stereotype.Component;
 
-public class ConfigSnapshot {
+@Component
+// 标了 @RefreshScope 的 bean 会被代理，刷新后清缓存、下次调用重建
+@RefreshScope
+public class PayChannelConfig {
 
-    // 用不可变快照整体替换：读线程要么看到旧配置，要么看到新配置，不会读到改了一半的状态
-    private final AtomicReference<Map<String, String>> current =
-            new AtomicReference<>(Map.of());
+    // 这个值只在 bean 初始化时解析一次，没有 @RefreshScope 改了也不生效
+    @Value("${app.pay.channel}")
+    private String channel;
 
-    public String get(String key, String defaultValue) {
-        return current.get().getOrDefault(key, defaultValue);
-    }
-
-    public void reload(Map<String, String> fresh) {
-        // 复制一份再发布，防止调用方后续修改 map 影响正在读的线程
-        current.set(Map.copyOf(fresh));
+    // 注意：每次重建出的新实例才带着新值，已注入到别处的旧引用不会自动更新
+    public String currentChannel() {
+        return channel;
     }
 }
 ```
 
-### 项目里的落点
+### 触发刷新：端点与刷新开关
 
-`project/project-deploy` 的部署参数（数据源地址、外部服务地址、开关）从配置中心按环境下发，同一份镜像在测试与生产之间只差 profile/label；`spring-boot/spring-boot-config-binding` 里的 `@ConfigurationProperties` 是刷新友好的写法，`interview/interview-config-priority` 讲的加载顺序决定了「远端值和启动参数谁赢」。项目里约定：易变开关用 `@ConfigurationProperties` 并允许刷新，连接池、线程池等有状态的资源改配置后重建 bean 或重启，不强行热更。
+Boot 3.5 的内置端点清单里并没有 refresh，它是 classpath 上出现 spring-cloud-context 时才注册的扩展端点，所以暴露方式仍然是列进 `exposure.include`。多实例部署时更好的做法是用总线广播，而不是每个实例各点一次。
+
+```properties
+# refresh 由 spring-cloud-context 提供，暴露方式仍然是加进 include 列表
+management.endpoints.web.exposure.include=health,refresh
+# 拉取失败直接让启动失败，避免带着空配置上线后被流量打穿
+spring.cloud.config.fail-fast=true
+# 开重试前要确认 classpath 上有 spring-retry 和 AOP，否则这个开关不会生效
+spring.cloud.config.retry.initial-interval=1000
+```
+
+### 接入 Spring Cloud Config Server
+
+Config Server 是标准的拉取模型，应用名、profile、label 三个维度决定取哪份配置。把 server 注册到注册中心之后，客户端就不用写死地址，扩容和迁移都不影响业务配置。
+
+```yaml
+spring:
+  config:
+    # 直写 server 地址是最简单的接入方式，多实例时换成 discovery 方式
+    import: optional:configserver:http://config-server:8888
+  cloud:
+    config:
+      # 通过注册中心里的 config-server 实例找到服务端
+      discovery:
+        enabled: true
+        service-id: config-server
+      # label 对应 Git 分支或 tag，多环境也可以用 profile 区分
+      label: release-2026
+```
+
+### 敏感配置加密：{cipher} 与加解密端点
+
+远端仓库里不应该出现明文密码。服务端用对称密钥或密钥对解密以 `{cipher}` 开头的值，客户端拿到的是已经解开的明文，仓库里始终只有密文。
+
+```yaml
+# 以 {cipher} 开头的值由服务端解密后下发，客户端拿到的就是明文
+# 密钥只放在服务端，仓库和客户端都不出现，这才是加密的意义
+spring:
+  datasource:
+    password: '{cipher}3f1c9a7b8e2d4f60a1b2c3d4e5f60718'
+```
+
+## 底层它是干嘛的
+
+配置中心在框架里接的是配置数据加载链路，而不是业务代码。Boot 的 `ConfigDataLocationResolver` 和 `ConfigDataLoader` 是扩展点，任何实现这套机制的数据源都能用 `spring.config.import` 接入，Nacos、Consul、Vault 的 starter 都是这么做的。导入的配置最终合并进 `Environment`，和本地文件、命令行参数一起按来源排序，谁赢由来源优先级决定。刷新走的是另一条线：收到刷新请求后重新拉取远端配置、发布环境变更事件，`@ConfigurationProperties` 的 bean 被重新绑定，而 `@RefreshScope` 的 bean 则是清掉缓存等下次重建。
 
 ## 追问与加分点
 
-- **为什么改了配置，`@Value` 注入的字段没变**：它只在 bean 初始化时解析一次。要么把 bean 放进 refresh scope，要么改用 `@ConfigurationProperties` 绑定，或自己监听变更事件重新赋值。
-- **`optional:` 和 `fail-fast` 怎么选**：配置缺失时是降级启动还是立刻失败，取决于业务：核心服务宁可启动失败也别带错配置跑；旁路服务去掉 `optional:` 反而会因为配置中心抖动拖垮发布。Config Client 的重试不是默认就有的：要先设 `spring.cloud.config.fail-fast=true`，并把 `spring-retry` 和 `spring-boot-starter-aop` 放进 classpath，否则不会重试。满足这两个前提后，默认行为是重试 6 次、初始退避 1000ms、后续乘数 1.1，可用 `spring.cloud.config.retry.*` 调整。
-- **Nacos Config 和 Spring Cloud Config 的差别在哪**：主要在部署形态和变更通知方式：Nacos 把注册与配置合成一个组件，客户端能收到变更通知；Config Server 是标准拉模型，刷新靠客户端主动触发或总线广播。抽象层都用 Environment 和 refresh scope，所以业务代码差别不大，具体推送细节以 Nacos 官方文档为准。
-- **配置需要版本化和回滚怎么办**：用 Git 做后端天然有提交历史和回滚；label 指向分支或 tag，就等于按版本取配置。
-- **所有服务都配 `fail-fast` 会不会一损俱损**：会。配置中心成为启动期的单点，必须配合多 URL、合理超时与重试、本地兜底配置；核心链路更不能把「配置中心不可用」直接翻译成「服务不可启动」。
+- **为什么改了配置，`@Value` 注入的字段没变？** 它只在 bean 初始化时解析一次。要么把 bean 放进 refresh scope，要么改成 `@ConfigurationProperties` 绑定，要么自己监听变更事件重新赋值。
+- **`optional:` 到底该不该加？** 配置缺失时是降级启动还是立刻失败，取决于业务：核心服务宁可启动失败也别带错配置跑；旁路服务加了 `optional:` 反而不会被配置中心抖动拖垮发布。
+- **`fail-fast` 和重试是什么关系？** 重试要同时满足三个条件：`fail-fast=true`、classpath 上有 `spring-retry`、有 AOP 支持。默认重试 6 次、初始退避 1 秒、乘数 1.1，可用 `spring.cloud.config.retry.*` 调整。
+- **Nacos Config 和 Spring Cloud Config 差别在哪？** 部署形态和变更通知方式：Nacos 一个组件同时管注册与配置、客户端能收到变更通知；Config Server 是标准拉模型，刷新靠客户端触发或总线广播。抽象层都是 Environment 加 refresh scope。
+- **`@RefreshScope` 标在 `@Configuration` 类上有用吗？** 技术上能跑，但类里的 `@Bean` 并不会因此都进 refresh scope，依赖它们的 bean 也不会自动更新。要标就标到具体被注入的类上。
 
 ## 别踩的坑
 
-- 把数据库密码明文提交进配置仓库：现象是仓库权限一泄露全环境失守，原因是没有用 `{cipher}` 也没有收口仓库权限，修法是加密敏感值、限制 `/encrypt`、`/decrypt` 端点访问并把配置仓库权限降到最小。
-- 以为在 `@Configuration` 上加 `@RefreshScope` 就全类生效：现象是依赖这些 bean 的服务仍拿旧值，原因是 `@Bean` 方法不继承类上的 refresh 语义，修法是把 `@RefreshScope` 标到具体 bean 或被注入的类上。
-- 刷新只换了配置值，已经建好的连接池、线程池不会自动重建：现象是数据源 URL 改了但连接仍指向旧库，原因是有状态资源只在创建时读配置，修法是接受「改这类配置需重建 bean 或重启」。
-- 配置中心单点加 `fail-fast`：现象是配置中心抖动导致全站启动失败，原因是把所有服务的启动绑在一个点上，修法是配多实例、多 URL 和超时重试，并评估哪些服务可以降级启动。
-- 升级后还在用没生效的 `bootstrap.yml`：现象是配置拉不到但启动不报错，原因是没有开 bootstrap 上下文或没引 starter，修法是用 `spring.config.import` 重写接入配置。
-- 把敏感配置放在 label 指向的公共分支上：现象是任何能读该分支的人都能拿到生产密钥，原因是分支权限没隔离，修法是敏感配置单独仓库并做密钥轮换。
+- **现象**：升级后配置拉不到，启动却完全不报错。**原因**：还在依赖 `bootstrap.yml`，而新版本默认不启动 bootstrap 上下文。**修法**：改用 `spring.config.import` 重写接入配置，`spring-cloud-starter-bootstrap` 只作为过渡手段。
+- **现象**：配置中心里改了值，重启后生效，不重启就一直用旧值。**原因**：bean 不在 refresh scope 里，或者 `refresh-enabled` 被关了。**修法**：给需要热更的 bean 加 `@RefreshScope` 或改成 `@ConfigurationProperties`，确认刷新开关打开。
+- **现象**：配置中心抖动时全站启动失败。**原因**：所有服务都开了 `fail-fast`，启动期被绑在一个单点上。**修法**：给配置中心做多实例与多地址，合理设置超时重试，并评估哪些服务适合加 `optional:` 降级启动。
+- **现象**：数据源 URL 改了，应用却还连旧库。**原因**：连接池是有状态资源，只在创建时读配置，刷新不会重建它。**修法**：接受这类配置需要重建 bean 或重启，不要强行热更。

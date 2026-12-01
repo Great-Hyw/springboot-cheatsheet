@@ -1,112 +1,206 @@
 ---
 id: spring-aop
 topic: spring-core
-title: Spring AOP：代理、切点与自调用失效
+title: AOP：代理、切点与自调用失效
 level: 进阶
 readingMinutes: 9
-summary: 讲清 Spring AOP 靠代理实现、JDK 与 CGLIB 的选择条件、切点表达式里 this 和 target 的区别，以及自调用为什么绕过增强。
-tags: [Spring AOP, JDK 代理, CGLIB, 自调用]
+summary: 从 Spring AOP 的代理本质讲起，说清切点写法、通知类型、自调用失效原因与两种修法。
+tags: [AOP, 代理, 切点, 自调用]
 sources:
   - https://docs.spring.io/spring-framework/reference/core/aop/proxying.html
   - https://docs.spring.io/spring-framework/reference/core/aop/ataspectj/pointcuts.html
   - https://docs.spring.io/spring-boot/3.5/reference/features/aop.html
 related:
-  - project/project-service
   - interview/interview-aop-proxy
+  - project/project-service
   - spring-core/spring-transaction
 ---
 
 ## 一句话答案
 
-Spring AOP 是运行期代理增强：容器给命中的 Bean 生成一个代理对象，调用先经过代理里的拦截器链，再进入目标方法。目标类实现接口时默认用 JDK 动态代理，没有接口时用 CGLIB；Spring Boot 的自动配置默认改成 CGLIB。它只能拦截「经过代理」的调用，所以同类内部用 this 调用不生效，这不是 bug，而是代理模型的边界。
+Spring AOP 在运行期给 Bean 生成代理对象，调用方拿到的是代理而不是原对象，代理在方法前后插入通知逻辑。切点负责描述「拦哪些方法」，通知负责「拦到之后做什么」，两者用 `@Aspect` 组合起来。只支持方法级拦截，字段访问和构造器拦不了。自调用失效的根因也在这里：类内部用 this 调自己的方法，不经过代理，通知自然不执行；修法是注入自己、用 `AopContext.currentProxy()` 或把逻辑拆到另一个 Bean。
 
-## 展开讲
+## 配置清单
 
-本文引用的 Spring Framework 参考文档为 latest 页面，语义已按 Framework 6.2 基线核对。
+切面声明、代理方式和排序开关都在这一张表里，自调用与代理类型问题优先看后三行。
 
-### 1. 从注解到代理的四步
+| 配置项 | 默认值 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `@Aspect` | 无 | 声明切面类，配合 `@Component` 才会被扫描 | 切面本身也是 Bean |
+| `@Pointcut` | 无 | 定义可复用的切点表达式 | 常与 `@Around("pointcut()")` 配合 |
+| `@Around` | 无 | 环绕通知，能决定是否放行目标方法 | 必须调用 `proceed()` 目标方法才会执行 |
+| `@Before` / `@After` | 无 | 方法执行前、后通知 | 后通知在 finally 语义下执行 |
+| `@AfterReturning` / `@AfterThrowing` | 无 | 正常返回、抛异常时执行的通知 | 用 returning、throwing 属性接收值或异常 |
+| `@EnableAspectJAutoProxy(proxyTargetClass)` | false | 是否强制 CGLIB 代理 | true 表示全部用 CGLIB，false 表示有接口走 JDK 代理 |
+| `@EnableAspectJAutoProxy(exposeProxy)` | false | 是否把当前代理暴露到 `AopContext` | 自调用修法之一，有性能与耦合成本 |
+| `@Order` | 默认 LOWEST_PRECEDENCE（value 必填） | 多个切面的执行顺序 | 数值越小越先执行 |
+| `spring.aop.auto` | true | Boot 是否自动开启 AOP 自动配置 | 设 false 后 `@Aspect` 不再生效 |
+| `spring.aop.proxy-target-class` | true | Boot 默认用 CGLIB 还是 JDK 代理 | 设 false 才回到「有接口用 JDK 代理」 |
 
-1. **开启 AOP**：`@EnableAspectJAutoProxy` 通过 `AspectJAutoProxyRegistrar` 往容器注册 `AnnotationAwareAspectJAutoProxyCreator`，它本身是一个 `SmartInstantiationAwareBeanPostProcessor`，也是 `BeanPostProcessor`。
-2. **收集切面**：容器创建任何 Bean 之后，后置处理阶段 `AbstractAutoProxyCreator#postProcessAfterInitialization` 调用 `wrapIfNecessary`，从容器里找出所有 `@Aspect` Bean，解析出 Advisor（切点 + 通知）。
-3. **生成代理**：`getAdvicesAndAdvisorsForBean` 用切点匹配目标类的方法，命中就交给 `DefaultAopProxyFactory` 决定用 `JdkDynamicAopProxy` 还是 `ObjenesisCglibAopProxy`，代理对象替换原对象放进容器。
-4. **调用拦截**：调用进入代理后，JDK 代理走 `InvocationHandler#invoke`，CGLIB 代理走方法拦截器，两者最终都构造 `ReflectiveMethodInvocation`，按 `@Order` 排好的拦截器链依次 `proceed()`，最后反射调用目标方法。
+## 用法与示例
 
-所以容器里拿到的 Bean 其实是代理，真正的方法在 target 上；`@Transactional`、`@Cacheable`、`@Async` 本质都是「在某个拦截器里做增强」，跟 AOP 共用同一套代理机制（事务细节见 `spring-transaction`）。
+### @Aspect + @Pointcut + @Around 写一个耗时切面
 
-### 2. 代理怎么选
-
-官方文档给的条件是：目标对象至少实现一个接口，并且被代理的是它的所有接口时，用 JDK 动态代理；没有接口时用 CGLIB。`proxy-target-class=true`（Boot 里是 `spring.aop.proxy-target-class`）可以强制 CGLIB。Spring Boot 文档明确说，默认自动配置成 CGLIB 代理。CGLIB 通过生成子类来代理，因此 final 类、final 方法没法增强，private 方法也进不去；JDK 代理只能拦截接口里声明的方法。
-
-下面这段纯 Java 用 JDK 动态代理演示拦截链，能直接看到「代理对象、拦截器、目标方法」的关系：
+最常用的是环绕通知：进入前记时间，调用 `proceed()` 放行，返回后算差值，异常时也能统一处理。
 
 ```java
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Proxy;
+import org.aspectj.lang.ProceedingJoinPoint;
+import org.aspectj.lang.annotation.Around;
+import org.aspectj.lang.annotation.Aspect;
+import org.aspectj.lang.annotation.Pointcut;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
-public class JdkProxyDemo {
-    interface OrderService {
-        void create(String id);
+@Aspect
+@Component
+public class TimingAspect {
 
-        void cancel(String id);
+    private static final Logger log = LoggerFactory.getLogger(TimingAspect.class);
+
+    // 切点限定在 service 包下的所有 public 方法，避免把 controller 和 dao 也拦进来
+    @Pointcut("execution(public * com.example.order.service..*(..))")
+    public void serviceMethods() {
     }
 
-    static class OrderServiceImpl implements OrderService {
-        public void create(String id) {
-            System.out.println("create order " + id);
+    @Around("serviceMethods()")
+    public Object recordTime(ProceedingJoinPoint pjp) throws Throwable {
+        // 记录开始时间，pjp.getSignature() 能拿到方法签名，方便定位慢方法
+        long start = System.nanoTime();
+        try {
+            // 必须调用 proceed()，不调用目标方法就不会执行，等于把业务吞掉
+            return pjp.proceed();
+        } finally {
+            // 放在 finally 里保证异常路径也记耗时，排障时不会漏掉失败请求
+            log.info("{} 耗时 {} ms", pjp.getSignature(), (System.nanoTime() - start) / 1_000_000);
         }
-
-        public void cancel(String id) {
-            System.out.println("cancel order " + id);
-        }
-    }
-
-    public static void main(String[] args) {
-        OrderService target = new OrderServiceImpl();
-        InvocationHandler handler = (p, method, methodArgs) -> {
-            if (method.getName().equals("create")) {
-                System.out.println("[before] check permission");
-            }
-            return method.invoke(target, methodArgs);
-        };
-        OrderService proxy = (OrderService) Proxy.newProxyInstance(
-                OrderService.class.getClassLoader(),
-                new Class<?>[]{OrderService.class},
-                handler);
-        proxy.create("A-1");
-        proxy.cancel("A-1");
-        System.out.println("proxy class = " + proxy.getClass().getName());
-        System.out.println("is proxy = " + Proxy.isProxyClass(proxy.getClass()));
     }
 }
 ```
 
-### 3. 自调用为什么失效
+### @AfterReturning 与 @AfterThrowing 分开处理结果和异常
 
-文档说得很直接：代理只拦截从外部经过代理的调用，目标对象内部用 this 调自己的另一个方法，走的是真实对象，不经过代理。所以 `@Transactional`、`@Cacheable`、`@Async` 这些基于代理的增强会一起失效。这是「基于代理的 AOP」的固有边界，真有需要就换 AspectJ 做编译期或加载期织入。
+返回值增强和异常增强是两条独立路径，用 returning、throwing 属性把结果或异常接进通知方法。
 
-值得注意的是，AOP 只负责「方法调用经过代理」，它和 Web 层的 Filter、HandlerInterceptor 不是一层：Filter 在 Servlet 容器里，Interceptor 在 DispatcherServlet 内，它们不依赖 Bean 代理，所以自调用不会让它们失效，但也拦不到 Service 内部调用。
+```java
+import org.aspectj.lang.annotation.AfterReturning;
+import org.aspectj.lang.annotation.AfterThrowing;
+import org.aspectj.lang.annotation.Aspect;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
-### 4. this 和 target 的区别
+@Aspect
+@Component
+public class ResultAuditAspect {
 
-切点里 `this(...)` 匹配的是代理对象（Bean 引用）的类型，`target(...)` 匹配的是代理背后目标对象的类型，Spring AOP 在运行时能区分两者。接口代理场景下，想匹配实现类就用 target 更稳。但要注意，它们只决定「方法是否命中切点」，不能突破自调用的限制。
+    private static final Logger log = LoggerFactory.getLogger(ResultAuditAspect.class);
 
-### 5. @Around 怎么用
+    // returning 指定的参数名要和通知方法参数名一致，才能拿到目标方法的返回值
+    @AfterReturning(pointcut = "execution(* com.example.order.service.*.*(..))", returning = "result")
+    public void auditResult(Object result) {
+        // 正常返回时记录审计日志；返回值只读，别在这里改它
+        log.info("调用成功，返回值类型 {}", result == null ? "null" : result.getClass().getSimpleName());
+    }
 
-它最灵活，但必须自己调 `proceed()`：不调就等于把目标方法吞了；目标方法抛出的异常要原样往外抛，`@AfterThrowing` 才会触发。多个切面叠加时用 `@Order` 或实现 Ordered 控制顺序；记录耗时、统一日志、权限校验这类横切逻辑在项目里通常落在 service 层（落点见 `project/project-service`）。
+    // throwing 同理，只有目标方法抛出匹配类型的异常时通知才会执行
+    @AfterThrowing(pointcut = "execution(* com.example.order.service.*.*(..))", throwing = "ex")
+    public void auditFailure(RuntimeException ex) {
+        // 记录失败原因，注意这里吞不掉异常，异常仍会继续向上抛
+        log.warn("调用失败: {}", ex.getMessage());
+    }
+}
+```
+
+### 自调用失效与 AopContext 修法
+
+同一个类里 this 调自己的方法不经过代理，切面失效；打开 exposeProxy 后可以从 `AopContext` 拿到当前代理再调。
+
+```java
+import org.springframework.aop.framework.AopContext;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.EnableAspectJAutoProxy;
+import org.springframework.stereotype.Service;
+
+@Configuration
+@EnableAspectJAutoProxy(exposeProxy = true)
+// exposeProxy=true 会把当前代理放进 AopContext，自调用修法才有代理可取；默认 false
+class AopConfig {
+}
+
+@Service
+public class CouponService {
+
+    public void outer() {
+        // 直接 this.inner() 走的是原对象，不经过代理，切面不会触发
+        inner();
+        // 从 AopContext 取出代理再调用，才会走到通知链
+        ((CouponService) AopContext.currentProxy()).inner();
+    }
+
+    public void inner() {
+        // 这里假设有切面拦 inner，只有经过代理的调用才会被增强
+    }
+}
+```
+
+### this() 与 target()：判断代理对象还是目标对象
+
+`this()` 匹配代理对象的类型，`target()` 匹配目标对象的类型；用 JDK 动态代理时目标类实现的接口之外的类型只有 target 能匹配。
+
+```java
+import org.aspectj.lang.annotation.Aspect;
+import org.aspectj.lang.annotation.Before;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+@Aspect
+@Component
+public class ProxyKindAspect {
+
+    private static final Logger log = LoggerFactory.getLogger(ProxyKindAspect.class);
+
+    // this() 看的是代理对象，JDK 代理只实现接口，所以这里按接口类型匹配
+    @Before("this(com.example.order.service.OrderService)")
+    public void onProxy() {
+        log.info("命中代理对象类型");
+    }
+
+    // target() 看的是被代理的目标对象，CGLIB 代理下目标是子类，能匹配到具体实现类
+    @Before("target(com.example.order.service.OrderServiceImpl)")
+    public void onTarget() {
+        log.info("命中目标对象类型");
+    }
+}
+```
+
+### 用 yaml 控制 AOP 自动配置与代理方式
+
+Boot 默认用 CGLIB，需要 JDK 代理时改一个开关；排查切面不生效时先确认 auto 没被关掉。
+
+```yaml
+spring:
+  aop:
+    auto: true              # 默认 true，关掉后 @Aspect 不再被自动装配，切面全部失效
+    proxy-target-class: true # 默认 true 用 CGLIB；设 false 时实现了接口的 Bean 会改用 JDK 代理
+```
+
+## 底层它是干嘛的
+
+容器在 Bean 初始化后置处理阶段判断这个 Bean 是否命中切点，命中就生成代理对象替换原 Bean 放进单例池。有接口且 `proxyTargetClass=false` 时用 JDK 动态代理，否则用 CGLIB 生成子类，所以 final 类和 final 方法拦不住。调用方拿到的引用指向代理，代理按通知链依次执行前置、环绕、后置逻辑，最后反射调用目标方法。自调用的失效点也在这里：类内部 this 调用绕开了代理这一层，通知链根本没有机会介入。切点表达式在运行期匹配方法签名和类型，因此切点写错时表现往往是「编译没问题、运行不拦截」。
 
 ## 追问与加分点
 
-- **JDK 代理为什么只能代理接口**：生成的代理类实现同样的接口，方法调用全部转到 InvocationHandler，没有接口就没有可以实现的类型。
-- **CGLIB 怎么绕过无参构造**：生成子类本来需要调父类构造器，Spring 4.0 之后用 Objenesis 绕过这个限制，但 final 类仍然不能被代理。
-- **代理对象和增强顺序**：多个通知叠加时先按 `Ordered`/`@Order` 排序，进入时顺序执行、返回时逆序退出；`@Around` 的 `proceed()` 前后就是这条链的位置。
-- **切面 Bean 会不会被自己增强**：不会，避免无限递归，别在这个点上纠结。
-- **AOP 和 AspectJ 的差别**：AspectJ 织入能拦构造器、字段访问和自调用，代价是多一个编译或加载期步骤；Spring AOP 只做方法级，而且只拦截经过代理的调用。
-- **为什么接口注入和实现类注入结果不同**：JDK 代理只实现接口，若按实现类注入会因类型不匹配失败或拿到 CGLIB 代理，这取决于代理方式和 `proxyTargetClass` 配置。
+- **Spring AOP 和 AspectJ 什么关系？** Spring AOP 是运行期代理实现，只支持方法级；AspectJ 是编译期或加载期织入，能力更强但要额外编译器或 agent。Spring 只是借用了 AspectJ 的注解和切点语法。
+- **JDK 代理和 CGLIB 怎么选？** 有接口时 JDK 代理更轻，但只能拦接口方法；CGLIB 生成子类，能拦类上的方法但拦不了 final。Boot 默认 CGLIB，就是为了避免「注入实现类时报类型不匹配」。
+- **@Around 里不调 proceed() 会怎样？** 目标方法不执行，等于把业务逻辑短路；需要放行时一定调用，返回值也要原样返回。
+- **多个切面怎么排序？** 用 `@Order` 或实现 Ordered 接口，数值小的先进入、后退出；不写顺序时依赖容器注册顺序，结果不稳定。
+- **exposeProxy 有什么代价？** 需要额外把代理放进 ThreadLocal，多一层间接调用和内存开销，团队也容易滥用；优先用拆 Bean 或注入自身的方式解决自调用。
 
 ## 别踩的坑
 
-- **同类自调用不生效**：现象是方法加了 `@Transactional`/`@Cacheable` 却毫无效果；原因是 this 调用绕过代理；修法是把该方法拆到另一个 Bean、注入自身代理，或改用 AspectJ 织入。
-- **private/final 方法加注解无效**：现象是注解完全不触发；原因是 JDK 代理拦不到私有方法、CGLIB 不能覆写 final 方法；修法是改成 public 且非 final，或换到接口上声明。
-- **强转代理对象抛 ClassCastException**：现象是 `(OrderServiceImpl) context.getBean(...)` 失败；原因是 JDK 代理只实现接口、不是实现类；修法是按接口注入，或设置 `proxy-target-class=true`。
-- **切点写太宽**：现象是启动变慢、基础设施 Bean 也被代理、事务意外生效；原因是 `execution(* com.example..*(..))` 命中了非业务类；修法是把切点收窄到 service 包并加注解限定。
-- **@Around 吞异常**：现象是业务报错了但调用方毫无感知、`@AfterThrowing` 也不触发；原因是不调 `proceed()` 或捕获后不重新抛出；修法是确保 `proceed()` 被调用且异常原样抛出。
+- **切面写了但方法不拦截**：现象是日志和事务都没生效。原因是类内部自调用绕过了代理，或者切点表达式没匹配上；修法是改成通过代理调用（注入自身、AopContext 或拆 Bean），并用 `execution(* com.example..*(..))` 逐步收窄验证切点。
+- **注入实现类报类型不匹配**：现象是启动时提示 Bean 类型不兼容。原因是 Bean 有接口且走了 JDK 动态代理，代理只实现接口；修法是改为注入接口，或设 `spring.aop.proxy-target-class=true` 强制 CGLIB。
+- **final 方法上切面不生效**：现象是同类其它方法有增强，唯独 final 方法没有。原因是 CGLIB 靠继承生成子类，final 方法不能被重写；修法是去掉 final，或把逻辑挪到可代理的方法里。
+- **@Order 不写导致顺序随机**：现象是多个切面的日志顺序每次不同。原因是没有显式排序，容器按注册顺序执行；修法是给每个切面标 `@Order`，把事务、日志的优先级固定下来。

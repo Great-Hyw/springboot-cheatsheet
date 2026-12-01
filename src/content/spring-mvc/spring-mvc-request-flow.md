@@ -1,152 +1,178 @@
 ---
 id: spring-mvc-request-flow
 topic: spring-mvc
-title: '一个请求的旅程：DispatcherServlet 做了什么'
+title: 一个请求的旅程：DispatcherServlet 做了什么
 level: 入门
 readingMinutes: 8
-summary: 顺着一次请求走完 DispatcherServlet 的主干：映射、适配、拦截器、返回值处理与视图渲染。
-tags: [DispatcherServlet, 请求流程, HandlerMapping]
+summary: 顺着一次请求走完 DispatcherServlet 的主干，讲清九个组件各自管哪一段路。
+tags: [DispatcherServlet, HandlerMapping, 请求流程]
 sources:
   - https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet/sequence.html
   - https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet/special-bean-types.html
-  - https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/servlet/AsyncHandlerInterceptor.html
+  - https://docs.spring.io/spring-boot/3.5/appendix/application-properties/index.html
 related:
-  - project/project-controller
+  - spring-mvc/spring-mvc-argument-binding
   - interview/interview-mvc-request-flow
-  - spring-mvc/spring-mvc-message-converter
+  - knowledge/mvc-request-flow
 ---
 
 ## 一句话答案
 
-请求进入容器后先过 Filter 链，再交给 `DispatcherServlet`。它不自己处理业务，而是「问映射要 handler、问适配器要执行方式、按拦截器包一层、把结果交给视图或消息转换器」：`HandlerMapping` 找出哪个方法能处理，`HandlerAdapter` 负责真正调用（含参数解析、返回值处理），`ViewResolver` 或 `HttpMessageConverter` 负责把结果写出去，`HandlerExceptionResolver` 兜异常。理解这条主干，就能定位大部分「接口没进、参数为空、返回值不对」的问题出在哪一环。
+`DispatcherServlet` 是 Spring MVC 唯一的前端控制器：请求先到它这里，由 `HandlerMapping` 找到能处理的方法，交给 `HandlerAdapter` 调用，返回值要么由 `ViewResolver` 渲染成视图，要么由消息转换器直接写回 JSON。它自己不做业务，只负责调度九个可替换的组件。日常开发几乎不用改它，真正要动的是 `spring.mvc.*` 那几个开关和拦截器注册。
 
-## 展开讲
+## 配置清单
 
-以下机制以 Spring Framework 6.2 为基线核对；官方参考文档当前展示 latest 版本，语义与 6.2 一致。
+这些配置决定 DispatcherServlet 接管哪些请求、静态资源怎么找、异常怎么输出。查请求链路相关的配置只看这一张表。
 
-### 九大组件各管什么
+| 配置项 | 默认值 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `spring.mvc.servlet.path` | `/` | DispatcherServlet 在应用内的映射路径 | 与 `server.servlet.context-path` 是两回事，前者是 Servlet 路径 |
+| `spring.mvc.servlet.load-on-startup` | `-1` | Servlet 是否在应用启动时初始化 | 设成 `1` 能让映射错误在启动阶段暴露，而不是等首个请求 |
+| `spring.mvc.static-path-pattern` | `/**` | 静态资源的 URL 匹配模式 | 改成 `/assets/**` 后只能从这个前缀访问静态文件 |
+| `spring.web.resources.static-locations` | `classpath:/static/` 等 4 个位置 | 静态资源实际查找目录 | 显式指定会覆盖默认四个位置，要写就把它们写全 |
+| `spring.web.resources.add-mappings` | `true` | 是否注册默认静态资源处理器 | 关掉后未命中的请求不再被资源处理器接住 |
+| `spring.mvc.problemdetails.enabled` | `false` | 框架内建异常是否输出 RFC 9457 ProblemDetail | 只影响 MVC 自带异常，业务异常仍要自己转换 |
+| `spring.mvc.contentnegotiation.favor-parameter` | `false` | 是否允许用请求参数指定响应格式 | 开启后可用 `?format=json`，同时放大内容协商攻击面 |
+| `spring.mvc.dispatch-options-request` | `true` | OPTIONS 请求是否交给 DispatcherServlet | 关掉后由容器默认实现回应 Allow 头 |
+| `spring.mvc.dispatch-trace-request` | `false` | TRACE 请求是否进入 DispatcherServlet | 默认交给容器处理，出于安全考虑一般保持关闭 |
+| `spring.mvc.log-request-details` | `false` | 是否允许 DEBUG 日志打印请求头和参数 | 日志里会出现 token 等敏感信息，排障时临时开 |
+| `spring.mvc.publish-request-handled-events` | `true` | 请求处理完是否发布 RequestHandledEvent | 想统计接口耗时又不想加拦截器时可以监听它 |
 
-`DispatcherServlet` 初始化时会从容器里取九个策略组件（`initStrategies`）：
+## 用法与示例
 
-- `HandlerMapping`：路径/请求 → handler，`RequestMappingHandlerMapping` 处理 `@RequestMapping`，`SimpleUrlHandlerMapping` 处理 URL 到 bean 的映射，静态资源走 `ResourceHttpRequestHandler`。
-- `HandlerAdapter`：怎么调用 handler，`RequestMappingHandlerAdapter` 负责注解方法（最常用），`HttpRequestHandlerAdapter`、`SimpleControllerHandlerAdapter` 分别对应 `HttpRequestHandler` 与 `Controller` 接口。
-- `HandlerExceptionResolver`：handler 抛异常后怎么转成响应。
-- `ViewResolver`：`ModelAndView` 里的视图名 → 具体 `View`。
-- `LocaleResolver`、`ThemeResolver`：本地化与主题。
-- `MultipartResolver`：是否解析 multipart 请求。
-- `FlashMapManager`：重定向时跨请求传 flash 属性。
-- `RequestToViewNameTranslator`：没有返回视图名时按请求路径推导。
+### 请求先被谁接住：映射表是怎么建起来的
 
-### doDispatch 的主干五步
-
-`DispatcherServlet#doDispatch` 的逻辑可以压成五步：
-
-1. `getHandler(request)`：遍历所有 `HandlerMapping`（`RequestMappingHandlerMapping` 的 order 是 0，`SimpleUrlHandlerMapping` 是 Integer.MAX_VALUE），第一个返回非 null 的就是结果，包装成 `HandlerExecutionChain`（handler + 匹配到的拦截器）。
-2. `getHandlerAdapter(handler)`：遍历 `HandlerAdapter`，调用 `supports(handler)` 找到能处理该 handler 的适配器。找不到就抛 `ServletException`，这就是「handler 有但适配器没有」的典型 500。
-3. `applyPreHandle`：按顺序执行拦截器 `preHandle`，任一返回 false 立即结束本次请求。
-4. `handle`：交给 `HandlerAdapter#handle` 真正调用，参数由 `HandlerMethodArgumentResolverComposite` 逐个解析，返回值由 `HandlerMethodReturnValueHandlerComposite` 处理。
-5. `processDispatchResult`：有异常先走 `processHandlerException`（依次问 `HandlerExceptionResolver`），否则渲染视图或直接结束（`@ResponseBody` 已写响应）；最后 `triggerAfterCompletion`。
-
-### 参数与返回值是怎么被处理的
-
-`RequestMappingHandlerAdapter#invokeHandlerMethod` 会创建 `ServletInvocableHandlerMethod`，它持有两套组合器：参数解析器按「注解 + 参数类型 + 参数名」顺序匹配，`@RequestParam`、`@PathVariable`、`@RequestBody`、`@ModelAttribute` 各对应一个解析器；返回值处理器按返回类型匹配，`@ResponseBody`/`ResponseEntity` 走 `RequestResponseBodyMethodProcessor`，`ModelAndView` 走 `ViewNameMethodReturnValueHandler`，`void` 方法则看有没有直接写响应。
-
-一个容易忽略的细节：参数解析器是「谁先匹配谁生效」，`@RequestBody` 解析器只有参数上有该注解时才支持；而普通 POJO 参数默认走 `@ModelAttribute` 路径，会尝试把请求参数绑定到对象属性上。这就是「没写注解的 DTO 参数也拿到了值」的原因。
-
-### 视图渲染与 @ResponseBody 的分叉
-
-返回 `ModelAndView` 时，`processDispatchResult` 调 `render`，通过 `ViewResolver` 解析视图名（Boot 默认 `InternalResourceViewResolver` 指向 JSP 或 Thymeleaf），把 model 合并进请求域再转发。返回 `@ResponseBody` 时，响应通常在 `HandlerAdapter#handle` 内部就写完并 flush 了，`processDispatchResult` 只做收尾——这也解释了为什么 `postHandle` 里改响应头对 JSON 接口无效。
-
-### 异常与异步
-
-异常解析器顺序是 `ExceptionHandlerExceptionResolver`（`@ExceptionHandler`）→ `ResponseStatusExceptionResolver`（`@ResponseStatus`）→ `DefaultHandlerExceptionResolver`（把常见 MVC 异常映射成 4xx/5xx）。三者都没处理，异常才会抛给容器错误页。
-
-异步请求（`Callable`、`DeferredResult`、`WebAsyncTask`）会先结束首轮 dispatch，把 `AsyncContext` 交出去；结果就绪后容器重新 dispatch 一次，这一轮才真正走参数/返回值/视图流程。因此异步接口的拦截器 `preHandle`、`afterCompletion` 会被调用两次，`postHandle` 在首轮不会执行，相关状态要按「两轮」设计。
+启动时 `RequestMappingHandlerMapping` 会扫描所有带 `@RequestMapping` 的方法，把路径、HTTP 方法、请求条件编译成映射表；请求进来后先查表拿到 `HandlerMethod`，才进入调用阶段。所以路径和 HTTP 方法要写明确，别只写路径让读写接口共用。
 
 ```java
-import java.util.ArrayList;
-import java.util.List;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-/**
- * 用纯 JDK 模拟 DispatcherServlet 的主干：映射 → 适配 → 拦截器 → handler → 结果处理。
- * Spring 里对应 HandlerMapping、HandlerAdapter、HandlerExecutionChain 与 ViewResolver。
- */
-public class DispatchDemo {
+@RestController                    // 组合了 @Controller 和 @ResponseBody，返回值不再当视图名解析
+@RequestMapping("/api/orders")     // 类级前缀，方法上只写剩余路径，映射表按两者拼接
+public class OrderController {
 
-    interface HandlerAdapter {
-        boolean supports(Object handler);
+    private final OrderService orderService;
 
-        String handle(Object handler);
+    public OrderController(OrderService orderService) {
+        this.orderService = orderService;
     }
 
-    static class UserController {
-        String detail(String id) {
-            return "user:" + id;
-        }
-    }
-
-    static String dispatch(String path, List<String> events) {
-        // 1. HandlerMapping：这里用最简规则代替 RequestMappingHandlerMapping
-        Object handler = path.startsWith("/users/") ? new UserController() : null;
-        if (handler == null) {
-            return "404 No mapping";
-        }
-        events.add("mapping 命中 " + handler.getClass().getSimpleName());
-
-        // 2. HandlerAdapter：supports 判断能不能调用这个 handler
-        HandlerAdapter adapter = new HandlerAdapter() {
-            @Override
-            public boolean supports(Object candidate) {
-                return candidate instanceof UserController;
-            }
-
-            @Override
-            public String handle(Object candidate) {
-                return ((UserController) candidate).detail(path.substring("/users/".length()));
-            }
-        };
-        if (!adapter.supports(handler)) {
-            return "500 No adapter";
-        }
-
-        // 3. 拦截器 preHandle → 4. handler → 5. afterCompletion
-        events.add("preHandle");
-        try {
-            return adapter.handle(handler);
-        } finally {
-            events.add("afterCompletion");
-        }
-    }
-
-    public static void main(String[] args) {
-        List<String> events = new ArrayList<>();
-        System.out.println(dispatch("/users/42", events));
-        events.forEach(System.out::println);
-        System.out.println(dispatch("/orders/1", events));
+    @GetMapping("/{id}")           // 限定 GET，避免和同路径的写接口抢同一个映射
+    public OrderView detail(@PathVariable Long id) {
+        // 返回对象后交给消息转换器写 JSON，不会经过 ViewResolver
+        return orderService.findView(id);
     }
 }
 ```
 
-### 项目里的落点
+### 拦截器：在主流程的三个点上插逻辑
 
-`project/project-controller` 里的接口就是「handler + 参数解析 + 返回值处理」的最小组合：路径映射决定能否命中，DTO 参数靠参数解析器绑定，`ResponseEntity`/DTO 返回值靠消息转换器写出。排查接口 404 先看映射与 `@RequestMapping` 路径，排查 400/415 看参数解析，排查 406/500 看返回值处理与转换器。
+拦截器由 `HandlerMapping` 挂到执行链上，能拿到即将执行的 `HandlerMethod`，适合做登录态检查和接口耗时统计。`preHandle` 返回 `false` 会中断整条链，适合做鉴权；`afterCompletion` 无论成败都会执行，适合清理 `ThreadLocal`。
 
-### 和 WebFlux 的差异
+```java
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.HandlerInterceptor;
 
-Spring MVC 是「一个请求一个线程」的同步模型，阻塞点是业务代码；WebFlux 走的是事件循环 + 响应式流，`DispatcherHandler` 取代 `DispatcherServlet`，`HandlerFunction`/`RouterFunction` 取代注解映射。把 MVC 的阻塞调用直接搬进 WebFlux，会把事件循环线程堵死，这是选型时最常被忽略的一点。
+@Component
+public class TraceInterceptor implements HandlerInterceptor {
+
+    @Override
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        // handler 就是即将执行的 HandlerMethod，请求开始先记下时间
+        request.setAttribute("startNanos", System.nanoTime());
+        // 返回 false 会跳过后续拦截器和 handler，鉴权失败就在这里直接写响应
+        return true;
+    }
+
+    @Override
+    public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
+        // 正常返回或抛异常都会走到这里，适合清理线程变量并上报耗时
+        long costMs = (System.nanoTime() - (long) request.getAttribute("startNanos")) / 1_000_000;
+        response.setHeader("X-Cost-Ms", String.valueOf(costMs));
+    }
+}
+```
+
+### 返回值的分叉：视图名还是响应体
+
+方法返回 `String` 时，类上没有 `@ResponseBody` 就把它当视图名交给 `ViewResolver`；加了 `@ResponseBody`（或整类用 `@RestController`）就直接写响应体，不再找视图。这个分叉决定了你要不要配 `spring.mvc.view.prefix` 和 `spring.mvc.view.suffix`。
+
+```java
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+import java.util.Map;
+
+@Controller
+public class PageController {
+
+    @GetMapping("/orders/page")
+    public String page(Model model) {
+        // 没有 @ResponseBody，返回值会被 ViewResolver 拼成模板路径
+        model.addAttribute("title", "订单列表");
+        return "order-list";
+    }
+
+    @GetMapping("/orders/count")
+    @ResponseBody                      // 只在这个方法上写回 JSON，返回的对象不会被当成视图名
+    public Map<String, Integer> count() {
+        return Map.of("total", 42);
+    }
+}
+```
+
+### 静态资源与错误响应：spring.mvc 的几个开关
+
+静态资源默认由 `/**` 上的资源处理器接管，找不到文件时抛 `NoResourceFoundException`；想让框架异常输出统一结构，再打开 `problemdetails`。这几个开关直接影响「404 长什么样」。
+
+```yaml
+spring:
+  mvc:
+    static-path-pattern: /assets/**        # 静态资源只从 /assets 暴露，避免和接口路径打架
+    problemdetails:
+      enabled: true                        # 让框架内建异常输出 ProblemDetail，前端解析更稳定
+    log-request-details: false             # 默认不打印请求参数，防止日志泄露 token
+  web:
+    resources:
+      static-locations: classpath:/static/ # 显式写目录会覆盖默认四个位置，改动前先确认没有漏
+      add-mappings: true                   # 保持默认映射，否则未命中的请求会直接落到 /error
+```
+
+### 排障开关：把问题提前到启动阶段暴露
+
+本地能跑、上线才出问题的映射错误，多和懒初始化、日志级别有关。把 DispatcherServlet 的初始化提前，并在排障时打开请求细节日志，能省掉一轮猜测。
+
+```properties
+# 启动时就初始化 DispatcherServlet，映射写错会在启动阶段直接失败
+spring.mvc.servlet.load-on-startup=1
+# 排查参数绑定问题时临时打开，日志会打印请求参数和请求头，生产环境必须关掉
+spring.mvc.log-request-details=true
+# 请求处理结束发布事件，配合 ApplicationListener 统计耗时，不必额外写拦截器
+spring.mvc.publish-request-handled-events=true
+```
+
+## 底层它是干嘛的
+
+`DispatcherServlet` 在链路里是「前端控制器」：它继承 `HttpServlet`，只做调度不做业务。请求进来先问 `HandlerMapping` 要一个 `HandlerExecutionChain`，这一步同时确定了处理方法与拦截器顺序；再拿 `HandlerAdapter` 把请求参数适配成方法实参并真正调用。调用结束后有两条出口：返回视图名就交给 `ViewResolver` 渲染，带 `@ResponseBody` 就交给 `HttpMessageConverter` 写成字节。路上的异常交给 `HandlerExceptionResolver`，语言由 `LocaleResolver` 决定，上传由 `MultipartResolver` 解析，重定向传参由 `FlashMapManager` 保管，视图名缺失时由 `RequestToViewNameTranslator` 兜底。这九个组件都可通过实现接口替换，Boot 的自动配置只是填了默认实现。
 
 ## 追问与加分点
 
-- **HandlerMapping 和 HandlerAdapter 为什么要分开**：映射只负责「找」，适配器只负责「调」，新增一种 handler 类型（比如 `HttpRequestHandler`）只需要加适配器，不影响映射逻辑，这是典型的开闭扩展点。
-- **拦截器里能拿到 handler，为什么拿不到参数**：`preHandle` 只给 `HandlerMethod`，参数解析发生在 `HandlerAdapter` 内部、`preHandle` 之后；要在解析后做统一处理，用 `RequestBodyAdvice`/`ResponseBodyAdvice`。
-- **为什么 `@ResponseBody` 接口的 `postHandle` 加不了响应头**：响应已在 `HandlerAdapter` 内提交，`postHandle` 拿到的 response 已 committed；要么提前加，要么用 advice。
-- **同一个请求为什么进了两次 DispatcherServlet**：异步请求的第二轮 dispatch，或者 `forward`/`error` 派发，都会再进一次；排查重复执行时先看 `DispatcherType`。
-- **404 和 405 分别在哪里产生**：找不到 handler 是 404（`NoHandlerFoundException` 或容器默认页），找到映射但 HTTP 方法不支持是 405，由 `RequestMappingHandlerMapping` 抛 `HttpRequestMethodNotSupportedException`。
+- **九个组件分别负责什么？** `HandlerMapping` 找处理器、`HandlerAdapter` 调方法、`HandlerExceptionResolver` 处理异常、`ViewResolver` 解析视图名、`RequestToViewNameTranslator` 补默认视图名、`LocaleResolver` 定语言、`ThemeResolver` 定主题、`MultipartResolver` 解析上传、`FlashMapManager` 管重定向传参。
+- **`afterCompletion` 一定执行吗？** 只有请求真正进入执行链、且本拦截器的 `preHandle` 返回了 `true` 才会执行；更靠前的拦截器返回 `false` 时，后面的 `afterCompletion` 不会触发，所以清理逻辑要和 `preHandle` 的成功分支配对。
+- **`@RestController` 和 `@Controller` 差在哪？** 前者等于 `@Controller` 加类级 `@ResponseBody`，所有返回值走消息转换器；后者默认把 `String` 当视图名，要写 JSON 得逐方法加 `@ResponseBody`。
+- **为什么静态资源找不到不再抛 `NoHandlerFoundException`？** 默认的 `/**` 资源处理器会先接住请求，找不到文件时抛 `NoResourceFoundException`（Spring Framework 6.1 起），所以接管 404 要处理这个异常，而不是回去配 `throw-exception-if-no-handler-found`。
+- **改 `spring.mvc.servlet.path` 有什么副作用？** DispatcherServlet 只接管该前缀下的请求，拦截器、静态资源、错误页都要按新前缀重新核对，一般只在多 Servlet 共存时才动它。
 
 ## 别踩的坑
 
-- 接口 404 先怀疑 Controller 没被扫描：现象是访问路径始终 404、日志里没有映射记录，原因是启动类包路径不在 `@SpringBootApplication` 扫描范围或类上缺 `@RestController`，修法是确认组件扫描路径与注解。
-- 所有接口都 500 且提示缺少适配器：现象是 handler 找到了但 `getHandlerAdapter` 返回 null，原因多是自定义了 `Controller` 接口实现却漏了对应的 adapter 注册，修法是改用注解式控制器或补齐 `HandlerAdapter`。
-- 参数对象字段全是 null：现象是 POST JSON 接口拿到空对象，原因是参数上忘了 `@RequestBody`，走了 `@ModelAttribute` 的数据绑定路径，修法是补注解并确认 `Content-Type`。
-- 异步接口拦截器执行两次、状态被清空：现象是 ThreadLocal 在第二段丢失或清理早了，原因是异步请求有两轮 dispatch，修法是把清理放到 `afterConcurrentHandlingStarted` 或 `AsyncHandlerInterceptor` 的异步回调里。
-- 想用 `@ExceptionHandler` 接住 Filter 里抛的异常，结果接不到：现象是错误页是容器默认页，原因是异常发生在 DispatcherServlet 之前，修法是把校验前移或在 Filter 内自己写响应。
+- **接口 404 但映射明明写了**：现象是启动正常、访问返回 404，日志里出现 `NoResourceFoundException`。原因是类或方法上的路径拼错，或者改了 `spring.mvc.servlet.path`、`server.servlet.context-path` 却没把前缀带上。修法是用 `mappings` 端点看实际注册路径，或打开 `spring.mvc.log-request-details` 对照请求 URL。
+- **拦截器里改响应头但前端没收到**：现象是 `afterCompletion` 里 `setHeader` 不生效。原因是 `@ResponseBody` 的响应在 `HandlerAdapter` 内就已提交，`postHandle` 之后再改头太晚。修法是改用 `ResponseBodyAdvice` 或 Filter，在响应提交前改。
+- **配了静态资源目录后老资源全 404**：现象是新加的目录能访问，原来 `static/` 下的文件却没了。原因是 `spring.web.resources.static-locations` 一旦显式指定就替换默认四个位置。修法是把默认四个目录一起写进列表，或只改 `static-path-pattern` 不动目录。
+- **本地正常、首个请求才 500**：现象是启动日志干净，上线后第一次访问才报映射或依赖问题。原因是 `spring.mvc.servlet.load-on-startup` 默认 `-1`，Servlet 懒初始化。修法是把它设成 `1`，让初始化失败发生在启动阶段。
