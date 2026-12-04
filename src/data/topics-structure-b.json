@@ -1,0 +1,86 @@
+{
+  "generatedBy": "structure-writer-b",
+  "topic": "structure",
+  "items": [
+    {
+      "id": "structure-cross-cutting",
+      "title": "横切包：config、exception、util 怎么放",
+      "level": "进阶",
+      "readingMinutes": 9,
+      "summary": "横切包的边界：只被业务单向依赖，只做装配与通用能力，工具类必须无状态，业务编排留在 Service。",
+      "tags": [
+        "横切包",
+        "config",
+        "异常处理",
+        "工具类"
+      ],
+      "sources": [
+        {
+          "label": "Spring Framework：异常处理器",
+          "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet/exceptionhandlers.html"
+        },
+        {
+          "label": "Spring Framework：@Configuration 注解",
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/java/configuration-annotation.html"
+        },
+        {
+          "label": "Spring Boot 3.5 参考文档：外部配置",
+          "url": "https://docs.spring.io/spring-boot/3.5/reference/features/external-config.html"
+        }
+      ],
+      "content": "横切包（config、exception、util 这些）本身没有错，错的是没有边界：什么都能往里塞，最后所有业务包都指向它，它再反过来指向所有业务包，一条干净的依赖方向就烂掉了。正确摆法是让横切包只做装配与通用能力，单向被业务包依赖，永不反向 import 业务类型。\n\n## 目录结构\n\n```text\ncom.example.app\n├── order\n│   ├── web\n│   │   └── OrderController.java\n│   ├── service\n│   │   └── OrderService.java\n│   └── repository\n│       └── OrderRepository.java\n├── user\n├── config\n│   ├── WebMvcConfig.java\n│   ├── JacksonConfig.java\n│   └── properties\n│       └── SecurityProperties.java\n├── exception\n│   ├── ErrorCode.java\n│   ├── ApiException.java\n│   └── GlobalExceptionHandler.java\n├── util\n│   └── OrderNoGenerator.java\n├── constant\n│   └── OrderConstants.java\n├── enums\n│   └── OrderStatus.java\n├── filter\n│   └── TraceIdFilter.java\n├── interceptor\n│   └── AuthInterceptor.java\n├── aspect\n│   └── LogAspect.java\n└── task\n    └── OrderCloseTask.java\n```\n\n这棵树按「Spring 装配单元」而不是业务模块来划分：config、exception、aspect 这些包在启动阶段被容器扫描、注册，装好之后只被调用。order、user 是业务功能包；config 负责全局装配；exception 提供统一异常出口；util、constant、enums 是无状态公共零件；filter、interceptor、aspect、task 分别对应 Servlet 过滤、MVC 拦截、方法增强、定时调度四个横切入口。\n\n判断一个类该不该进横切包，看两点：它是否与具体业务无关，它是否被多个功能包使用。两条都满足才进，否则留在业务包里；能用 Service 承载的编排也不要塞进 util。\n\n## 每个包放什么\n\n| 包 | 放什么 | 不放什么 | 为什么 |\n| --- | --- | --- | --- |\n| order、user | 该功能的 Controller、Service、Repository、DTO | 横切装配逻辑 | 业务代码留在功能包，横切包不碰 |\n| config | `@Configuration`、`@ConfigurationProperties` 绑定类、`WebMvcConfigurer`、`SecurityFilterChain`、Jackson 定制 | 业务判断、Service 调用 | 只在启动时装配，改动影响全局，必须集中 |\n| exception | 业务异常基类、错误码 enum、`@RestControllerAdvice` | 某个接口的临时错误文案 | 统一出口，调用方只认一套错误结构 |\n| util | 无状态、能直接 new 的工具（如订单号生成器） | 有状态逻辑、要查库或调 Service 的编排 | 可单测可复用；一旦有依赖就该下沉成 Service |\n| constant | `static final` 常量 | 需要从 yml 读的可变配置 | 常量编译期定死，可变的放 `@ConfigurationProperties` |\n| enums | 业务状态、类型枚举 | 错误码（放 exception，跟异常一起演进） | 枚举与业务语义绑定 |\n| filter | 原生 `jakarta.servlet.Filter`，如链路 ID 透传 | MVC 语义的登录态校验 | filter 在 DispatcherServlet 之前，拿不到 handler |\n| interceptor | `HandlerInterceptor`，如登录态、权限校验 | 修改响应体（交给 advice 或 filter） | 能拿到 handler，适合做准入 |\n| aspect | `@Aspect`：日志、耗时、幂等 | 事务（`@Transactional` 属于 Service 用例） | 增强与方法解耦，事务边界不能藏进切面 |\n| task | `@Scheduled` 定时任务入口 | 业务实现 | 调度只是触发器，业务复用同一套 Service |\n\nconfig 包最容易写胖。装配类只负责把组件接起来，不写业务判断；绑定类建议再收一层 `config/properties` 子包，避免配置类、配置绑定、Web 定制混在一起。\n\n```java\npackage com.example.app.config;\n\nimport com.example.app.interceptor.AuthInterceptor;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.web.servlet.config.annotation.InterceptorRegistry;\nimport org.springframework.web.servlet.config.annotation.WebMvcConfigurer;\n\n// 拦截器只在这里统一注册，业务包里不再出现 addInterceptors\n// 放在 config 包是因为它只做装配，本身不含任何业务判断\n@Configuration\npublic class WebMvcConfig implements WebMvcConfigurer {\n\n    @Override\n    public void addInterceptors(InterceptorRegistry registry) {\n        registry.addInterceptor(new AuthInterceptor()).addPathPatterns(\"/api/**\");\n    }\n}\n```\n\nexception 包同理：全局处理只注册一次，任何业务包抛出的 `ApiException` 都收敛到同一套错误结构，Controller 里不再逐个 try/catch。\n\n```java\npackage com.example.app.exception;\n\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.web.bind.annotation.ExceptionHandler;\nimport org.springframework.web.bind.annotation.RestControllerAdvice;\n\n// 全局兜底只注册一次：任何业务包抛出的 ApiException 都收敛到这里\n// 放 exception 包是因为它依赖错误码，而不是依赖某个具体业务功能\n@RestControllerAdvice\npublic class GlobalExceptionHandler {\n\n    // 业务异常自带状态码，控制器层不再逐个 try/catch\n    @ExceptionHandler(ApiException.class)\n    public ResponseEntity<ErrorBody> handle(ApiException ex) {\n        return ResponseEntity.status(ex.status()).body(new ErrorBody(ex.code(), ex.getMessage()));\n    }\n\n    public record ErrorBody(String code, String message) {\n    }\n}\n```\n\n## 常见错放与检查清单\n\n1. 把业务编排塞进 util：`OrderService` 被注入到 util 包的 `OrderHelper`，util 从此依赖业务类型，所有模块被迫跟着它编译，还容易绕出循环依赖。正确位置是 `order/service`，工具类只留纯函数。\n2. 在 aspect 里加 `@Transactional` 做事务：切面顺序与事务边界互相干扰，出问题极难定位。事务应跟着 Service 用例方法走，切面只做日志、耗时这类与业务无关的增强。\n3. 把 `SecurityFilterChain` 配置类放进 order 业务包：订单功能一删，全站安全策略跟着消失。安全、跨域、Jackson 这类全局装配必须放 config。\n4. 各接口自己 try/catch 拼错误 JSON，错误码散在 util、文案散在 exception：调用方要解析多套结构。应统一用 exception 包的错误码 enum 加一处 `@RestControllerAdvice`。\n\n- [ ] 横切包里的类是否没有 import 任何业务包（order、user）？\n- [ ] util 里的类是否无状态、不依赖数据库和 Service，能直接 new 出来单测？\n- [ ] 全局异常处理是否只有一处 `@RestControllerAdvice`，错误码是否只在一个 enum？\n- [ ] filter、interceptor、aspect 是否只做入口或增强，业务都委托给 Service？\n- [ ] constant、enums 里是否混进了需要从 yml 读的可变配置？"
+    },
+    {
+      "id": "structure-package-by-feature",
+      "title": "按功能分包还是按层分包：订单模块怎么摆",
+      "level": "进阶",
+      "readingMinutes": 10,
+      "summary": "两种分包方式的目录树对比：小项目按层还能用，业务一多就该按功能分包，跨功能只走 Service 接口。",
+      "tags": [
+        "分包策略",
+        "按功能分包",
+        "目录结构",
+        "组件扫描"
+      ],
+      "sources": [
+        {
+          "label": "Spring Boot 3.5 参考文档：组织代码结构",
+          "url": "https://docs.spring.io/spring-boot/3.5/reference/using/structuring-your-code.html"
+        },
+        {
+          "label": "Spring Framework：类路径扫描",
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/classpath-scanning.html"
+        }
+      ],
+      "content": "同一个订单功能，按层分包和按功能分包能画出两棵完全不同的树。两种都能跑，因为 `@SpringBootApplication` 默认从启动类所在包向下扫描；差别在维护成本：改一个需求要跨几个目录，删一个功能会不会在四个包里留下孤儿代码。\n\n## 目录结构\n\n```text\n按层平铺（功能少时还能用）                    按功能分包（业务一多就该换）\ncom.example.app                                com.example.app\n├── controller                                   ├── order\n│   ├── OrderController.java                     │   ├── web\n│   └── UserController.java                      │   │   └── OrderController.java\n├── service                                      │   ├── service\n│   ├── OrderService.java                        │   │   └── OrderService.java\n│   └── UserService.java                         │   ├── repository\n├── repository                                   │   │   └── OrderRepository.java\n│   ├── OrderRepository.java                     │   └── dto\n│   └── UserRepository.java                      │       └── CreateOrderRequest.java\n└── dto                                          ├── user\n    ├── OrderDto.java                            │   ├── web\n    └── UserDto.java                             │   └── service\n                                                 └── common\n                                                     └── ApiResponse.java\n```\n\n左边按层平铺：controller 包收所有接口，service 包收所有业务，repository、dto 同理。功能少时很清晰，十个功能之后，一个包里躺着十几份互不相干的代码，改订单要同时打开四个目录。\n\n右边按功能分包：order、user 各自是闭合单元，功能包内再分 web、service、repository、entity、dto。加功能等于加一个目录，删功能等于删一个目录；跨功能只经过对方的 Service 接口或显式公开的 api 包。Spring Boot 文档的默认约定是启动类放根包、组件扫描覆盖其子包，所以两种结构启动时都能被扫到，选的是长期维护成本。\n\n## 每个包放什么\n\n| 目录 | 放什么 | 不放什么 | 为什么 |\n| --- | --- | --- | --- |\n| order/web | Controller、请求响应 DTO | 业务规则、Repository | 只做协议转换与参数校验 |\n| order/service | 业务用例、事务边界、对内 Service 接口 | `HttpServletRequest` 等 Web 类型 | 换入口（定时任务、MQ）也能复用 |\n| order/repository | Spring Data 接口或 Mapper | 业务判断 | 只负责持久化 |\n| order/dto | 请求、响应 record | Entity | 对外契约与持久化模型分开 |\n| order/entity | 实体与值对象 | 对外的敏感字段 | 持久化结构不泄漏到 API |\n| common | 分页、统一返回、全局异常处理 | 某个功能独有的 DTO | 只有真正跨功能的能力才放 |\n\n跨功能调用只允许两种方式：调用对方 service 包的接口，或走对方显式公开的 api 包。直接 import 对方 repository、entity 短期省事，长期让两个功能藕断丝连，重构时谁都不敢动。\n\n从按层迁到按功能，正确姿势是一次迁一个功能：先移动文件、修正 package 与 import，跑一遍集成测试，再迁下一个。移动包本身不影响组件扫描（根包没变），但会影响 import、日志里的 logger 名、按包名配置的 Mapper 扫描，以及 git blame；一次全量迁移最容易把编译错误和运行期注入错误混在一起。\n\n```java\npackage com.example.app.order.service;\n\nimport com.example.app.order.dto.CreateOrderRequest;\nimport com.example.app.order.dto.OrderResponse;\nimport com.example.app.order.entity.Order;\nimport com.example.app.order.repository.OrderRepository;\nimport org.springframework.stereotype.Service;\nimport org.springframework.transaction.annotation.Transactional;\n\n// 订单的业务规则、事务边界都收在 order 功能包内，改订单只动这个目录\n// 放 service 子包是因为它依赖 Repository 和事务，不属于 web 协议层\n@Service\n@Transactional\npublic class OrderService {\n\n    private final OrderRepository orderRepository;\n\n    public OrderService(OrderRepository orderRepository) {\n        this.orderRepository = orderRepository;\n    }\n\n    public OrderResponse create(CreateOrderRequest request) {\n        Order saved = orderRepository.save(new Order(request.productId(), request.quantity()));\n        return new OrderResponse(saved.getId());\n    }\n}\n```\n\n## 常见错放与检查清单\n\n1. 按层结构里给订单加字段：改了 dto 却忘了 controller 里手写的 map 组装，接口直接少字段。正确位置是功能包内 web 只调 service，DTO 转换跟着功能走，让编译器和测试兜底。\n2. 功能包内部类全 public：user 直接 import `order.repository.OrderRepository`，越权查订单表。正确位置是跨功能只调 `order.service` 的接口，repository、entity 对外不公开。\n3. 订单独有的 `OrderDto` 放进 common：common 逐渐变成公共垃圾桶，谁都往里塞，最后没法判断哪些类型能删。正确位置是 `order/dto`。\n4. 迁移只做一半：新 Controller 放 `order/web`，旧 Service 还留在 `service` 包，同名类跨两个包，注入时选错实现。正确位置是迁移要一个功能整体迁完再提交。\n\n- [ ] 新增一个功能时，是否只在一个功能目录下建文件？\n- [ ] 功能之间是否只经 Service 接口或公开 api 调用，没有 import 对方 repository 或 entity？\n- [ ] common 里是否只有真正跨功能的类型？\n- [ ] 启动类是否仍在唯一根包，组件扫描不需要额外 `scanBasePackages`？\n- [ ] 迁移后是否跑过完整集成测试，并检查按包名配置的 Mapper 与 typeAliases？"
+    },
+    {
+      "id": "structure-multimodule",
+      "title": "多模块工程：模块怎么拆、包怎么放",
+      "level": "进阶",
+      "readingMinutes": 10,
+      "summary": "父 POM 下拆 app、web、service、domain、infrastructure、common 六个模块，依赖单向流动，全工程共用同一个根包。",
+      "tags": [
+        "多模块",
+        "Maven",
+        "依赖方向",
+        "工程结构"
+      ],
+      "sources": [
+        {
+          "label": "Spring Boot 3.5 参考文档：构建系统",
+          "url": "https://docs.spring.io/spring-boot/3.5/reference/using/build-systems.html"
+        },
+        {
+          "label": "Maven · 多模块工程指南",
+          "url": "https://maven.apache.org/guides/mini/guide-multiple-modules.html"
+        },
+        {
+          "label": "Spring Boot 3.5 参考文档：组织代码结构",
+          "url": "https://docs.spring.io/spring-boot/3.5/reference/using/structuring-your-code.html"
+        }
+      ],
+      "content": "单模块变大后，最自然的拆法是按依赖方向切模块：web 只认 service，service 只认 domain，infrastructure 实现 domain 的接口，common 垫在最底下。模块边界一旦用 Maven 依赖固定，代码想乱引也编译不过，比靠自觉守分层可靠得多。\n\n## 目录结构\n\n```text\nspring-shop（父 POM，packaging=pom）\n├── app\n│   ├── src/main/java/com/example/shop/ShopApplication.java\n│   └── src/main/resources/application.yml\n├── web\n│   └── src/main/java/com/example/shop/web/OrderController.java\n├── service\n│   └── src/main/java/com/example/shop/service/OrderService.java\n├── domain\n│   └── src/main/java/com/example/shop/domain/Order.java\n├── infrastructure\n│   └── src/main/java/com/example/shop/infrastructure/mapper/OrderMapper.java\n└── common\n    └── src/main/java/com/example/shop/common/ApiResponse.java\n```\n\n拆模块的第一原则是依赖单向：web → service → domain，infrastructure 实现 domain 里定义的仓储接口，属于依赖倒置；common 被所有模块使用，但谁都不许反向依赖它。父 POM 统一版本与插件，app 模块负责组装和启动，是唯一可运行的 jar。\n\n第二原则是共用同一个根包：所有模块源码都放在 `com.example.shop` 下，启动类位于 app 模块的根包，`@SpringBootApplication` 默认扫描启动类所在包及子包，其他模块的 Bean 就自动被扫到，不必写 `scanBasePackages`。只有当 Mapper、Entity 不在常规扫描范围时，才需要在启动类用 `@MapperScan`、`@EntityScan` 显式声明。\n\n## 每个包放什么\n\n| 模块 | 放什么 | 不放什么 | 为什么 |\n| --- | --- | --- | --- |\n| app | 启动类、`application.yml`、跨模块扫描注解 | 任何业务代码 | 只做装配入口，保持最薄 |\n| web | Controller、DTO、`@RestControllerAdvice` | Repository、事务实现 | 协议层，只依赖 service |\n| service | 业务用例、`@Transactional`、Service 接口 | Web 类型、SQL | 换入口能复用，事务跟随用例 |\n| domain | 实体、值对象、仓储接口 | Mapper XML、Web 类型 | 领域模型可测试、可替换 |\n| infrastructure | Mapper、仓储实现、Feign 客户端、消息发送 | 业务规则 | 适配器，实现 domain 的端口 |\n| common | 工具、统一返回、异常基类、错误码 | 任何 web、service、domain 依赖 | 最底层，谁都能用但不许反向 |\n\n模块 pom 要显式声明依赖，依赖方向在构建期就被强制检查：\n\n```xml\n<project>\n  <modelVersion>4.0.0</modelVersion>\n  <parent>\n    <groupId>com.example</groupId>\n    <artifactId>spring-shop</artifactId>\n    <version>1.0.0</version>\n  </parent>\n  <artifactId>shop-web</artifactId>\n\n  <!-- web 只能依赖 service，不能直接依赖 infrastructure -->\n  <dependencies>\n    <dependency>\n      <groupId>com.example</groupId>\n      <artifactId>shop-service</artifactId>\n      <version>1.0.0</version>\n    </dependency>\n  </dependencies>\n</project>\n```\n\n```java\npackage com.example.shop;\n\nimport org.mybatis.spring.annotation.MapperScan;\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\n\n// 启动类放在 app 模块的根包：扫描范围覆盖所有模块的 com.example.shop.*\n// Mapper 接口在 infrastructure 模块，需要显式 MapperScan 才能注册\n// 这样模块各自独立编译，又共用一套组件扫描\n@SpringBootApplication\n@MapperScan(\"com.example.shop.infrastructure.mapper\")\npublic class ShopApplication {\n\n    public static void main(String[] args) {\n        SpringApplication.run(ShopApplication.class, args);\n    }\n}\n```\n\n## 常见错放与检查清单\n\n1. 启动类放进 web 模块、包名改成 `com.example.web`：默认扫描只覆盖 web，service、domain 的 Bean 全部扫不到，启动报 `NoSuchBeanDefinitionException`。正确位置是 app 模块的 `com.example.shop` 根包。\n2. common 引入 `spring-boot-starter-web`：所有模块被迫拖上 MVC，service 单测变重，common 也不再能独立复用。正确位置是 web 模块自己声明 starter。\n3. service 为了返回统一包装去依赖 web：Maven 出现模块循环依赖，构建直接失败。正确位置是统一返回体放 common，谁都能用。\n4. `application.yml` 放 common、各模块再各放一份：启动时说不清以哪份为准，测试环境经常互相覆盖。正确位置是 app 模块的 `src/main/resources`。\n5. 两个模块用不同根包，靠 `scanBasePackages` 硬拼：扫描范围越拼越大，漏扫和启动变慢同时出现。正确位置是全工程统一一个根包。\n\n- [ ] 所有模块的包是否都在同一根包下，启动类是否在 app 模块根包？\n- [ ] web 是否没有直接依赖 infrastructure，service 是否没有依赖 web？\n- [ ] common 是否没有依赖 starter-web 或任何业务模块？\n- [ ] `application.yml` 是否只放在 app 模块？\n- [ ] `mvn dependency:tree` 是否没有任何模块循环依赖？\n- [ ] 跨模块的 `@MapperScan`、`@EntityScan` 是否都写在启动类，而不是散落在各模块？"
+    }
+  ]
+}

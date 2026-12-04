@@ -1,0 +1,1527 @@
+{
+  "generatedBy": "content-curl",
+  "tool": "curl",
+  "modules": [
+    {
+      "id": "curl-request",
+      "label": "请求与响应",
+      "desc": "发起 GET 请求，查看响应头与状态，控制请求方法。"
+    },
+    {
+      "id": "curl-body",
+      "label": "表单与请求体",
+      "desc": "提交 JSON、表单与文件，区分不同编码方式。"
+    },
+    {
+      "id": "curl-auth",
+      "label": "认证与会话",
+      "desc": "传递认证信息与 Cookie，留意凭据泄露风险。"
+    },
+    {
+      "id": "curl-transfer",
+      "label": "下载与传输",
+      "desc": "保存响应、断点续传，并控制失败时的行为。"
+    },
+    {
+      "id": "curl-network",
+      "label": "网络与可靠性",
+      "desc": "设置连接超时、重试、重定向与代理行为。"
+    },
+    {
+      "id": "curl-security",
+      "label": "TLS 与安全",
+      "desc": "验证证书并限定协议，避免关闭安全检查。"
+    }
+  ],
+  "items": [
+    {
+      "id": "curl-get",
+      "module": "curl-request",
+      "name": "curl",
+      "level": "入门",
+      "tagline": "获取 URL 的响应正文",
+      "plain": "直接给 curl 一个 HTTPS URL，默认发送 GET，请求返回的正文写到标准输出。URL 中带有问号或 & 时要加引号，避免 shell 将参数当成控制符；没有输出文件时二进制响应不适合直接显示在终端。",
+      "syntax": "curl [options] 'https://example.com/'",
+      "keyPoints": [
+        "仅给 URL 时 HTTP 默认使用 GET 方法",
+        "响应正文默认写入标准输出而非文件",
+        "给包含查询参数的 URL 加单引号防止 shell 解释",
+        "退出码 0 只表示传输完成，普通模式下 HTTP 404/500 也可能返回 0，需自行判断"
+      ],
+      "options": [
+        {
+          "flag": "--url",
+          "desc": "显式指定要请求的 URL"
+        },
+        {
+          "flag": "-sS",
+          "desc": "隐藏进度但仍显示错误信息"
+        },
+        {
+          "flag": "-o",
+          "desc": "将响应正文保存到指定文件"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "读取公开网页",
+          "code": "curl 'https://example.com/'"
+        },
+        {
+          "desc": "读取带查询参数的页面",
+          "code": "curl 'https://example.com/?q=curl&lang=en'"
+        }
+      ],
+      "pitfalls": [
+        "curl 默认不会把 HTTP 404 当成命令失败；脚本中可结合 --fail-with-body。"
+      ],
+      "related": [
+        "curl-query",
+        "curl-output"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：URL 与输出",
+          "url": "https://curl.se/docs/manpage.html#url"
+        }
+      ],
+      "tags": [
+        "GET",
+        "HTTP",
+        "响应"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-query",
+      "module": "curl-request",
+      "name": "curl -G",
+      "level": "入门",
+      "tagline": "将编码参数追加到 URL",
+      "plain": "-G 让与 --data-urlencode 搭配的数据成为 URL 查询参数，而不是 POST 请求体。适用于搜索接口以及含空格、中文的查询值；字段名需要自行正确编码，curl 负责对所提供的字段值做百分号编码。",
+      "syntax": "curl -G --data-urlencode 'q=hello world' URL",
+      "keyPoints": [
+        "-G 把数据参数放进 URL 的查询字符串",
+        "--data-urlencode 对字段值进行 URL 编码",
+        "查询参数会出现在 URL 与服务端访问日志里"
+      ],
+      "options": [
+        {
+          "flag": "-G",
+          "desc": "将 --data 参数追加到 URL 查询部分"
+        },
+        {
+          "flag": "--data-urlencode",
+          "desc": "对指定字段值做 URL 编码"
+        },
+        {
+          "flag": "--url",
+          "desc": "指定请求目标 URL"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "查询含空格的关键词",
+          "code": "curl -G --data-urlencode 'q=hello world' 'https://example.com/search'"
+        },
+        {
+          "desc": "提交两个查询字段",
+          "code": "curl -G --data-urlencode 'q=curl' --data-urlencode 'page=2' 'https://example.com/search'"
+        }
+      ],
+      "pitfalls": [
+        "不要把密码或令牌作为查询参数传输，URL 常被记录在日志和浏览器历史中。"
+      ],
+      "related": [
+        "curl-get",
+        "curl-form"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--get",
+          "url": "https://curl.se/docs/manpage.html#-G"
+        }
+      ],
+      "tags": [
+        "GET",
+        "查询",
+        "编码"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-head",
+      "module": "curl-request",
+      "name": "curl -I",
+      "level": "入门",
+      "tagline": "仅请求响应头",
+      "plain": "-I 对 HTTP URL 发 HEAD 请求，仅展示响应头，不下载响应正文。HEAD 响应可能与 GET 的实际行为不同；要查看 GET 的响应头连同正文，应使用 -i 或 -D -，而不是以 HEAD 的结果推断内容。",
+      "syntax": "curl -I URL",
+      "keyPoints": [
+        "-I 对 HTTP 目标发送 HEAD 而不是 GET",
+        "HEAD 不返回响应正文",
+        "-i 可同时显示普通请求的头和正文"
+      ],
+      "options": [
+        {
+          "flag": "-I",
+          "desc": "只获取响应头，HTTP 使用 HEAD"
+        },
+        {
+          "flag": "-i",
+          "desc": "在响应正文之前显示响应头"
+        },
+        {
+          "flag": "-D",
+          "desc": "将收到的响应头写到文件或标准输出"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "查看主页响应头",
+          "code": "curl -I 'https://example.com/'"
+        },
+        {
+          "desc": "查看 GET 的头及正文",
+          "code": "curl -i 'https://example.com/'"
+        }
+      ],
+      "pitfalls": [
+        "部分服务不支持 HEAD 或返回与 GET 不同的元数据，不应当作 GET 的完整替代。"
+      ],
+      "related": [
+        "curl-get",
+        "curl-headers"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--head",
+          "url": "https://curl.se/docs/manpage.html#-I"
+        }
+      ],
+      "tags": [
+        "HEAD",
+        "响应头",
+        "HTTP"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-headers",
+      "module": "curl-request",
+      "name": "curl -H",
+      "level": "入门",
+      "tagline": "指定 HTTP 请求头",
+      "plain": "-H 可以添加或替换发往目标服务器的请求头，重复使用可设置多项。Content-Type 应与实际请求体格式一致；敏感头在调试输出、命令历史或跟随重定向时可能泄露，需要谨慎处理。",
+      "syntax": "curl -H 'Accept: application/json' URL",
+      "keyPoints": [
+        "每个 -H 参数提供一条自定义请求头",
+        "Accept 声明可接受格式但不改变服务器实现",
+        "Content-Type 描述请求体格式而非响应格式"
+      ],
+      "options": [
+        {
+          "flag": "-H",
+          "desc": "添加或覆盖一条 HTTP 请求头"
+        },
+        {
+          "flag": "-A",
+          "desc": "设置 User-Agent 请求头"
+        },
+        {
+          "flag": "-e",
+          "desc": "设置 Referer 请求头"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "请求 JSON 响应",
+          "code": "curl -H 'Accept: application/json' 'https://example.com/api/items'"
+        },
+        {
+          "desc": "声明客户端标识",
+          "code": "curl -A 'my-client/1.0' 'https://example.com/'"
+        }
+      ],
+      "pitfalls": [
+        "设置 Accept 不保证返回 JSON；还要检查服务端实际的 Content-Type。"
+      ],
+      "related": [
+        "curl-json",
+        "curl-bearer"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--header",
+          "url": "https://curl.se/docs/manpage.html#-H"
+        }
+      ],
+      "tags": [
+        "请求头",
+        "Accept",
+        "HTTP"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-method",
+      "module": "curl-request",
+      "name": "curl -X",
+      "level": "进阶",
+      "tagline": "显式设置 HTTP 方法",
+      "plain": "-X 指定发送时使用的方法字符串，如 DELETE 或 PATCH，但不会自动生成请求体，也不会改变其他选项的数据处理行为。POST 表单通常只需 -d，PUT 文件上传通常使用 -T，不要为看似更明确而无谓叠加 -X。",
+      "syntax": "curl -X DELETE URL",
+      "keyPoints": [
+        "-X 只改变发送的 HTTP 方法字符串",
+        "-d 默认已选择 POST，不必额外写 -X POST",
+        "重定向时自定义方法可能继续使用，需检查服务器行为"
+      ],
+      "options": [
+        {
+          "flag": "-X",
+          "desc": "指定 HTTP 请求方法字符串"
+        },
+        {
+          "flag": "-d",
+          "desc": "发送数据，并默认选用 POST 方法"
+        },
+        {
+          "flag": "-T",
+          "desc": "上传本地文件，HTTP 通常使用 PUT"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "删除指定资源",
+          "code": "curl -X DELETE 'https://example.com/api/items/42'"
+        },
+        {
+          "desc": "发送 PATCH JSON 请求",
+          "code": "curl -X PATCH -H 'Content-Type: application/json' -d '{\"name\":\"Ada\"}' 'https://example.com/api/items/42'"
+        }
+      ],
+      "pitfalls": [
+        "-X HEAD 不等于 -I：前者仍可能等待响应正文；查询头应使用 -I。"
+      ],
+      "related": [
+        "curl-form",
+        "curl-upload"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--request",
+          "url": "https://curl.se/docs/manpage.html#-X"
+        }
+      ],
+      "tags": [
+        "DELETE",
+        "PATCH",
+        "方法"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-json",
+      "module": "curl-body",
+      "name": "curl --json",
+      "level": "入门",
+      "tagline": "提交 JSON 请求体",
+      "plain": "--json 发送指定 JSON 文本并设置 Content-Type: application/json 和 Accept: application/json，默认采用 POST。curl 不验证数据是否是合法 JSON；从文件发送时 @file 读取文件，--json 需要 curl 7.82.0 或更新版本。",
+      "syntax": "curl --json '{\"name\":\"Ada\"}' URL",
+      "keyPoints": [
+        "--json 自动设置 JSON 的 Content-Type 与 Accept",
+        "此选项不会检查所提供文本是否为有效 JSON",
+        "@文件名可以从本地文件读取 JSON 数据"
+      ],
+      "options": [
+        {
+          "flag": "--json",
+          "desc": "发送 JSON 文本或 @文件，并设置对应请求头"
+        },
+        {
+          "flag": "-H",
+          "desc": "手动添加或覆盖请求头"
+        },
+        {
+          "flag": "-X",
+          "desc": "需要 PATCH 等方法时显式指定"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "提交内联 JSON",
+          "code": "curl --json '{\"name\":\"Ada\"}' 'https://example.com/api/items'"
+        },
+        {
+          "desc": "发送 JSON 文件",
+          "code": "curl --json @payload.json 'https://example.com/api/items'"
+        }
+      ],
+      "pitfalls": [
+        "--json 并不会修正错误 JSON，也不要将真实密码直接写进可留存的 shell 历史。"
+      ],
+      "related": [
+        "curl-binary",
+        "curl-headers"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--json",
+          "url": "https://curl.se/docs/manpage.html#--json"
+        }
+      ],
+      "tags": [
+        "JSON",
+        "POST",
+        "请求体"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-form",
+      "module": "curl-body",
+      "name": "curl -d",
+      "level": "入门",
+      "tagline": "提交 URL 编码表单",
+      "plain": "-d 发送请求体并默认采用 POST，默认 Content-Type 是 application/x-www-form-urlencoded。多个 -d 参数以 & 连接，但 curl 不会自动编码其中的特殊字符；用户输入包含空格或 & 时应使用 --data-urlencode。",
+      "syntax": "curl -d 'name=Ada' URL",
+      "keyPoints": [
+        "-d 默认使用 POST 与 URL 编码表单内容类型",
+        "重复 -d 时数据片段用 & 连接",
+        "表单值有特殊字符时优先选 --data-urlencode"
+      ],
+      "options": [
+        {
+          "flag": "-d",
+          "desc": "提交表单字段或从 @文件读取数据"
+        },
+        {
+          "flag": "--data-urlencode",
+          "desc": "编码字段值再发送表单请求"
+        },
+        {
+          "flag": "--data-raw",
+          "desc": "发送文本且不将开头 @ 解释为文件"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "提交两个简单字段",
+          "code": "curl -d 'name=Ada' -d 'role=admin' 'https://example.com/api/form'"
+        },
+        {
+          "desc": "编码带空格的字段值",
+          "code": "curl --data-urlencode 'name=Ada Lovelace' 'https://example.com/api/form'"
+        }
+      ],
+      "pitfalls": [
+        "-d @file 会去掉文件内的回车、换行和空字节；保留原始字节要用 --data-binary。"
+      ],
+      "related": [
+        "curl-json",
+        "curl-multipart"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--data",
+          "url": "https://curl.se/docs/manpage.html#-d"
+        }
+      ],
+      "tags": [
+        "表单",
+        "POST",
+        "编码"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-binary",
+      "module": "curl-body",
+      "name": "curl --data-binary",
+      "level": "进阶",
+      "tagline": "原样发送文件作为请求体",
+      "plain": "--data-binary @文件名将文件内容原样放入 HTTP POST 请求体，保留换行和字节。默认 Content-Type 仍是 application/x-www-form-urlencoded，上传任意字节文件时应显式设置 application/octet-stream。",
+      "syntax": "curl --data-binary @payload.bin -H 'Content-Type: application/octet-stream' URL",
+      "keyPoints": [
+        "--data-binary @文件保留换行和原始字节",
+        "默认内容类型并非二进制媒体类型",
+        "此模式发送的是整个请求体而不是 multipart 文件字段"
+      ],
+      "options": [
+        {
+          "flag": "--data-binary",
+          "desc": "逐字节发送数据或 @文件内容"
+        },
+        {
+          "flag": "-H",
+          "desc": "指定请求体对应的 Content-Type"
+        },
+        {
+          "flag": "-o",
+          "desc": "将服务器响应保存到本地文件"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "上传二进制请求体",
+          "code": "curl --data-binary @payload.bin -H 'Content-Type: application/octet-stream' 'https://example.com/api/import'"
+        },
+        {
+          "desc": "保留 JSON 文件的换行",
+          "code": "curl --data-binary @payload.json -H 'Content-Type: application/json' 'https://example.com/api/items'"
+        }
+      ],
+      "pitfalls": [
+        "不要将 --data-binary @文件与 multipart 的 -F file=@文件 混为一谈；服务端接收方式不同。"
+      ],
+      "related": [
+        "curl-json",
+        "curl-multipart"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--data-binary",
+          "url": "https://curl.se/docs/manpage.html#--data-binary"
+        }
+      ],
+      "tags": [
+        "二进制",
+        "POST",
+        "文件"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-multipart",
+      "module": "curl-body",
+      "name": "curl -F",
+      "level": "入门",
+      "tagline": "发送 multipart 文件表单",
+      "plain": "-F 构造 multipart/form-data 表单，file=@本地路径会读取文件作为一个字段，普通字段使用 name=value。curl 自动生成包含 boundary 的 Content-Type；与发送原始请求体的 -d 和 --data-binary 不同。",
+      "syntax": "curl -F 'file=@report.pdf' URL",
+      "keyPoints": [
+        "-F 自动构造 multipart/form-data 与边界",
+        "字段值前的 @ 会解释为要读取的文件",
+        "使用 --form-string 可把含 @ 的文字按字面提交"
+      ],
+      "options": [
+        {
+          "flag": "-F",
+          "desc": "添加一个 multipart 表单字段"
+        },
+        {
+          "flag": "--form-string",
+          "desc": "按字面提交字段值，不解析特殊前缀"
+        },
+        {
+          "flag": "-H",
+          "desc": "设置其他所需请求头"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "提交本地文件",
+          "code": "curl -F 'file=@report.pdf' 'https://example.com/api/upload'"
+        },
+        {
+          "desc": "上传文件并附带描述",
+          "code": "curl -F 'file=@report.pdf' -F 'description=monthly' 'https://example.com/api/upload'"
+        }
+      ],
+      "pitfalls": [
+        "不要手写无 boundary 的 Content-Type: multipart/form-data，curl 需要自行生成正确边界。"
+      ],
+      "related": [
+        "curl-binary",
+        "curl-upload"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--form",
+          "url": "https://curl.se/docs/manpage.html#-F"
+        }
+      ],
+      "tags": [
+        "上传",
+        "分段表单",
+        "表单"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-upload",
+      "module": "curl-body",
+      "name": "curl -T",
+      "level": "进阶",
+      "tagline": "把文件上传为目标资源",
+      "plain": "-T 从本地读取文件并上传到目标 URL，HTTP 通常采用 PUT 方法。目标服务器必须支持对应的资源上传接口；它不同于 -F 的 multipart 表单上传，也不同于 -d 的 POST 请求体。",
+      "syntax": "curl -T report.pdf URL",
+      "keyPoints": [
+        "-T 指定本地上传文件",
+        "对 HTTP URL 通常使用 PUT 请求",
+        "服务器端必须提供接受 PUT 的目标地址"
+      ],
+      "options": [
+        {
+          "flag": "-T",
+          "desc": "指定上传的本地文件路径"
+        },
+        {
+          "flag": "-H",
+          "desc": "设置上传内容的媒体类型"
+        },
+        {
+          "flag": "--max-time",
+          "desc": "限制整个上传操作的最长时间"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "上传文本文件到 PUT 接口",
+          "code": "curl -T report.txt 'https://example.com/api/files/report.txt'"
+        },
+        {
+          "desc": "指定媒体类型上传图片",
+          "code": "curl -T photo.png -H 'Content-Type: image/png' 'https://example.com/api/files/photo.png'"
+        }
+      ],
+      "pitfalls": [
+        "目标不支持 PUT 时不会因为 -T 自动改成 multipart；请按 API 要求选 -F 或 -T。"
+      ],
+      "related": [
+        "curl-multipart",
+        "curl-method"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--upload-file",
+          "url": "https://curl.se/docs/manpage.html#-T"
+        }
+      ],
+      "tags": [
+        "上传",
+        "PUT",
+        "文件"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-basic",
+      "module": "curl-auth",
+      "name": "curl -u",
+      "level": "入门",
+      "tagline": "使用 HTTP Basic 身份认证",
+      "plain": "-u 用户名:密码配合默认的 HTTP Basic 身份认证发送凭据。Basic 只是编码而非加密，应使用 HTTPS；将密码直接写在命令行可能暴露于进程列表和 shell 历史，省略冒号后的密码可让 curl 交互提示输入。",
+      "syntax": "curl -u username URL",
+      "keyPoints": [
+        "-u 用户名可让 curl 提示输入密码",
+        "默认的 HTTP 身份验证方式是 Basic",
+        "Basic 凭据应只通过可信 HTTPS 发送"
+      ],
+      "options": [
+        {
+          "flag": "-u",
+          "desc": "指定认证用户名及可选密码"
+        },
+        {
+          "flag": "--basic",
+          "desc": "显式选择 HTTP Basic 身份认证"
+        },
+        {
+          "flag": "--digest",
+          "desc": "按服务端要求改用 HTTP Digest 认证"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "提示输入 Basic 密码",
+          "code": "curl -u alice 'https://example.com/private'"
+        },
+        {
+          "desc": "显式选择 Basic 认证",
+          "code": "curl --basic -u alice 'https://example.com/private'"
+        }
+      ],
+      "pitfalls": [
+        "避免在 -u 参数中硬编码真实密码；也不要在不可信 HTTP 地址上传递凭据。"
+      ],
+      "related": [
+        "curl-bearer",
+        "curl-netrc"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--user",
+          "url": "https://curl.se/docs/manpage.html#-u"
+        }
+      ],
+      "tags": [
+        "Basic",
+        "认证",
+        "安全"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-bearer",
+      "module": "curl-auth",
+      "name": "curl -H Bearer",
+      "level": "进阶",
+      "tagline": "携带 Bearer 令牌请求 API",
+      "plain": "通过 -H 设置 Authorization: Bearer 请求头，可以调用采用 Bearer 令牌认证的 HTTP API。curl 只会发送已提供的令牌，不会自动刷新；命令行明文令牌可能出现在历史或进程信息中，应避免公开调试日志。",
+      "syntax": "curl -H 'Authorization: Bearer TOKEN' URL",
+      "keyPoints": [
+        "Bearer 令牌放在 Authorization 请求头中",
+        "令牌权限与过期策略由服务器决定",
+        "使用 HTTPS 并避免把真实令牌保存在历史里"
+      ],
+      "options": [
+        {
+          "flag": "-H",
+          "desc": "设置 Authorization 等自定义请求头"
+        },
+        {
+          "flag": "--proto",
+          "desc": "可限制请求使用的协议"
+        },
+        {
+          "flag": "-sS",
+          "desc": "关闭进度信息但保留错误提示"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "使用演示令牌请求 API",
+          "code": "curl -H 'Authorization: Bearer demo-token' 'https://example.com/api/me'"
+        },
+        {
+          "desc": "使用环境变量传令牌",
+          "code": "curl -H \"Authorization: Bearer ${API_TOKEN:?set API_TOKEN}\" 'https://example.com/api/me'"
+        }
+      ],
+      "pitfalls": [
+        "环境变量也不是万能的秘密存储；不要在共享终端、日志或调试输出暴露令牌。"
+      ],
+      "related": [
+        "curl-basic",
+        "curl-headers"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--header",
+          "url": "https://curl.se/docs/manpage.html#-H"
+        }
+      ],
+      "tags": [
+        "Bearer",
+        "令牌",
+        "认证"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-netrc",
+      "module": "curl-auth",
+      "name": "curl --netrc-file",
+      "level": "进阶",
+      "tagline": "从受保护文件读取凭据",
+      "plain": "--netrc-file 指定 netrc 格式的凭据文件；按匹配的机器名读取登录信息，避免把密码直接写在命令行。文件应限制其他用户读取并且不提交到版本库；此方式仍需 HTTPS 保护传输中的凭据。",
+      "syntax": "curl --netrc-file credentials.netrc URL",
+      "keyPoints": [
+        "netrc 文件可按 machine 名选择登录凭据",
+        "将凭据文件排除在版本库之外并限制权限",
+        "文件中保存的明文密码仍需妥善保护"
+      ],
+      "options": [
+        {
+          "flag": "--netrc-file",
+          "desc": "读取指定 netrc 凭据文件"
+        },
+        {
+          "flag": "-n",
+          "desc": "读取默认的 netrc 文件"
+        },
+        {
+          "flag": "--netrc-optional",
+          "desc": "有 netrc 时使用但不强制认证"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "从自备 netrc 文件登录",
+          "code": "curl --netrc-file credentials.netrc 'https://example.com/private'"
+        },
+        {
+          "desc": "使用默认 netrc 文件",
+          "code": "curl -n 'https://example.com/private'"
+        }
+      ],
+      "pitfalls": [
+        "示例要求先自行创建匹配 machine 的 netrc 文件；切勿把明文凭据文件提交到 Git。"
+      ],
+      "related": [
+        "curl-basic",
+        "curl-bearer"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--netrc-file",
+          "url": "https://curl.se/docs/manpage.html#--netrc-file"
+        }
+      ],
+      "tags": [
+        "netrc",
+        "凭据",
+        "安全"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-cookie",
+      "module": "curl-auth",
+      "name": "curl -b",
+      "level": "入门",
+      "tagline": "发送 Cookie 或读取 Cookie 文件",
+      "plain": "-b 'name=value' 可直接发送 Cookie，-b 文件名则从 Cookie 文件读取。包含等号的参数按 Cookie 内容处理，不含等号时按文件名处理；Cookie 常等同登录凭据，应仅发送给可信 HTTPS 目标。",
+      "syntax": "curl -b 'session=demo' URL",
+      "keyPoints": [
+        "-b name=value 直接添加 Cookie 数据",
+        "-b 文件名从磁盘读取已保存的 Cookie",
+        "Cookie 可能包含登录状态，需要谨慎保管"
+      ],
+      "options": [
+        {
+          "flag": "-b",
+          "desc": "提供 Cookie 数据或输入文件"
+        },
+        {
+          "flag": "-c",
+          "desc": "将收到的 Cookie 写入文件"
+        },
+        {
+          "flag": "-L",
+          "desc": "按服务器的重定向地址继续请求"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "发送演示 Cookie",
+          "code": "curl -b 'session=demo' 'https://example.com/account'"
+        },
+        {
+          "desc": "从本地文件读取 Cookie",
+          "code": "curl -b cookies.txt 'https://example.com/account'"
+        }
+      ],
+      "pitfalls": [
+        "-b 指定文件只负责读取，不会把新 Cookie 写回；要写入还需 -c。"
+      ],
+      "related": [
+        "curl-cookie-jar",
+        "curl-basic"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--cookie",
+          "url": "https://curl.se/docs/manpage.html#-b"
+        }
+      ],
+      "tags": [
+        "Cookie",
+        "会话",
+        "认证"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-cookie-jar",
+      "module": "curl-auth",
+      "name": "curl -c",
+      "level": "进阶",
+      "tagline": "把服务端 Cookie 保存到文件",
+      "plain": "-c 文件名启用 Cookie 引擎并在操作结束时保存收到的 Cookie；下次运行若想读取旧 Cookie，还要同时提供 -b 文件名。Cookie 文件包含敏感会话状态，必须避免共享或提交到版本库。",
+      "syntax": "curl -b cookies.txt -c cookies.txt URL",
+      "keyPoints": [
+        "-c 只负责把 Cookie 写到指定文件",
+        "下次运行读取旧会话需要再指定 -b",
+        "写 Cookie 文件失败未必让整个传输失败"
+      ],
+      "options": [
+        {
+          "flag": "-c",
+          "desc": "结束时把 Cookie 保存到指定文件"
+        },
+        {
+          "flag": "-b",
+          "desc": "从已有文件读取 Cookie"
+        },
+        {
+          "flag": "-v",
+          "desc": "显示详细信息以排查 Cookie 文件写入警告"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "保存首次收到的 Cookie",
+          "code": "curl -c cookies.txt 'https://example.com/login'"
+        },
+        {
+          "desc": "读取并更新 Cookie 文件",
+          "code": "curl -b cookies.txt -c cookies.txt 'https://example.com/account'"
+        }
+      ],
+      "pitfalls": [
+        "不能仅凭 curl 退出码判断 Cookie 文件写入成功；必要时检查文件和 -v 输出。"
+      ],
+      "related": [
+        "curl-cookie",
+        "curl-redirect"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--cookie-jar",
+          "url": "https://curl.se/docs/manpage.html#-c"
+        }
+      ],
+      "tags": [
+        "Cookie",
+        "会话",
+        "文件"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-output",
+      "module": "curl-transfer",
+      "name": "curl -o",
+      "level": "入门",
+      "tagline": "将响应保存为指定文件",
+      "plain": "-o 文件名把收到的响应正文写到本地文件，适合下载和避免二进制数据冲击终端。-O 按 URL 路径最后一段作为本地文件名；默认 HTTP 错误页也可能被保存，脚本应按需配合 --fail。",
+      "syntax": "curl -o page.html URL",
+      "keyPoints": [
+        "-o 将响应正文保存到自定义文件名",
+        "-O 使用 URL 路径末尾的文件名",
+        "如果要阻止 HTTP 错误页落盘可结合 --fail"
+      ],
+      "options": [
+        {
+          "flag": "-o",
+          "desc": "指定响应正文的本地文件名"
+        },
+        {
+          "flag": "-O",
+          "desc": "使用远端 URL 的文件名保存"
+        },
+        {
+          "flag": "--create-dirs",
+          "desc": "为 -o 路径自动创建本地目录"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "保存网页为本地文件",
+          "code": "curl -o page.html 'https://example.com/'"
+        },
+        {
+          "desc": "按 URL 文件名下载",
+          "code": "curl -O 'https://example.com/assets/manual.pdf'"
+        }
+      ],
+      "pitfalls": [
+        "-O 不会自动信任服务器 Content-Disposition 的文件名；不要对不可信地址盲目保存。"
+      ],
+      "related": [
+        "curl-resume",
+        "curl-fail"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--output",
+          "url": "https://curl.se/docs/manpage.html#-o"
+        }
+      ],
+      "tags": [
+        "下载",
+        "文件",
+        "输出"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-resume",
+      "module": "curl-transfer",
+      "name": "curl -C",
+      "level": "进阶",
+      "tagline": "尝试断点续传下载",
+      "plain": "-C - 从已存在的输出文件大小推断续传位置，并请求剩余字节，常与 -o 配合。服务器需要支持对应范围请求；不能保证每种服务器与内容都能续传，资源改变时应重新下载并校验文件。",
+      "syntax": "curl -C - -o archive.zip URL",
+      "keyPoints": [
+        "-C - 根据已有文件自动选择续传偏移量",
+        "HTTP 服务器需支持续传所需的 Range 行为",
+        "下载完成后仍需核对文件完整性和来源"
+      ],
+      "options": [
+        {
+          "flag": "-C",
+          "desc": "以指定偏移量或 - 自动选择续传位置"
+        },
+        {
+          "flag": "-o",
+          "desc": "指定现有下载文件以供续传"
+        },
+        {
+          "flag": "--retry",
+          "desc": "为可恢复的临时失败设置重试次数"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "首次下载并保存",
+          "code": "curl -o archive.zip 'https://example.com/archive.zip'"
+        },
+        {
+          "desc": "从已有文件位置续传",
+          "code": "curl -C - -o archive.zip 'https://example.com/archive.zip'"
+        }
+      ],
+      "pitfalls": [
+        "不要把旧版本文件当成新资源继续追加；下载重要文件后核对服务端提供的摘要。"
+      ],
+      "related": [
+        "curl-output",
+        "curl-retry"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--continue-at",
+          "url": "https://curl.se/docs/manpage.html#-C"
+        }
+      ],
+      "tags": [
+        "续传",
+        "下载",
+        "Range"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-fail",
+      "module": "curl-transfer",
+      "name": "curl --fail-with-body",
+      "level": "进阶",
+      "tagline": "HTTP 错误时返回失败并保留正文",
+      "plain": "默认情况下 curl 收到 HTTP 4xx 或 5xx 仍可能以成功码结束。--fail-with-body 在 HTTP 响应错误时返回错误状态并保留响应正文，适合需要查看错误内容的脚本；这个选项需要 curl 7.76.0 或更新版本。",
+      "syntax": "curl --fail-with-body URL",
+      "keyPoints": [
+        "HTTP 错误发生时返回非零退出状态",
+        "与 --fail 相比仍输出服务器的错误正文",
+        "认证相关响应有时不能完全依赖 -f 检测",
+        "HTTP 错误时 --fail-with-body 返回退出码 22，--fail 则抑制错误正文"
+      ],
+      "options": [
+        {
+          "flag": "--fail-with-body",
+          "desc": "HTTP 失败时保留响应正文并返回错误"
+        },
+        {
+          "flag": "-f",
+          "desc": "HTTP 失败时抑制正文并返回错误"
+        },
+        {
+          "flag": "-sS",
+          "desc": "隐藏进度条但显示错误信息"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "脚本可检测 HTTP 错误",
+          "code": "curl --fail-with-body 'https://example.com/api/items/42'"
+        },
+        {
+          "desc": "安静运行并显示错误正文",
+          "code": "curl -sS --fail-with-body 'https://example.com/api/items/42'"
+        }
+      ],
+      "pitfalls": [
+        "--fail-with-body 不能代替检查业务响应内容；部分认证响应仍可能未被 -f 正确识别。"
+      ],
+      "related": [
+        "curl-status",
+        "curl-output"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--fail-with-body",
+          "url": "https://curl.se/docs/manpage.html#--fail-with-body"
+        }
+      ],
+      "tags": [
+        "错误",
+        "退出码",
+        "HTTP"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-status",
+      "module": "curl-transfer",
+      "name": "curl -w",
+      "level": "进阶",
+      "tagline": "输出 HTTP 状态和耗时信息",
+      "plain": "-w 按格式字符串在传输完成后输出统计变量，例如 %{http_code} 和 %{time_total}。配合 -o /dev/null 可以只看状态；/dev/null 是类 Unix 路径，Windows 原生命令行可使用 -o NUL。状态码不等于进程退出码。",
+      "syntax": "curl -w '%{http_code}\\n' URL",
+      "keyPoints": [
+        "-w 可打印 http_code 等传输统计变量",
+        "-o /dev/null 丢弃响应正文仅保留统计",
+        "HTTP 状态和 curl 的进程退出状态是两回事"
+      ],
+      "options": [
+        {
+          "flag": "-w",
+          "desc": "设置传输结束时输出的格式字符串"
+        },
+        {
+          "flag": "-o",
+          "desc": "将响应正文写入文件或空设备"
+        },
+        {
+          "flag": "-sS",
+          "desc": "隐藏进度条但保留错误输出"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "输出 HTTP 状态码",
+          "code": "curl -sS -o /dev/null -w '%{http_code}\\n' 'https://example.com/'"
+        },
+        {
+          "desc": "同时输出耗时",
+          "code": "curl -sS -o /dev/null -w 'HTTP %{http_code} time %{time_total}s\\n' 'https://example.com/'"
+        }
+      ],
+      "pitfalls": [
+        "即使打印了 404，curl 退出码仍可能是零；按需增加 --fail-with-body。"
+      ],
+      "related": [
+        "curl-fail",
+        "curl-timeout"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--write-out",
+          "url": "https://curl.se/docs/manpage.html#-w"
+        }
+      ],
+      "tags": [
+        "状态码",
+        "耗时",
+        "调试"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-timeout",
+      "module": "curl-network",
+      "name": "curl --max-time",
+      "level": "入门",
+      "tagline": "设置请求整体超时",
+      "plain": "--max-time 限制整个传输允许花费的秒数，而 --connect-timeout 仅限制连接阶段。两者都可以接受小数秒；慢速但持续响应的服务器也可能触发整体超时，应按照业务需要设定合理预算。",
+      "syntax": "curl --connect-timeout 3 --max-time 15 URL",
+      "keyPoints": [
+        "--max-time 覆盖整个传输的时间预算",
+        "--connect-timeout 只限制建立连接的阶段",
+        "超时单位为秒且可以使用小数值"
+      ],
+      "options": [
+        {
+          "flag": "--max-time",
+          "desc": "限制整个请求最多持续多少秒"
+        },
+        {
+          "flag": "--connect-timeout",
+          "desc": "限制连接阶段最多持续多少秒"
+        },
+        {
+          "flag": "--retry",
+          "desc": "针对符合条件的瞬时错误重试"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "总耗时不超过十秒",
+          "code": "curl --max-time 10 'https://example.com/'"
+        },
+        {
+          "desc": "分别限制连接与总耗时",
+          "code": "curl --connect-timeout 3 --max-time 15 'https://example.com/api/items'"
+        }
+      ],
+      "pitfalls": [
+        "同时设置重试时 --max-time 约束每次传输，不一定限制整个重试序列。",
+        "超时（含连接超时）返回退出码 28，可与业务失败区分后再决定是否重试"
+      ],
+      "related": [
+        "curl-retry",
+        "curl-status"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--max-time",
+          "url": "https://curl.se/docs/manpage.html#-m"
+        }
+      ],
+      "tags": [
+        "超时",
+        "连接",
+        "网络"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-retry",
+      "module": "curl-network",
+      "name": "curl --retry",
+      "level": "进阶",
+      "tagline": "遇到瞬时失败自动重试",
+      "plain": "--retry N 在被识别为瞬时失败的情况下重试最多 N 次，例如 HTTP 408、429、500、502、503、504 和部分连接超时。非幂等 POST 或上传可能重复执行；--retry-all-errors 会扩大重试范围，不应不加区分地开启。",
+      "syntax": "curl --retry 3 --retry-max-time 30 URL",
+      "keyPoints": [
+        "--retry 数值表示允许重试的次数",
+        "默认只重试 curl 判定的瞬时错误",
+        "重试写入型请求前先确认服务端的幂等策略"
+      ],
+      "options": [
+        {
+          "flag": "--retry",
+          "desc": "设置瞬时失败时最多重试多少次"
+        },
+        {
+          "flag": "--retry-delay",
+          "desc": "设置重试间隔秒数"
+        },
+        {
+          "flag": "--retry-max-time",
+          "desc": "限制整个重试操作的时间窗口"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "安全 GET 最多重试三次",
+          "code": "curl --retry 3 'https://example.com/api/items'"
+        },
+        {
+          "desc": "设置重试总预算",
+          "code": "curl --retry 3 --retry-max-time 30 'https://example.com/api/items'"
+        }
+      ],
+      "pitfalls": [
+        "重试可能重复提交有副作用的请求；POST、支付、上传要先确认幂等键或去重逻辑。",
+        "重试耗尽后返回最后一次传输错误码（如 28、52），不会返回 0"
+      ],
+      "related": [
+        "curl-timeout",
+        "curl-fail"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--retry",
+          "url": "https://curl.se/docs/manpage.html#--retry"
+        }
+      ],
+      "tags": [
+        "重试",
+        "可靠性",
+        "网络"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-redirect",
+      "module": "curl-network",
+      "name": "curl -L",
+      "level": "入门",
+      "tagline": "跟随 HTTP 重定向",
+      "plain": "curl 默认只显示重定向响应而不继续请求 Location。-L 让它跟随重定向，--max-redirs 可限制跳转次数。重定向到其他主机时要审查凭据传递和目的地；不要随意启用 --location-trusted。",
+      "syntax": "curl -L --max-redirs 5 URL",
+      "keyPoints": [
+        "-L 根据 Location 继续请求新 URL",
+        "默认不自动跟随 HTTP 重定向",
+        "--max-redirs 可限制最多跟随的跳转次数"
+      ],
+      "options": [
+        {
+          "flag": "-L",
+          "desc": "跟随服务器返回的重定向"
+        },
+        {
+          "flag": "--max-redirs",
+          "desc": "限制最大重定向跳数"
+        },
+        {
+          "flag": "--proto-redir",
+          "desc": "限制重定向目标允许使用的协议"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "跟随页面重定向",
+          "code": "curl -L 'https://example.com/'"
+        },
+        {
+          "desc": "最多跟随五次 HTTPS 跳转",
+          "code": "curl -L --max-redirs 5 --proto-redir =https 'https://example.com/'"
+        }
+      ],
+      "pitfalls": [
+        "跨主机重定向可能改变信任边界；不要使用 --location-trusted 向陌生站点转发凭据。"
+      ],
+      "related": [
+        "curl-proto",
+        "curl-cookie"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--location",
+          "url": "https://curl.se/docs/manpage.html#-L"
+        }
+      ],
+      "tags": [
+        "重定向",
+        "Location",
+        "安全"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-proxy",
+      "module": "curl-network",
+      "name": "curl -x",
+      "level": "进阶",
+      "tagline": "通过指定的代理发起请求",
+      "plain": "-x 指定 HTTP 或 SOCKS 代理地址。HTTP_PROXY、HTTPS_PROXY 等环境变量也可能影响实际代理选择；--noproxy 可对特定主机绕过代理。代理能看到相关连接元数据，不要将敏感流量交给不可信代理。",
+      "syntax": "curl -x http://127.0.0.1:8080 URL",
+      "keyPoints": [
+        "-x 显式指定请求所用代理地址",
+        "--noproxy 指定绕过代理的目标主机",
+        "HTTPS 经 HTTP 代理通常使用 CONNECT 隧道"
+      ],
+      "options": [
+        {
+          "flag": "-x",
+          "desc": "设置 HTTP 或 SOCKS 代理地址"
+        },
+        {
+          "flag": "--noproxy",
+          "desc": "指定不走代理的域名列表"
+        },
+        {
+          "flag": "-U",
+          "desc": "提供代理自身的认证凭据"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "通过本地 HTTP 代理请求",
+          "code": "curl -x http://127.0.0.1:8080 'https://example.com/'"
+        },
+        {
+          "desc": "绕过代理访问指定主机",
+          "code": "curl -x http://127.0.0.1:8080 --noproxy example.com 'https://example.com/'"
+        }
+      ],
+      "pitfalls": [
+        "--noproxy 匹配目标时会绕过显式指定的代理；诊断时还应检查环境代理变量。"
+      ],
+      "related": [
+        "curl-timeout",
+        "curl-tls"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--proxy",
+          "url": "https://curl.se/docs/manpage.html#-x"
+        }
+      ],
+      "tags": [
+        "代理",
+        "网络",
+        "安全"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-tls",
+      "module": "curl-security",
+      "name": "curl --cacert",
+      "level": "进阶",
+      "tagline": "指定信任的 CA 证书",
+      "plain": "curl 默认验证 HTTPS 服务器的证书链和主机名。--cacert 指定 PEM 格式的 CA 证书文件，用于信任私有 CA；这与关闭验证的 -k 不同，必须确认 CA 文件的来源并保证文件内容可信。",
+      "syntax": "curl --cacert company-ca.pem URL",
+      "keyPoints": [
+        "默认情况下 curl 会验证 TLS 证书和主机名",
+        "--cacert 用指定的 CA 文件验证服务端证书",
+        "CA 文件须来自可信渠道并采用 PEM 格式"
+      ],
+      "options": [
+        {
+          "flag": "--cacert",
+          "desc": "指定 PEM 格式的 CA 证书文件"
+        },
+        {
+          "flag": "--ca-native",
+          "desc": "按构建支持使用系统原生 CA 存储"
+        },
+        {
+          "flag": "-k",
+          "desc": "关闭验证，不应作为生产环境解决方案"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "使用私有 CA 验证服务端",
+          "code": "curl --cacert company-ca.pem 'https://example.com/'"
+        },
+        {
+          "desc": "使用系统原生 CA 存储",
+          "code": "curl --ca-native 'https://example.com/'"
+        }
+      ],
+      "pitfalls": [
+        "不要为了绕过未知 CA 错误直接使用 -k；先确认目标主机和 CA 证书。",
+        "证书链验证失败返回 60、TLS 握手失败返回 35，先核对 CA 与主机名"
+      ],
+      "related": [
+        "curl-proto",
+        "curl-insecure"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--cacert",
+          "url": "https://curl.se/docs/manpage.html#--cacert"
+        }
+      ],
+      "tags": [
+        "TLS",
+        "证书",
+        "CA"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-proto",
+      "module": "curl-security",
+      "name": "curl --proto",
+      "level": "进阶",
+      "tagline": "限制 URL 可使用的协议",
+      "plain": "--proto =https 只允许 HTTPS 协议，常用于处理来源不可信的 URL。若还跟随重定向，应另外用 --proto-redir =https 限制跳转目标；协议限制不能代替目标主机白名单或服务端安全控制。",
+      "syntax": "curl --proto =https --proto-redir =https -L URL",
+      "keyPoints": [
+        "--proto =https 禁止起始 URL 使用非 HTTPS 协议",
+        "--proto-redir 单独限制重定向可用的协议",
+        "协议白名单不能阻止访问不可信 HTTPS 主机"
+      ],
+      "options": [
+        {
+          "flag": "--proto",
+          "desc": "设置初始请求可用的协议集合"
+        },
+        {
+          "flag": "--proto-redir",
+          "desc": "限制重定向目标的协议集合"
+        },
+        {
+          "flag": "-L",
+          "desc": "允许跟随服务器重定向"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "只允许初始 HTTPS 地址",
+          "code": "curl --proto =https 'https://example.com/'"
+        },
+        {
+          "desc": "包括重定向也只用 HTTPS",
+          "code": "curl --proto =https --proto-redir =https -L 'https://example.com/'"
+        }
+      ],
+      "pitfalls": [
+        "仅设置 --proto 不代表已限制重定向目标；跟随跳转时还需检查 --proto-redir。",
+        "被 --proto 拒绝的协议返回退出码 1，这不是 HTTP 状态错误"
+      ],
+      "related": [
+        "curl-redirect",
+        "curl-tls"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--proto",
+          "url": "https://curl.se/docs/manpage.html#--proto"
+        }
+      ],
+      "tags": [
+        "协议",
+        "HTTPS",
+        "安全"
+      ],
+      "tool": "curl"
+    },
+    {
+      "id": "curl-insecure",
+      "module": "curl-security",
+      "name": "curl -k",
+      "level": "进阶",
+      "tagline": "认识关闭证书验证的风险",
+      "plain": "-k 会跳过 HTTPS 服务器证书验证，包括证书链与主机名检查，可能让中间人冒充服务端。这里仅用于解释这个危险选项，不提供直接关闭校验的示例；请用有效的 CA 证书和 --cacert 解决私有 CA 场景。",
+      "syntax": "curl --cacert company-ca.pem URL",
+      "keyPoints": [
+        "-k 会使 HTTPS 连接失去身份验证保障",
+        "私有 CA 场景优先使用 --cacert 信任对应 CA",
+        "测试环境临时绕过也不能当成生产配置"
+      ],
+      "options": [
+        {
+          "flag": "-k",
+          "desc": "禁用 TLS 证书验证，存在中间人风险"
+        },
+        {
+          "flag": "--cacert",
+          "desc": "指定可信 CA 文件以保持验证"
+        },
+        {
+          "flag": "--pinnedpubkey",
+          "desc": "按已知公钥固定服务端身份"
+        }
+      ],
+      "examples": [
+        {
+          "desc": "使用可信 CA 替代关闭验证",
+          "code": "curl --cacert company-ca.pem 'https://example.com/'"
+        },
+        {
+          "desc": "检查默认 TLS 验证是否正常",
+          "code": "curl 'https://example.com/'"
+        }
+      ],
+      "pitfalls": [
+        "禁用证书验证可能使密码和令牌被窃取，不要把 -k 作为证书故障的常规修复。",
+        "即使加 -k 跑通，退出码 0 也不代表服务端身份可信，不可用于生产"
+      ],
+      "related": [
+        "curl-tls",
+        "curl-proto"
+      ],
+      "docs": [
+        {
+          "label": "curl 官方手册：--insecure",
+          "url": "https://curl.se/docs/manpage.html#-k"
+        }
+      ],
+      "tags": [
+        "TLS",
+        "证书",
+        "风险"
+      ],
+      "tool": "curl"
+    }
+  ]
+}

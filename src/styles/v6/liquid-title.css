@@ -1,0 +1,159 @@
+/* ============================================================
+   Liquid Glass · 顶栏品牌标题（"SpringBoot 速查" + 下方解释行）
+   ------------------------------------------------------------
+   目标元素：src/components/AppHeader.vue 中
+     <strong class="brand__title" data-text="SpringBoot 速查">…</strong>
+     <small class="brand__sub">注解 · 知识 · 专题 · SQL · 命令</small>
+   只影响顶栏品牌文字，其它区块、文案、交互不变。
+   支持浅色 / 深色主题、prefers-reduced-motion、无 background-clip 降级。
+   ============================================================ */
+
+.site-header {
+  /* 玻璃薄荷：顶部浅薄荷高光 #8FE0C9 → #B1EFE0 → #4FBFA4 → #2F8F7C（底部深青绿）
+     小字号不能从纯白起笔（会和浅色玻璃卡糊在一起），所以顶部取浅薄荷 */
+  --lg-top: #eaf9dd;
+  --lg-tint: #d6f2c0;
+  --lg-deep: #8cc85c;
+  --lg-core: #548c2e;
+  --lg-deepest: #365f1b;
+  --lg-reflect: #a9de83;
+  --lg-edge: rgb(255 255 255 / .92);
+  --lg-opacity: 97%;
+  --lg-specular: .34;
+  --lg-sweep-dur: 8.5s;
+  --lg-ease: cubic-bezier(.22, .61, .36, 1);
+  /* 渐变映射：band 略小于行高，让字形的上缘落在浅蓝、下缘落在深青蓝；换字号/断点自动跟随 */
+  --lg-band: .96em;
+  --lg-band-top: .06em;
+}
+
+html.dark .site-header {
+  --lg-top: #ffffff;
+  --lg-tint: #effbe2;
+  --lg-deep: #b6e694;
+  --lg-core: #8fce63;
+  --lg-deepest: #6aa63f;
+  --lg-edge: rgb(255 255 255 / .9);
+  --lg-opacity: 98%;
+  --lg-specular: .3;
+}
+
+/* ------------------------------------------------------------
+   标题：真实文本 + 纵向玻璃蓝渐变 + 字缘 1px 白边 + 高光扫过
+   ------------------------------------------------------------ */
+.brand__text .brand__title {
+  position: relative;
+  background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--lg-top) 92%, transparent) 0%,
+      color-mix(in srgb, var(--lg-tint) var(--lg-opacity), transparent) 22%,
+      color-mix(in srgb, var(--lg-deep) var(--lg-opacity), transparent) 48%,
+      color-mix(in srgb, var(--lg-core) var(--lg-opacity), transparent) 74%,
+      color-mix(in srgb, var(--lg-deepest) var(--lg-opacity), transparent) 100%
+    );
+  background-repeat: no-repeat;
+  background-size: 100% var(--lg-band);
+  background-position: 0 var(--lg-band-top);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  /* 字缘白边 + 玻璃板厚度投影：用 filter 的 drop-shadow（垫在字形后面）。
+     text-shadow 在 -webkit-text-fill-color:transparent 时会盖在渐变上、把颜色洗灰，不能用。 */
+  filter:
+    drop-shadow(0 .04em 0 color-mix(in srgb, var(--lg-core) 55%, transparent))
+    drop-shadow(0 .06em .04em rgb(12 58 86 / .3))
+    drop-shadow(0 0 .7px var(--lg-edge));
+}
+
+/* 高光层：顶部 1/3 白色柔光 + 8.5s 缓慢掠过的光带（仅动 background-position） */
+.brand__text .brand__title::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  color: transparent;
+  background-image:
+    radial-gradient(90% 62% at 50% -32%, rgb(255 255 255 / .62), transparent 58%),
+    linear-gradient(105deg, transparent 42%, rgb(255 255 255 / .55) 50%, transparent 58%);
+  background-repeat: no-repeat, no-repeat;
+  background-size: 100% 100%, 260% 100%;
+  background-position: 0 0, 175% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  opacity: var(--lg-specular);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: lg-brand-sweep var(--lg-sweep-dur) var(--lg-ease) infinite;
+}
+
+/* 解释行：同一套玻璃薄荷，但整体压深保证 11px 小字在浅色玻璃卡上的可读性 */
+.brand__text .brand__sub {
+  background-image: linear-gradient(
+    180deg,
+    var(--lg-core) 0%,
+    var(--lg-deepest) 70%,
+    #28481a 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 1.3em;
+  background-position: 0 .1em;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  /* 同样不能用 text-shadow：transparent 填充时它画在渐变之上，会把颜色洗灰 */
+}
+
+@keyframes lg-brand-sweep {
+  0% { background-position: 0 0, 175% 0; }
+  58%, 100% { background-position: 0 0, -75% 0; }
+}
+
+/* 深色主题下解释行整体提亮 */
+html.dark .brand__text .brand__sub {
+  background-image: linear-gradient(180deg, #e2fff4 0%, var(--lg-tint) 55%, var(--lg-deep) 100%);
+}
+
+/* 减少动态偏好：扫光与高光层全部关闭 */
+@media (prefers-reduced-motion: reduce) {
+  .brand__text .brand__title::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* 高对比度模式：退回纯色，保证可读 */
+@media (prefers-contrast: more) {
+  .brand__text .brand__title,
+  .brand__text .brand__sub {
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+    color: var(--accent-ink);
+    text-shadow: none;
+  }
+
+  .brand__text .brand__title::after {
+    display: none;
+  }
+}
+
+/* 极老浏览器：不支持 background-clip:text 时退回实色玻璃蓝 */
+@supports not (background-clip: text) {
+  .brand__text .brand__title {
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+    color: var(--lg-core);
+    text-shadow: 0 .015em 0 color-mix(in srgb, var(--lg-core) 42%, transparent);
+  }
+
+  .brand__text .brand__sub {
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+    color: var(--lg-core);
+  }
+
+  .brand__text .brand__title::after {
+    display: none;
+  }
+}

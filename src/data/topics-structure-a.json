@@ -1,0 +1,67 @@
+{
+  "generatedBy": "structure-writer-a",
+  "topic": "structure",
+  "items": [
+    {
+      "id": "structure-root-package",
+      "title": "根包与启动类：组件扫描边界怎么定",
+      "level": "入门",
+      "readingMinutes": 8,
+      "summary": "根包决定组件扫描与实体扫描的边界，启动类放最外层，根包里不放业务代码。",
+      "tags": ["根包", "组件扫描", "启动类"],
+      "content": "## 目录结构\n\n```text\ncom.example.app\n├── AppApplication.java          // 唯一启动类，位于根包最外层\n├── order/                       // 订单功能包\n│   ├── web/OrderController.java\n│   ├── service/OrderService.java\n│   └── repository/OrderRepository.java\n├── user/                        // 用户功能包，结构与 order 一致\n│   ├── web/\n│   └── service/\n└── shared/                      // 横切代码，不放业务\n    ├── config/\n    └── exception/\n```\n\n这棵树只有一个根包 `com.example.app`，所有需要被容器管理的类都长在它下面，没有 default package。启动类 `AppApplication` 留在根包最外层，它的包路径就是 `@ComponentScan` 的默认起点：`@SpringBootApplication` 会以启动类所在包为 base package，向下递归查找 `@Component`、`@Service`、`@Repository`、`@RestController`。\n\n功能包 `order`、`user` 平铺在根包下，内部再分 `web`、`service`、`repository`，一个需求的代码收在一个目录里；`shared` 只装与具体业务无关的横切代码。新增功能时只要在根包下加一个同级目录，扫描范围自动覆盖，不用改任何扫描配置。\n\n## 每个包放什么\n\n| 包 | 放什么 | 不放什么 | 为什么 |\n| --- | --- | --- | --- |\n| `com.example.app` | 启动类 `AppApplication` | Controller、Entity、SQL、业务逻辑 | 根包是扫描边界，不是业务目录 |\n| `order`、`user` 等功能包 | 该功能的 `web`、`service`、`repository`、`entity`、`dto` | 其他功能域的类 | 按功能收口，改动范围可控 |\n| `shared.config` | `@Configuration` 配置类、`@ConfigurationProperties` | 业务服务 | 横切配置与业务无关，所有功能共用 |\n| `shared.exception` | 业务异常、错误码、`@RestControllerAdvice` | 某个功能私有的异常 | 全局异常处理只留这一处 |\n\n功能包内部的 `web`、`service`、`repository` 怎么分工由分层专题展开，这里只强调：这些类都在根包覆盖范围内，不需要额外扫描配置。启动类本身只做一件事：\n\n```java\npackage com.example.app;\n\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\n\n// 放在 com.example.app 根包最外层，组件扫描默认从本类所在包向下找\n@SpringBootApplication\npublic class AppApplication {\n    // 启动入口；本类包名同时决定自动配置的 base package 与实体扫描起点\n    public static void main(String[] args) {\n        SpringApplication.run(AppApplication.class, args);\n    }\n}\n```\n\n只有代码不在根包下时，才需要动扫描配置：\n\n- `scanBasePackages`：遗留模块或共享模块的包不在 `com.example.app` 下时用，把根包与外部包两个字符串一起传给 `@SpringBootApplication`。注意显式写上它之后，默认的根包不再自动加入，漏掉根包会导致自己的 Controller 反而扫不到。\n- `@EntityScan`：JPA 实体放在根包外（例如共享域模块）时用它指定实体包；实体都在根包下就不需要。\n- `@MapperScan`：MyBatis 的 Mapper 接口在根包外，或接口上没有 `@Mapper` 时用它指定 Mapper 包；接口都带 `@Mapper` 且在根包下就不需要。\n\n启动类的位置还会影响测试：`@SpringBootTest` 会从测试类所在包逐级向上找 `@SpringBootConfiguration`，启动类放在根包最外层时，同构目录下的测试类都能找到它；启动类藏进子包，测试就可能在启动阶段报找不到配置类。\n\n根包本身不放业务代码：不放 Controller、不放 Entity、不放 SQL 脚本，也不把工具类塞进来。根包一旦变成杂物间，后续想按功能拆分就得先搬家，搬家又会牵动扫描范围。\n\n## 常见错放与检查清单\n\n- **错放**：启动类放进 `com.example.app.web`。**后果**：默认扫描起点变成 web 子包，同级的 `order`、`user` 服务注入失败。**正确位置**：移到 `com.example.app` 根包最外层。\n- **错放**：在根包里直接写 `OrderController`、`Order` 实体。**后果**：根包成了第二个业务层，功能包无法按域拆分。**正确位置**：分别移入 `order/web`、`order/entity`。\n- **错放**：为了扫到外部模块，随手加一个只写外部包名的 `@ComponentScan`。**后果**：根包被排除在扫描之外，自己的 Bean 反而找不到。**正确位置**：改用 `@SpringBootApplication` 的 `scanBasePackages`，根包和外部包都列出。\n- **错放**：Mapper 接口放共享模块，既没标 `@Mapper` 也没加 `@MapperScan`。**后果**：启动时找不到 Mapper Bean，注入直接报错。**正确位置**：接口补 `@Mapper`，或在配置类上用 `@MapperScan` 指定包。\n\n- [ ] 全工程只有一个 `@SpringBootApplication`，且位于根包最外层\n- [ ] `src/main/java` 下没有 default package 的类\n- [ ] 根包里只有启动类，没有 Controller、Entity、SQL\n- [ ] 出现 `@EntityScan`、`@MapperScan` 时，能指出是哪段代码不在根包下\n- [ ] 新增模块的包名以 `com.example.app` 开头",
+      "sources": [
+        {
+          "label": "Spring Boot 参考文档：组织你的代码",
+          "url": "https://docs.spring.io/spring-boot/3.5/reference/using/structuring-your-code.html"
+        },
+        {
+          "label": "Spring Framework 参考文档：类路径扫描与管理组件",
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/classpath-scanning.html"
+        }
+      ]
+    },
+    {
+      "id": "structure-layers",
+      "title": "按层分包：四个包的职责与边界",
+      "level": "入门",
+      "readingMinutes": 9,
+      "summary": "四个包各放什么、依赖只能向下、Controller 不直接返回 Entity。",
+      "tags": ["分层", "Controller", "Repository"],
+      "content": "## 目录结构\n\n```text\ncom.example.app.order\n├── web/\n│   └── OrderController.java        // 只接参数、调 service、包响应\n├── service/\n│   ├── OrderService.java           // 接口：业务能力与事务边界\n│   └── impl/\n│       └── OrderServiceImpl.java   // 实现：编排步骤，不写 SQL\n├── repository/\n│   └── OrderRepository.java        // 只做数据访问\n├── entity/\n│   └── Order.java                  // 只映射数据库表\n└── dto/\n    ├── request/CreateOrderRequest.java\n    └── response/OrderResponse.java\n```\n\n这是按层分包的最小骨架：`order` 是功能包，里面再按职责分成 `web`、`service`、`repository`、`entity`、`dto` 五个子包，一个需求的全部代码收在同一个目录下，评审和回滚都不跨目录。\n\n依赖方向固定为 web 指向 service、service 指向 repository，`entity` 与 `dto` 作为数据载体被相邻层共用，但它们不反向依赖任何一层。判断一个类该放哪层，看它依赖谁、又被谁依赖即可：调用 HTTP 细节的进 web，写 SQL 的进 repository，剩下同时碰多个数据来源并需要事务的进 service。\n\n## 每个包放什么\n\n| 包 | 放什么 | 不放什么 | 为什么 |\n| --- | --- | --- | --- |\n| `web` | `@RestController`、参数接收、`@Valid`、组装响应 | 业务判断、SQL、`@Transactional` | 只负责 HTTP 协议这一层，换个入口还能复用 service |\n| `service` 与 `service.impl` | 业务编排、事务边界、跨仓储组合 | SQL、`HttpServletRequest`、`ResponseEntity` | 事务要开在一次业务操作上，开在 web 层会随请求粒度放大 |\n| `repository` | `JpaRepository` 或 MyBatis 的 `@Mapper` 接口、查询方法 | 业务分支、消息发送、事务编排 | 数据访问只回答怎么读写，不回答业务该不该做 |\n| `entity` | JPA 实体、表字段映射、关联关系 | 接口校验注解、DTO 字段、响应包装 | 实体跟表结构绑定，直接出接口会把表结构暴露成 API 契约 |\n| `dto.request` | 入参字段、`@Valid` 校验注解 | 数据库注解、实体引用 | 校验发生在接口入口，与持久化模型解耦 |\n| `dto.response` | 需要返回给调用方的字段 | 密码、逻辑删除标记、内部状态 | 响应字段是显式白名单，新增表字段不会自动泄漏 |\n\n事务边界之所以放在 service：一个业务操作常常要改多张表，只有 service 这一层同时知道完整的业务步骤。Controller 里写 `@Transactional` 会让事务跟着 HTTP 边界走，service 被别的入口（定时任务、消息消费）复用时就没有事务保护了。\n\n```java\npackage com.example.app.order.service.impl;\n\nimport com.example.app.order.repository.OrderRepository;\nimport com.example.app.order.service.OrderService;\nimport org.springframework.stereotype.Service;\nimport org.springframework.transaction.annotation.Transactional;\n\n// 放在 service/impl：跨仓储编排与事务边界都属于 service，web 只依赖接口\n@Service\npublic class OrderServiceImpl implements OrderService {\n    private final OrderRepository orderRepository;\n\n    // 构造器注入，依赖方向单一：service 指向 repository，反过来不允许\n    public OrderServiceImpl(OrderRepository orderRepository) {\n        this.orderRepository = orderRepository;\n    }\n\n    // 事务标在 service 的 public 方法上，controller 与 repository 都不标\n    @Override\n    @Transactional\n    public void removeOrder(Long orderId) {\n        orderRepository.deleteById(orderId);\n    }\n}\n```\n\nController 不直接返回 Entity，原因有三类：实体上的懒加载关联在序列化时会触发额外查询甚至抛异常；实体字段跟着表结构走，密码、逻辑删除标记、版本号会一起进 JSON；接口契约一旦绑死表结构，改字段就得改接口。正确做法是返回 `dto.response`，需要哪些字段就写哪些字段。\n\n## 常见错放与检查清单\n\n- **错放**：Controller 直接注入 repository 并标 `@Transactional`。**后果**：事务边界与 HTTP 边界耦合，service 被其他入口复用时事务失效。**正确位置**：业务操作下沉到 service，controller 只调 service。\n- **错放**：Service 里写 JPQL、`EntityManager` 或拼接 SQL。**后果**：数据访问细节散在业务层，换 ORM 要改业务代码。**正确位置**：查询与写入都放进 repository。\n- **错放**：Repository 里做业务判断，比如按状态决定是否发通知。**后果**：repository 变成第二套 service，事务与校验边界混乱。**正确位置**：判断留在 service，repository 只保留查询与写入方法。\n- **错放**：Controller 方法直接返回 `Order` 实体。**后果**：懒加载字段序列化报错，内部字段和表结构泄漏到接口。**正确位置**：返回 `dto.response`，转换在 converter 或 service 内完成。\n- **错放**：把 `@NotBlank`、`@Size` 挂在 Entity 上并直接用实体接收请求体。**后果**：持久化对象承担接口校验，字段缺失时更新接口误报，还会把表字段暴露给调用方。**正确位置**：校验注解放 `dto.request`，entity 只保留 JPA 注解。\n\n- [ ] web 层只依赖 service 接口，没有直接注入 repository\n- [ ] `@Transactional` 只出现在 service 的 public 方法上\n- [ ] repository 方法里没有业务分支，只有查询与写入\n- [ ] controller 的返回类型是 `dto.response` 或统一包装，不是 Entity\n- [ ] entity 上没有 `@NotBlank`、`@Email` 这类接口校验注解",
+      "sources": [
+        {
+          "label": "Spring Framework 参考文档：Controller 的实现",
+          "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller.html"
+        },
+        {
+          "label": "Spring Data JPA 参考文档：Repository 核心概念",
+          "url": "https://docs.spring.io/spring-data/jpa/reference/repositories/core-concepts.html"
+        },
+        {
+          "label": "Spring Framework 参考文档：声明式事务的注解方式",
+          "url": "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html"
+        }
+      ]
+    },
+    {
+      "id": "structure-dto-entity",
+      "title": "传输对象与实体：类分别放哪个包",
+      "level": "进阶",
+      "readingMinutes": 9,
+      "summary": "entity 只做表映射，dto 分 request 与 response，vo 只用于展示，Entity 不直接出接口。",
+      "tags": ["DTO", "Entity", "对象转换"],
+      "content": "## 目录结构\n\n```text\ncom.example.app.order\n├── entity/\n│   └── Order.java                      // 持久化对象，只映射表\n├── dto/\n│   ├── request/CreateOrderRequest.java // 入参，接 @Valid\n│   └── response/OrderResponse.java     // 出参，只暴露要给的字段\n├── vo/\n│   └── OrderSummaryVo.java             // 展示对象，可拼多个来源\n├── converter/\n│   └── OrderConverter.java             // Entity 与 DTO、VO 互转\n└── repository/\n    └── OrderRepository.java            // 只读写 Entity\n```\n\n这棵树按对象的用途分家，而不是按字段相似度：写库的、收参数的、返回接口的、页面展示的各占一个包，一个类只承担一种角色。`entity` 与 `dto`、`vo` 之间靠 `converter` 转换，两边不互相 import，边界上只有转换类同时认识它们。\n\n本站口径里不单独建 `po` 包：`entity` 就是持久化对象（有人叫 PO），同一张表只保留这一套映射类。再建一套 PO 只会让同一张表出现两份注解，改一处漏一处。`repository` 仍只负责读写 `entity`，不碰 DTO，这一点在分层专题已经讲过，这里只保留它在树里的位置。\n\n## 每个包放什么\n\n| 包 | 放什么 | 不放什么 | 为什么 |\n| --- | --- | --- | --- |\n| `entity` | JPA 实体、`@Entity`、`@Table`、`@Column`、关联关系 | 接口校验注解、接口响应字段 | 与表结构一一对应，只服务持久化 |\n| `dto.request` | 入参字段、`@Valid` 与 Jakarta 校验注解 | 实体引用、数据库注解 | 校验发生在入口，非法请求不进业务层 |\n| `dto.response` | 返回给调用方的字段 | 密码、内部状态、懒加载关联对象 | 响应是显式白名单，新增表字段不会自动泄漏 |\n| `vo` | 页面展示需要的组合字段、格式化后的值 | 写库逻辑、事务 | 展示形态经常拼多个来源，和传输对象不是一回事 |\n| `converter` | MapStruct 接口或手写转换器 | 业务判断、数据库访问 | 转换逻辑集中一处，Entity 与 DTO 互不 import |\n\nEntity 不直接出接口，具体有四类代价：懒加载关联在 JSON 序列化时触发额外查询，甚至抛 `LazyInitializationException`；实体字段跟着表结构走，密码、逻辑删除标记、版本号会一起返回；接口契约绑死表结构，加一列就可能改变响应；接收实体作为请求体时，调用方可以塞进不该改的字段，也就是批量赋值。\n\n校验注解放 DTO 不放 Entity，因为 Entity 会被多个入口复用：定时任务、消息消费、内部服务写库时不该被接口校验规则挡住；反之更新接口只传部分字段时，Entity 上的必填校验又会误报。校验的目标是入口参数，不是数据库记录。\n\n```java\npackage com.example.app.order.dto.request;\n\nimport jakarta.validation.constraints.Min;\nimport jakarta.validation.constraints.NotBlank;\n\n// 校验注解放在 dto/request：接口在入口就拒绝非法入参，Entity 保持纯映射\npublic record CreateOrderRequest(\n        // 商品名必填，缺失时由 @Valid 触发 400，而不是等到写库才报错\n        @NotBlank String productName,\n        // 数量必须为正，避免负数订单进入业务层\n        @Min(1) int quantity) {\n}\n```\n\n转换类集中放 `converter` 包，用 MapStruct 时接口本身就是一个 Spring Bean，注入后与手写转换器用法一致：\n\n```java\npackage com.example.app.order.converter;\n\nimport com.example.app.order.dto.response.OrderResponse;\nimport com.example.app.order.entity.Order;\nimport org.mapstruct.Mapper;\nimport org.mapstruct.Mapping;\n\n// 转换代码集中放 converter：Entity 与 DTO 互不 import，边界转换只有一处\n@Mapper(componentModel = \"spring\")\npublic interface OrderConverter {\n    // 显式列出字段映射，Entity 新增字段时不会自动漏进接口响应\n    @Mapping(target = \"id\", source = \"id\")\n    OrderResponse toResponse(Order order);\n}\n```\n\n## 常见错放与检查清单\n\n- **错放**：DTO 里直接塞一个 Entity 字段，比如 `private Order order`。**后果**：序列化时实体整个带出去，等于 Entity 直接出了接口。**正确位置**：`dto.response` 只保留需要的标量字段。\n- **错放**：同一张表同时维护 PO 和 Entity 两套映射类。**后果**：两份注解改一处漏一处，字段对不上。**正确位置**：只留 `entity` 一套，其他形态用 `dto`、`vo` 表达。\n- **错放**：`request` 与 `response` 复用同一个类。**后果**：创建时要填的字段混进响应，更新时语义也说不清。**正确位置**：`dto.request` 与 `dto.response` 分开，字段重复也没关系。\n- **错放**：把 `@Valid`、`@NotBlank` 写在 Entity 上。**后果**：从其他入口写库绕过校验，更新接口又会误报必填。**正确位置**：校验注解放 `dto.request`，Entity 只留 JPA 注解。\n- **错放**：在 Controller 里手写 setter 转换，或者把转换器塞进 `util`。**后果**：转换逻辑散落各处，字段改名时到处漏改。**正确位置**：统一放 `converter` 包，用 MapStruct 或手写转换器都行。\n\n- [ ] `entity` 包里的类只被 repository 和 service 引用\n- [ ] 每个接口的入参是 `dto.request`，返回是 `dto.response` 或 `vo`\n- [ ] 同一张表只有一套 Entity 映射类，没有重复的 PO\n- [ ] `@Valid` 出现在 controller 方法参数上，校验注解写在 DTO 类里\n- [ ] 转换逻辑只出现在 `converter` 包",
+      "sources": [
+        {
+          "label": "Spring Data JPA 参考文档：Repository 核心概念",
+          "url": "https://docs.spring.io/spring-data/jpa/reference/repositories/core-concepts.html"
+        },
+        {
+          "label": "Spring Framework 参考文档：Controller 的实现",
+          "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller.html"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,945 @@
+/**
+ * v5 速查层：注解 / SQL / 命令 / 常用类与方法（索引页 + 详情页）。
+ * 只使用 tokens.css 变量与 base.css 共用类；避免 v4 的彩色胶囊 / 卡片阴影。
+ * 结构约定见 docs/DESIGN-V5.md §4/§5。
+ */
+
+/* ============================================================
+   一、索引页：工具行、分面筛选、结果计数
+   ============================================================ */
+.ref-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+
+.ref-search {
+  position: relative;
+  flex: 1 1 240px;
+  max-width: 420px;
+}
+
+.ref-search svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 15px;
+  height: 15px;
+  margin-top: -7.5px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.ref-search input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px 0 34px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+
+.ref-search input::placeholder {
+  color: var(--muted);
+}
+
+.ref-search input:focus {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+  outline-offset: 0;
+}
+
+.ref-toolbar__aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.ref-facets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-bottom: var(--sp-3);
+}
+
+.ref-facets--tight {
+  margin-top: calc(var(--sp-2) * -1);
+}
+
+.ref-facets__label {
+  margin-right: 2px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ref-facets .chip {
+  min-height: 34px;
+  padding: 5px 11px;
+  font-size: var(--fs-xs);
+}
+
+.ref-facets .chip .badge {
+  min-width: 17px;
+  height: 17px;
+  font-size: 11px;
+}
+
+@media (pointer: coarse) {
+  .ref-facets .chip { min-height: 44px; }
+}
+
+.ref-resultbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: var(--sp-5);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.ref-resultbar strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ref-count {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ref-reset {
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.ref-reset:hover {
+  background: var(--accent-soft);
+}
+
+/* ============================================================
+   二、分组索引：组头 + 清单行（注解 / SQL / 命令 / 方法共用）
+   ============================================================ */
+.ref-group {
+  margin-top: clamp(28px, 3.5vw, 44px);
+}
+
+.ref-group:first-of-type {
+  margin-top: 0;
+}
+
+.ref-group__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 10px;
+}
+
+.ref-group__dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translateY(-2px);
+}
+
+.ref-group__title {
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.ref-group__desc {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.ref-group__count {
+  margin-left: auto;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 注解行：名称 / 简介 / 包名·子类·标签 / 分类·级别 */
+.ann-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 3px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ann-card__foot code {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 5px;
+  border: 1px solid var(--code-border);
+  border-radius: var(--r-sm);
+  background: var(--code-bg);
+  color: var(--ink-2);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ann-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 10px;
+}
+
+.ann-card__cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ann-card__cat .dot {
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+}
+
+/* SQL / 命令行：等宽命令名 + 元信息 */
+.cmd-card__name {
+  font-family: var(--font-mono);
+  font-size: 0.94em;
+  letter-spacing: -0.01em;
+}
+
+.cmd-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 10px;
+}
+
+.cmd-card__module {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+/* 模块索引行（SQL 首页 / 命令首页共用，保留 cmd-mod-card 钩子） */
+.cmd-mod-card .list__title {
+  font-weight: 600;
+}
+
+.cmd-mod-card__mark {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+
+.ref-more {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--sp-4);
+}
+
+.ref-note {
+  max-width: 760px;
+  margin-top: clamp(40px, 5vw, 64px);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.75;
+}
+
+/* 工具切换（命令页 Linux / Git 分段标题与 chip 切换） */
+.ref-toolswitch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: var(--sp-4);
+}
+
+.ref-toolswitch__label {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ref-tool {
+  margin-top: clamp(40px, 5vw, 64px);
+}
+
+.ref-tool:first-of-type {
+  margin-top: 0;
+}
+
+.ref-tool__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line-strong);
+  margin-bottom: var(--sp-4);
+}
+
+.ref-tool__title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: var(--fs-xl);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.ref-tool__mark {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.1em;
+}
+
+.ref-tool__aside {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================
+   三、首页统计条
+   ============================================================ */
+.ref-stats {
+  display: flex;
+  flex-wrap: wrap;
+  margin: var(--sp-5) 0 var(--sp-6);
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
+}
+
+.ref-stat {
+  flex: 1 1 110px;
+  min-width: 0;
+  padding: 14px 16px 14px 0;
+}
+
+.ref-stat + .ref-stat {
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+}
+
+.ref-stat__num {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.ref-stat__label {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+}
+
+/* 注解详情宽屏双栏；窄屏保持原有正文宽度，不挤占阅读区。 */
+.annotation-layout { min-width: 0; }
+.annotation-rail { display: none; }
+
+@media (min-width: 1360px) {
+  .annotation-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 760px) minmax(176px, 1fr);
+    align-items: start;
+    gap: clamp(24px, 3vw, 48px);
+  }
+  .annotation-rail { display: block; min-width: 0; }
+  .annotation-rail__nav {
+    position: sticky;
+    top: calc(var(--header-h) + 24px);
+    max-height: calc(100dvh - var(--header-h) - 48px);
+    overflow-y: auto;
+    padding: 0 0 10px 16px;
+    border-left: 1px solid var(--line);
+  }
+  .annotation-rail__eyebrow {
+    margin-bottom: 12px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: .08em;
+  }
+  .annotation-rail__list { display: grid; gap: 2px; }
+  .annotation-rail__link {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 36px;
+    padding: 6px 8px;
+    border-radius: var(--r-sm);
+    color: var(--ink-2);
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+    text-decoration: none;
+  }
+  .annotation-rail__link span { color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
+  .annotation-rail__link:hover,
+  .annotation-rail__link[aria-current='location'] { background: var(--accent-soft); color: var(--accent-ink); }
+  .annotation-rail__meta { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .annotation-rail__meta > span { color: var(--muted); font-size: 12px; }
+  .annotation-rail__meta dl { display: grid; gap: 8px; margin: 10px 0 0; }
+  .annotation-rail__meta dl > div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+  .annotation-rail__meta dt { color: var(--muted); }
+  .annotation-rail__meta dd { margin: 0; color: var(--ink-2); text-align: right; overflow-wrap: anywhere; }
+}
+
+/* ============================================================
+   四、详情页：头、元信息、动作
+   ============================================================ */
+.ref-detail {
+  max-width: 760px;
+}
+
+.ref-detail .detail-head {
+  margin-bottom: clamp(28px, 3vw, 38px);
+  padding-bottom: var(--sp-5);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.ref-head__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-4);
+}
+
+.ref-title {
+  flex: 1 1 320px;
+  min-width: 0;
+  font-size: clamp(1.9rem, 3.6vw, 2.7rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+.ref-title--mono {
+  font-family: var(--font-mono);
+  font-size: clamp(1.55rem, 3vw, 2.15rem);
+  letter-spacing: -0.02em;
+}
+
+.ref-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.ref-fav[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.ref-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: var(--sp-3);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ref-kicker__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.ref-summary {
+  max-width: 62ch;
+  margin-top: var(--sp-3);
+  color: var(--ink-2);
+  font-size: var(--fs-lg);
+  line-height: 1.65;
+}
+
+.ref-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: var(--sp-4);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.ref-meta__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ref-meta__item strong {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.ref-package {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.ref-fqcn {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.ref-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ref-copy:hover {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.ref-copy svg {
+  width: 12px;
+  height: 12px;
+}
+
+.ref-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: var(--sp-4);
+}
+
+/* ============================================================
+   五、详情页：主体区块
+   ============================================================ */
+.ref-section {
+  margin-top: clamp(28px, 3.2vw, 40px);
+}
+
+.ref-section:first-of-type {
+  margin-top: 0;
+}
+
+.ref-section__head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: var(--sp-4);
+}
+
+.ref-section__title {
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.ref-section__num {
+  margin-left: auto;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.ref-lede {
+  max-width: 72ch;
+  color: var(--ink-2);
+  font-size: var(--fs-base);
+  line-height: 1.8;
+}
+
+/* 要点清单：等宽序号 + 发丝线 */
+.ref-points {
+  border-top: 1px solid var(--line);
+}
+
+.ref-points li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+}
+
+.ref-points__num {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  padding-top: 2px;
+}
+
+/* 表格：外层负责横向滚动 */
+.ref-table-wrap {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  overflow-x: auto;
+}
+
+.ref-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+
+.ref-table th,
+.ref-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ref-table thead th {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ref-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ref-table code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.ref-table td.ref-table__desc {
+  color: var(--ink-2);
+  min-width: 220px;
+  white-space: normal;
+}
+
+/* 示例块说明 */
+.ref-example + .ref-example {
+  margin-top: var(--sp-4);
+}
+
+.ref-example__desc {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+/* 版本 / 注意提示：单侧 2px 竖线，不做彩色底块 */
+.ref-callout {
+  display: flex;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+}
+
+.ref-callout__label {
+  flex: none;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding-top: 2px;
+}
+
+/* 文档链接 */
+.ref-links {
+  border-top: 1px solid var(--line);
+}
+
+.ref-links li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-sm);
+}
+
+.ref-links a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ref-links__host {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+/* 相关词条 chips */
+.ref-related {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 方法详情：签名清单 */
+.ref-methods {
+  border-top: 1px solid var(--line);
+}
+
+.ref-methods li {
+  padding: 11px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ref-methods code {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.ref-methods p {
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+}
+
+/* 详情页底部：返回 / 上下篇 */
+.ref-foot {
+  margin-top: clamp(40px, 5vw, 64px);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--line-strong);
+}
+
+.ref-foot .btn {
+  text-decoration: none;
+}
+
+.ref-foot + .doc-adjacent {
+  margin-top: var(--sp-5);
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* ============================================================
+   六、响应式
+   ============================================================ */
+@media (max-width: 760px) {
+  .ref-group__desc {
+    display: none;
+  }
+
+  .ref-stat {
+    flex-basis: 42%;
+  }
+
+  .ref-stat + .ref-stat {
+    padding-left: 14px;
+  }
+
+  .ref-toolbar__aside {
+    margin-left: 0;
+  }
+
+  .ref-title {
+    flex-basis: 100%;
+  }
+
+  .ref-head__actions {
+    width: 100%;
+    padding-top: 0;
+  }
+
+  .ann-card__foot code {
+    max-width: 100%;
+  }
+
+  .ref-meta {
+    gap: 6px 12px;
+  }
+}
+/* ============================================================
+   三、补充：列表行辅助与详情清单细化
+   ============================================================ */
+.ref-list-gap {
+  margin-top: var(--sp-4);
+}
+
+/* 命令 / SQL 行内的一行语法预览 */
+.cmd-card__syntax {
+  display: block;
+  margin-top: 3px;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 方法索引行：全限定名与右栏元信息 */
+.ref-method-card__fqcn {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ref-method-card__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+/* 空态里的按钮与上一段拉开距离 */
+.empty .btn {
+  margin-top: var(--sp-3);
+}
+
+/* 方法详情的签名清单 */
+.ref-methods__item {
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ref-methods__item:first-child {
+  border-top: none;
+}
+
+.ref-methods__sig {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.ref-methods__desc {
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+}
+
+/* 设计规则：代码块不使用阴影（v4 遗留的 --shadow-sm 去掉） */
+.code-block {
+  box-shadow: none;
+}
+
+/* 长路径/长注解名在 390 宽下的兜底（Note 行的正文允许任意断行） */
+.ref-callout > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 要点列表里的长路径/长注解名允许断行，避免 390 宽撑出页面 */
+.ref-points li,
+.ref-points li > span,
+.ref-points li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

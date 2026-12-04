@@ -1,0 +1,771 @@
+/* ==========================================================================
+   v5 专题区域：知识地图 / 专题列表 / 专题详情 + TOC / 关联知识
+   设计规范见 docs/DESIGN-V5.md：纸白底、墨色字、1px 发丝线、单一强调色；
+   编号与元信息使用等宽字体 + tabular-nums；无渐变、无阴影卡片、无彩色整块底色。
+   本文件由 topics-author 维护，仅在 topics.css 追加专题特有布局；
+   通用版式（.page/.wrap/.section/.list/.prose/.doc-*）复用 base.css。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   0. 通用小件：页头元信息（base.css 只给了容器，这里补条目排印）
+   -------------------------------------------------------------------------- */
+.page-meta__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+/* --------------------------------------------------------------------------
+   1. 学习路径：01 → 06 的横向步骤条
+   连接关系靠发丝线完成：顶部一条横线贯穿整条路径，步与步之间是竖线；
+   步骤编号压在线下的起始位置，不用彩色胶囊。
+   -------------------------------------------------------------------------- */
+.path {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.path__item {
+  min-width: 0;
+}
+
+/* v4 的 .topic-card 只作为 render-check 钩子保留，视觉全部交给 v5 */
+.path__item.topic-card {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--line-strong);
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.path__item.topic-card:last-child {
+  border-right: 0;
+}
+
+.path__link {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px var(--sp-3) var(--sp-4);
+  border-top: 1px solid transparent;
+  margin-top: -1px;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 横线上的 5px 强调色方块：路径的刻度，也是唯一使用强调色的装饰 */
+.path__link::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: var(--sp-3);
+  width: 5px;
+  height: 5px;
+  background: var(--accent);
+}
+
+.path__num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.path__name {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  transition: color 0.15s ease;
+}
+
+.path__meta {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.path__link:hover .path__name,
+.path__link:focus-visible .path__name {
+  color: var(--accent);
+}
+
+.path__link:hover::before,
+.path__link:focus-visible::before {
+  background: var(--accent-ink);
+}
+
+/* --------------------------------------------------------------------------
+   2. 知识地图：分组章节与索引行
+   -------------------------------------------------------------------------- */
+.topic-group__index {
+  display: inline-block;
+  margin-right: var(--sp-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.topic-group__desc {
+  max-width: 68ch;
+  margin: var(--sp-3) 0 var(--sp-2);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  line-height: 1.75;
+}
+
+.topic-group__empty {
+  padding: var(--sp-4) 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+/* v4 遗留的行内卡片样式全部清掉，只保留 .topic-row 作为渲染钩子 */
+.list__item.topic-row {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.list__item.topic-row:hover {
+  border-color: var(--line);
+  background: transparent;
+  transform: none;
+}
+
+/* 专题行的一句定位允许两行，比文章列表更宽松 */
+.topic-list .list__desc {
+  -webkit-line-clamp: 2;
+}
+
+/* 列表右侧：阅读时长 + 难度上下排，等宽数字对齐 */
+.topic-list .list__meta {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  padding-top: 2px;
+  white-space: normal;
+  text-align: right;
+}
+
+.list__level {
+  color: var(--muted);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+}
+
+.topics-note__text {
+  max-width: 72ch;
+  margin-top: var(--sp-3);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  line-height: 1.75;
+}
+
+/* --------------------------------------------------------------------------
+   3. 专题列表页：相邻专题翻页
+   -------------------------------------------------------------------------- */
+.topic-pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-4);
+  margin-top: clamp(40px, 5vw, 64px);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--line-strong);
+}
+
+.topic-pager__link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--sp-2) 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.topic-pager__label {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.topic-pager__title {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+  transition: color 0.15s ease;
+}
+
+.topic-pager__link:hover .topic-pager__title {
+  color: var(--accent);
+}
+
+.topic-pager__link.is-next {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.topic-pager__link.is-empty {
+  visibility: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   4. 专题详情页：文章骨架
+   base.css 已给 .doc-layout/.doc-body/.doc-head/.doc-title/.doc-summary，
+   这里只补专题页特有的间距与 v4 遗留属性的重置。
+   -------------------------------------------------------------------------- */
+.doc-page .breadcrumb {
+  margin-bottom: clamp(24px, 3vw, 36px);
+}
+
+.doc-kicker__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--accent);
+}
+
+.doc-kicker__sep {
+  color: var(--line-strong);
+}
+
+/* main.css（v4）给 .doc-title 设了 opacity: .72，v5 要求满墨 */
+.doc-title {
+  opacity: 1;
+  color: var(--ink);
+}
+
+.topic-detail-head {
+  padding-bottom: var(--sp-4);
+  margin-bottom: var(--sp-4);
+}
+
+.topic-detail-head .doc-summary {
+  margin-bottom: 0;
+}
+
+/* .doc-head 与 .doc-meta 之间留一口气，再接正文 */
+.topic-detail-head + .doc-meta {
+  margin-bottom: clamp(28px, 3vw, 40px);
+}
+
+/* v4 的 .doc-summary 是浅色块 + 8px 圆角 + 左侧色条，v5 还原为纯文字 */
+.doc-summary {
+  padding: 0;
+  border: 0;
+  border-left: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--fs-lg);
+  line-height: 1.65;
+}
+
+.doc-meta {
+  row-gap: var(--sp-2);
+}
+
+.doc-prose > :first-child {
+  margin-top: 0;
+}
+
+/* 正文内的表格：v4 的 8px 圆角去掉，横向滚动交给 .prose table 自身 */
+.doc-prose table,
+.doc-extra table {
+  border-radius: 0;
+}
+
+/* 坐标速查 / 参考来源：作为正文的延伸区块，用上边缘发丝线分隔 */
+.doc-extra {
+  margin-top: clamp(40px, 5vw, 64px);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--line-strong);
+}
+
+.doc-extra > h2 {
+  margin-top: 0;
+}
+
+.doc-extra .doc-refs {
+  margin: 1.1em 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-extra .doc-refs li {
+  margin: 0;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-sm);
+}
+
+.doc-extra .doc-refs a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.doc-note {
+  margin-top: var(--sp-4);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+}
+
+/* 代码复制按钮：默认隐藏，悬停/键盘聚焦出现；触屏常显 */
+.doc-prose pre {
+  position: relative;
+}
+
+.doc-prose .code-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.doc-prose pre:hover .code-copy,
+.doc-prose .code-copy:focus-visible {
+  opacity: 1;
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.doc-prose .code-copy:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+@media (hover: none) {
+  .doc-prose .code-copy {
+    opacity: 1;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   5. 本页目录（TOC）
+   桌面端：右栏 sticky 细目录；平板 / 手机：顶部可折叠的 details 卡片。
+   DOM 里 TOC 放在正文之前，移动端才会出现在页首；桌面端靠 grid 定位到右栏。
+   -------------------------------------------------------------------------- */
+.doc-toc {
+  display: block;
+  font-size: var(--fs-sm);
+}
+
+.doc-toc__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 11px var(--sp-4);
+  list-style: none;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.doc-toc__summary::-webkit-details-marker {
+  display: none;
+}
+
+.doc-toc__count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.doc-toc__chevron {
+  flex: none;
+  transition: transform 0.18s ease;
+}
+
+.doc-toc[open] .doc-toc__chevron {
+  transform: rotate(180deg);
+}
+
+.doc-toc__nav {
+  padding: var(--sp-3) 0;
+}
+
+.doc-toc__list {
+  margin: 0;
+  padding: 0 0 0 var(--sp-3);
+  list-style: none;
+  border-left: 1px solid var(--line);
+}
+
+.doc-toc__item {
+  min-width: 0;
+}
+
+.doc-toc__link {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.9rem minmax(0, 1fr);
+  gap: var(--sp-2);
+  padding: 5px 0 5px var(--sp-2);
+  border-left: 1px solid transparent;
+  margin-left: calc(-1 * var(--sp-3) - 1px);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.doc-toc__num {
+  padding-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.doc-toc__text {
+  overflow-wrap: break-word;
+}
+
+.doc-toc__link:hover {
+  color: var(--ink);
+}
+
+.doc-toc__link.is-active {
+  color: var(--accent);
+  border-left-color: var(--accent);
+}
+
+.doc-toc__link.is-active .doc-toc__num {
+  color: var(--accent);
+}
+
+.doc-toc__item--lv3 .doc-toc__link {
+  padding-left: calc(var(--sp-2) + 14px);
+  font-size: 13.5px;
+}
+
+.doc-toc__empty {
+  margin: 0;
+  padding-left: var(--sp-3);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+@media (width < 1280px) {
+  .doc-toc {
+    margin-bottom: var(--sp-5);
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+  }
+
+  .doc-toc__nav {
+    padding: 0 var(--sp-4) var(--sp-3);
+  }
+}
+
+@media (min-width: 1280px) {
+  .doc-toc {
+    position: sticky;
+    top: calc(var(--header-h) + var(--sp-5));
+    align-self: start;
+    grid-column: 2;
+    grid-row: 1;
+    max-height: calc(100vh - var(--header-h) - var(--sp-7));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .doc-toc__summary {
+    display: none;
+  }
+
+  .doc-toc > .doc-toc__nav {
+    display: block;
+    padding: var(--sp-3) 0 0;
+  }
+
+  /* 桌面端只显示列表，details 折叠语义让位给常驻目录 */
+  .doc-toc[open] > .doc-toc__nav {
+    display: block;
+  }
+
+  .doc-layout > .doc-body {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. 关联知识 / 相关专题
+   行式索引：类型色只保留一个 6px 圆点，其余全部用墨色与发丝线。
+   -------------------------------------------------------------------------- */
+.related-knowledge {
+  margin-top: clamp(40px, 5vw, 64px);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--line-strong);
+}
+
+.related-knowledge__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-3);
+}
+
+.related-knowledge__eyebrow {
+  margin-bottom: 6px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.related-knowledge__title {
+  font-size: var(--fs-xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.related-knowledge__desc {
+  max-width: 60ch;
+  margin-top: var(--sp-2);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.7;
+}
+
+.related-knowledge__count {
+  flex: none;
+  padding-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.related-knowledge__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(24px, 4vw, 48px);
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.related-knowledge__item {
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.related-knowledge__link {
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1fr) auto;
+  gap: var(--sp-3);
+  align-items: start;
+  padding: var(--sp-4) 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.related-knowledge__dot {
+  width: 6px;
+  height: 6px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: var(--rk-dot, var(--rk-accent, var(--accent)));
+}
+
+.related-knowledge__body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.related-knowledge__label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.related-knowledge__name {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink);
+  transition: color 0.15s ease;
+}
+
+.related-knowledge__summary {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.65;
+}
+
+.related-knowledge__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.related-knowledge__arrow {
+  color: var(--muted);
+  transition: color 0.15s ease;
+}
+
+.related-knowledge__link:hover .related-knowledge__name,
+.related-knowledge__link:hover .related-knowledge__arrow {
+  color: var(--accent);
+}
+
+/* --------------------------------------------------------------------------
+   7. 响应式：只在专题区域补布局，通用断点复用 base.css
+   -------------------------------------------------------------------------- */
+@media (max-width: 1023px) {
+  .path {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .path__item.topic-card:nth-child(3n) {
+    border-right: 0;
+  }
+
+  .related-knowledge__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .path {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .path__item.topic-card:nth-child(3n) {
+    border-right: 1px solid var(--line);
+  }
+
+  .path__item.topic-card:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .path__link {
+    padding: 14px var(--sp-2) var(--sp-3);
+  }
+
+  .path__link::before {
+    left: var(--sp-2);
+  }
+
+  .path__name {
+    font-size: var(--fs-sm);
+  }
+
+  .related-knowledge__head {
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+
+  .related-knowledge__count {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .topic-pager {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-3);
+  }
+
+  .topic-pager__link.is-next {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .topic-pager__link.is-empty {
+    display: none;
+  }
+
+  .path__name {
+    font-size: var(--fs-xs);
+    letter-spacing: 0.01em;
+  }
+
+  .related-knowledge__link {
+    grid-template-columns: 6px minmax(0, 1fr);
+  }
+
+  .related-knowledge__meta {
+    display: none;
+  }
+}
+
+/* 减少动效偏好：去掉可交互元素上的过渡 */
+@media (prefers-reduced-motion: reduce) {
+  .path__link::before,
+  .path__name,
+  .doc-toc__chevron,
+  .doc-toc__link,
+  .related-knowledge__name,
+  .related-knowledge__arrow,
+  .doc-prose .code-copy {
+    transition: none;
+  }
+}

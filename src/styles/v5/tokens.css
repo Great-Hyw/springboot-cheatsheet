@@ -1,0 +1,117 @@
+/** Cool graphite and brushed-steel surfaces; restrained mint highlights. */
+:root {
+  --paper: #f1f3f2;
+  --surface: #ffffff;
+  --ink: #1d2425;
+  --ink-2: #3d494a;
+  --muted: #586568;
+  --line: #d8dedf;
+  --line-strong: #aebbbc;
+
+  --accent: #236e62;
+  --accent-ink: #175b50;
+  --accent-soft: #e1efea;
+  --on-accent: #ffffff;
+  --panel: #e9edeb;
+  --panel-ink: #202a2b;
+  --panel-muted: #516164;
+  --panel-accent: #175b50;
+  --panel-line: #c9d5d2;
+
+  --code-bg: #ebefee;
+  --code-ink: #263638;
+  --code-border: #d4dedc;
+
+  --type-spring: #278278;
+  --type-java: #197aab;
+  --type-practice: #a86927;
+  --type-career: #7556ad;
+  --type-utility: #346ba1;
+  --type-annotation: #16796d;
+  --type-knowledge: #4168a6;
+  --type-topic: #8059a1;
+  --type-sql: #9b652b;
+  --type-method: #236f99;
+  --type-command: #a05050;
+  --type-annotation-soft: #e5f4ef;
+  --type-knowledge-soft: #f0f1eb;
+  --type-topic-soft: #f2efec;
+  --type-sql-soft: #f2efea;
+  --type-method-soft: #eaf0f0;
+  --type-command-soft: #f1eded;
+
+  /* 完全使用设备已安装字体；不请求 Google Fonts，也不依赖云端字体 CDN。 */
+  --font-sans: "YouYuan", "SF Pro Rounded", "Arial Rounded MT Bold", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  --font-serif: "YouYuan", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "SFMono-Regular", "Cascadia Code", Consolas, "Liberation Mono", monospace;
+
+  --fs-xs: 13px;
+  --fs-sm: 14px;
+  --fs-base: 17.5px;
+  --fs-lg: 19.5px;
+  --fs-xl: 24px;
+  --fs-2xl: 30px;
+  --fs-3xl: 39px;
+  --fs-display: clamp(2.6rem, 6vw, 4.6rem);
+
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+  --sp-9: 88px;
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 10px;
+  --r-xl: 20px;
+
+  --shadow-float: 0 18px 48px -12px rgba(30, 44, 47, 0.18), 0 2px 8px rgba(30, 44, 47, 0.07);
+  --z-header: 50;
+  --z-drawer: 60;
+  --z-search: 80;
+  --header-h: 60px;
+  --wrap-max: 1180px;
+}
+
+html.dark {
+  --paper: #111618;
+  --surface: #1b2325;
+  --ink: #edf2f1;
+  --ink-2: #ccd6d4;
+  --muted: #aab9b8;
+  --line: #364245;
+  --line-strong: #56686a;
+  --accent: #8bd1bb;
+  --accent-ink: #a7e5d1;
+  --accent-soft: #223c39;
+  --on-accent: #142421;
+  --panel: #253033;
+  --panel-ink: #edf2f1;
+  --panel-muted: #c2d1d0;
+  --panel-accent: #a7e5d1;
+  --panel-line: #526366;
+  --code-bg: #182123;
+  --code-ink: #dcebe7;
+  --code-border: #3a4c4e;
+  --type-spring: #84d7be;
+  --type-java: #8dcbed;
+  --type-practice: #e5b681;
+  --type-career: #bca8ed;
+  --type-utility: #9dc7f2;
+  --type-annotation: #84d7be;
+  --type-knowledge: #a9c6fc;
+  --type-topic: #cbb1ed;
+  --type-sql: #e9bf8c;
+  --type-method: #a6d6f0;
+  --type-command: #e6aaab;
+  --type-annotation-soft: #173e3b;
+  --type-knowledge-soft: #30332d;
+  --type-topic-soft: #35302d;
+  --type-sql-soft: #353532;
+  --type-method-soft: #27383c;
+  --type-command-soft: #363234;
+  --shadow-float: 0 18px 48px -12px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
