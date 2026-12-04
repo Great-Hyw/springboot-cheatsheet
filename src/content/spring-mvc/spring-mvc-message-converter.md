@@ -178,3 +178,4 @@ java -jar app.jar --logging.level.org.springframework.web.servlet.mvc.method.ann
 - **POST 表单报 415**：现象是表单提交后直接 415。原因是 `@RequestBody` 只认有转换器的类型，表单的 `application/x-www-form-urlencoded` 不在其中。修法是把参数改成 `@ModelAttribute` 或 `@RequestParam`。
 - **返回的日期多了或少了几小时**：现象是 JSON 时间和数据库对不上。原因是 Jackson 默认按 UTC 输出且没配时区。修法是配 `spring.jackson.time-zone`，并确认数据库连接的时区一致。
 - **多传一个字段就 400**：现象是前端多带一个字段接口就报错。原因是 Jackson 的未知字段检查被打开了。修法是配 `spring.jackson.deserialization.fail-on-unknown-properties=false`，或在 DTO 上做局部忽略。
+- **返回 500 且日志是 `HttpMessageNotWritableException`**：现象是接口指定了 `produces` 或设置了 `Content-Type`，响应却写不出去，消息形如 `No converter for [class ...] with preset Content-Type 'application/xml'`。原因是该类型没有对应转换器（如没引 XML 依赖），或自定义 converter 没注册进 MVC。修法是让 `produces` 与已注册的转换器一致，自定义转换器通过 `WebMvcConfigurer#configureMessageConverters` 注册。

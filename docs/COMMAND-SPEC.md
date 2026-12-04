@@ -1,5 +1,7 @@
 # 命令速查内容规范（Linux / Git）
 
+> 发布前同时遵守[全站内容发布门槛（§1.1）](./CONTENT-SPEC.md#publication-gate)；本文规定本模块的数据格式、示例结构和专项校验。
+
 本文件是 Linux、Git 命令速查内容的**唯一契约**。写之前先读完；写完必须跑 `node scripts/validate-commands.mjs`，0 错误才算完成。
 
 ## 0. 总原则

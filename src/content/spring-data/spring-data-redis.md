@@ -118,7 +118,7 @@ public class OrderQueryService {
 
 ### 原子操作：Lua 比 MULTI/EXEC 靠谱
 
-需要「先比较再修改」的复合操作，`MULTI/EXEC` 只能保证命令连续发送，运行期出错（比如对字符串执行 `INCR`）不会回滚，其他客户端还能在事务中间读到部分结果。Lua 脚本在服务端整体原子执行，是分布式锁、限流、去重的正解。
+需要「先比较再修改」的复合操作，`MULTI/EXEC` 只能保证命令按顺序执行、中间不插入别的客户端命令；运行期出错（比如对字符串执行 `INCR`）后面的命令会继续执行，已经执行的也不会回滚。Lua 脚本在服务端整体原子执行，出错即中断，是分布式锁、限流、去重的正解。
 
 ```java
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -193,3 +193,4 @@ starter 自动配置出 `RedisConnectionFactory`（默认 Lettuce）、两个模
 - **现象**：上线几个月 Redis 内存持续上涨，`INFO memory` 里大 key 越来越多。**原因**：缓存没配 TTL，写进去就是永久 key。**修法**：配 `spring.cache.redis.time-to-live`，或对热点数据单独设置过期时间，并加内存与大 key 监控。
 - **现象**：加锁后偶发同一资源被两个线程同时处理。**原因**：锁到期时间短于业务耗时，或者解锁没校验持有者，误删了别人的锁。**修法**：`SET key token NX PX` 加锁、Lua 比对 token 解锁、必要时续期，并用压测验证。
 - **现象**：用 `MULTI/EXEC` 做库存扣减，偶尔出现超卖或命令报错但数据已改。**原因**：Redis 事务只保证命令连续发送，不保证一起成功或一起失败。**修法**：复合操作改写成 Lua 脚本，依赖服务端原子执行。
+- **现象**：接口报 500，堆栈里是 `RedisConnectionFailureException: Unable to connect to Redis` 或 `RedisCommandTimeoutException`。**原因**：网络/密码/库号错误、连接池耗尽，或命令执行超过超时时间。**修法**：先 `redis-cli -h host -p port ping` 验证连通与认证，再检查 `spring.data.redis.timeout` 与连接池上限；缓存故障要能降级到数据库，别让 Redis 拖垮主链路。

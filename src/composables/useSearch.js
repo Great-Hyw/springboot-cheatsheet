@@ -8,6 +8,51 @@ import { featuredMethods, methods } from '../data/methods'
 
 const open = ref(false)
 const query = ref('')
+const RECENT_KEY = 'springboot-cheatsheet:recent-searches'
+
+function normalizeQuery(value) {
+  return String(value ?? '').trim().replace(/\s+/g, ' ').slice(0, 100)
+}
+
+function readRecentQueries() {
+  try {
+    const stored = JSON.parse(globalThis.localStorage?.getItem(RECENT_KEY) || '[]')
+    if (!Array.isArray(stored)) return []
+    const unique = new Set()
+    return stored.filter((value) => {
+      if (typeof value !== 'string') return false
+      const normalized = normalizeQuery(value)
+      const key = normalized.toLowerCase()
+      if (!normalized || unique.has(key)) return false
+      unique.add(key)
+      return true
+    }).map(normalizeQuery).slice(0, 5)
+  } catch {
+    return [] // SSR, private browsing, disabled storage, or malformed JSON
+  }
+}
+
+export const recentQueries = ref(readRecentQueries())
+
+function persistRecentQueries() {
+  try {
+    globalThis.localStorage?.setItem(RECENT_KEY, JSON.stringify(recentQueries.value))
+  } catch {
+    // Browsers can deny storage even when localStorage exists.
+  }
+}
+
+export function addRecentQuery(value) {
+  const normalized = normalizeQuery(value)
+  if (!normalized) return
+  recentQueries.value = [normalized, ...recentQueries.value.filter((item) => item.toLowerCase() !== normalized.toLowerCase())].slice(0, 5)
+  persistRecentQueries()
+}
+
+export function clearRecentQueries() {
+  recentQueries.value = []
+  persistRecentQueries()
+}
 
 const annIndex = annotations.map((a) => ({
   type: 'annotation',
@@ -24,7 +69,7 @@ const knIndex = knowledge.map((k) => ({
   title: k.title,
   subtitle: k.summary,
   tags: k.tags,
-  text: k.content,
+  text: '', // Long article bodies create incidental matches and huge Fuse indices.
 }))
 
 const toolLabel = Object.fromEntries(COMMAND_TOOLS.map((t) => [t.id, t.short]))
@@ -47,7 +92,7 @@ const topicIndex = topics.map((t) => ({
   title: t.title,
   subtitle: t.summary,
   tags: t.tags,
-  text: [t.summary, ...t.tags, t.content].join(' '),
+  text: t.topicLabel || '',
 }))
 
 const sqlIndex = sqlStatements.map((s) => ({
@@ -71,13 +116,13 @@ const methodIndex = methods.map((m) => ({
 const fuseOptions = {
   includeScore: true,
   ignoreLocation: true,
-  threshold: 0.34,
+  threshold: 0.3,
   minMatchCharLength: 1,
   keys: [
-    { name: 'title', weight: 3 },
-    { name: 'subtitle', weight: 2 },
-    { name: 'tags', weight: 2 },
-    { name: 'text', weight: 1 },
+    { name: 'title', weight: 5 },
+    { name: 'tags', weight: 3 },
+    { name: 'subtitle', weight: 1.5 },
+    { name: 'text', weight: 0.5 },
   ],
 }
 
@@ -111,37 +156,73 @@ function fallback() {
     methods: featuredMethods.slice(0, 3).map((m) => ({ item: methodIndex.find((d) => d.id === m.id) })).filter((r) => r.item),
     linux: featuredCommands.linux.slice(0, 3).map((c) => ({ item: findCmd(c.id) })).filter((r) => r.item),
     git: featuredCommands.git.slice(0, 3).map((c) => ({ item: findCmd(c.id) })).filter((r) => r.item),
+    curl: featuredCommands.curl.slice(0, 3).map((c) => ({ item: findCmd(c.id) })).filter((r) => r.item),
   }
 }
 
-// 标题命中优先：Fuse 的分数只看整体相似度，短查询容易让正文里偶发的字母组合排到前面。
-// 这里对每组结果做一次稳定重排：标题包含查询词 > 标签命中 > 其余，再按 Fuse 分数升序。
-function rankHits(hits, q) {
-  const ql = q.toLowerCase()
-  const weight = (r) => {
-    const title = String(r.item.title || '').toLowerCase()
-    const tags = (r.item.tags || []).map((t) => String(t).toLowerCase())
-    if (title === ql) return 0
-    if (title.includes(ql)) return 1
-    if (tags.some((t) => t.includes(ql))) return 2
-    return 3
+// Split on whitespace and between Han/Latin runs, so e.g. "Spring事务" means Spring AND 事务.
+// Keep Java names and dotted package names together; prevent punctuation-only input from indexing everything.
+function queryTerms(q) {
+  return [...new Set((q.match(/[@#]?[\p{Script=Han}]+|[@#]?[A-Za-z][A-Za-z0-9_.-]*|[0-9]+/gu) || [])
+    .map((term) => term.toLowerCase()))].slice(0, 8)
+}
+
+function rankHits(hits, q, terms) {
+  const exact = q.toLowerCase()
+  const weight = ({ item }) => {
+    const title = String(item.title || '').toLowerCase()
+    const tags = (item.tags || []).map((tag) => String(tag).toLowerCase())
+    if (title === exact || title.replace(/^@/, '') === exact.replace(/^@/, '')) return 0
+    if (title.includes(exact)) return 1
+    if (terms.every((term) => title.includes(term))) return 2
+    if (tags.some((tag) => tag.includes(exact))) return 3
+    if (terms.every((term) => [title, ...tags].some((field) => field.includes(term)))) return 4
+    return 5
   }
   return [...hits].sort((a, b) => weight(a) - weight(b) || (a.score ?? 0) - (b.score ?? 0))
 }
 
+function searchHits(fuse, items, q, terms, limit) {
+  if (!terms.length) return []
+  // Fuse treats "foo bar" as one approximate phrase. With multiple terms,
+  // require literal AND across fields and let Fuse order the matching candidates.
+  const hits = fuse.search(terms[0])
+  const matches = hits.filter(({ item }) => {
+    const fields = [item.title, item.subtitle, ...(item.tags || []), item.text, item.id]
+      .map((field) => String(field || '').toLowerCase())
+    return terms.every((term) => fields.some((field) => field.includes(term)))
+  })
+  // Include literal hits omitted by Fuse's fuzzy threshold (e.g. an exact
+  // package name in a lower-weight field), while still enforcing AND.
+  const seen = new Set(hits.map((hit) => hit.refIndex))
+  for (let index = 0; index < items.length; index++) {
+    if (seen.has(index)) continue
+    const item = items[index]
+    const fields = [item.title, item.subtitle, ...(item.tags || []), item.text, item.id]
+      .map((field) => String(field || '').toLowerCase())
+    if (terms.every((term) => fields.some((field) => field.includes(term)))) {
+      matches.push({ item, refIndex: index, score: 1 })
+    }
+  }
+  return rankHits(matches, q, terms).slice(0, limit)
+}
+
 const results = computed(() => {
-  const q = query.value.trim()
+  const q = normalizeQuery(query.value)
   if (!q) return fallback()
+  const terms = queryTerms(q)
+  if (!terms.length) return { annotations: [], knowledge: [], topics: [], sql: [], methods: [], linux: [], git: [], curl: [] }
   ensureFuse()
-  const cmdHits = rankHits(cmdFuse.search(q, { limit: 10 }), q)
+  const cmdHits = searchHits(cmdFuse, cmdIndex, q, terms, cmdIndex.length)
   return {
-    annotations: rankHits(annFuse.search(q, { limit: 8 }), q),
-    knowledge: rankHits(knFuse.search(q, { limit: 5 }), q),
-    topics: rankHits(topicFuse.search(q, { limit: 6 }), q),
-    sql: rankHits(sqlFuse.search(q, { limit: 8 }), q),
-    methods: rankHits(methodFuse.search(q, { limit: 8 }), q),
-    linux: cmdHits.filter((r) => r.item.tool === 'linux').slice(0, 5),
-    git: cmdHits.filter((r) => r.item.tool === 'git').slice(0, 5),
+    annotations: searchHits(annFuse, annIndex, q, terms, 5),
+    knowledge: searchHits(knFuse, knIndex, q, terms, 3),
+    topics: searchHits(topicFuse, topicIndex, q, terms, 4),
+    sql: searchHits(sqlFuse, sqlIndex, q, terms, 5),
+    methods: searchHits(methodFuse, methodIndex, q, terms, 5),
+    linux: cmdHits.filter((r) => r.item.tool === 'linux').slice(0, 3),
+    git: cmdHits.filter((r) => r.item.tool === 'git').slice(0, 3),
+    curl: cmdHits.filter((r) => r.item.tool === 'curl').slice(0, 3),
   }
 })
 
@@ -153,6 +234,7 @@ const flatResults = computed(() => [
   ...results.value.methods.map((r) => r.item),
   ...results.value.linux.map((r) => r.item),
   ...results.value.git.map((r) => r.item),
+  ...results.value.curl.map((r) => r.item),
 ])
 
 function openSearch() {
@@ -164,5 +246,5 @@ function closeSearch() {
 }
 
 export function useSearch() {
-  return { open, query, results, flatResults, openSearch, closeSearch }
+  return { open, query, results, flatResults, openSearch, closeSearch, recentQueries, addRecentQuery, clearRecentQueries }
 }

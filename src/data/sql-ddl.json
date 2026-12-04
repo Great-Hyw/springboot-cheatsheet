@@ -13,7 +13,8 @@
         "DATABASE 和 SCHEMA 是同义词，两种写法效果完全一样",
         "IF NOT EXISTS 让库已存在时不报错，但不会校验已有库的字符集",
         "CHARACTER SET 决定库里表默认用的字符集，COLLATE 决定比较和排序规则",
-        "不写字符集时用服务端默认值，8.0 是 utf8mb4 / utf8mb4_0900_ai_ci"
+        "不写字符集时用服务端默认值，8.0 是 utf8mb4 / utf8mb4_0900_ai_ci",
+        "库已存在且没写 IF NOT EXISTS 时返回 1007（ER_DB_CREATE_EXISTS）"
       ],
       "examples": [
         {
@@ -38,6 +39,10 @@
         {
           "label": "MySQL 8.0 CREATE DATABASE 语法",
           "url": "https://dev.mysql.com/doc/refman/8.0/en/create-database.html"
+        },
+        {
+          "label": "MySQL 8.0 错误码参考",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/server-error-reference.html"
         }
       ],
       "tags": [
@@ -59,7 +64,8 @@
         "列定义按「列名 类型 约束」的顺序写，NOT NULL、DEFAULT、AUTO_INCREMENT 都是可选项",
         "主键、唯一键、普通索引和外键可以写在列定义后面，一次建表建齐",
         "IF NOT EXISTS 只防止表已存在时报错，不检查已有表结构是否一致",
-        "表的默认字符集取自库，可以在建表时用 DEFAULT CHARSET 覆盖"
+        "表的默认字符集取自库，可以在建表时用 DEFAULT CHARSET 覆盖",
+        "表已存在返回 1050；外键创建失败常见 1005 且 errno 150"
       ],
       "examples": [
         {
@@ -89,6 +95,10 @@
         {
           "label": "MySQL 8.0 CREATE TABLE 语法",
           "url": "https://dev.mysql.com/doc/refman/8.0/en/create-table.html"
+        },
+        {
+          "label": "MySQL 8.0 错误码参考",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/server-error-reference.html"
         }
       ],
       "tags": [
@@ -161,7 +171,8 @@
         "主键自动带唯一索引，并且主键列自动变成 NOT NULL",
         "一张表只能有一个 PRIMARY KEY，索引名固定叫 PRIMARY",
         "InnoDB 表数据按主键物理排列（聚簇索引），主键越长二级索引也越大",
-        "AUTO_INCREMENT 列必须被索引且不能有 DEFAULT，自增值从 1 开始"
+        "AUTO_INCREMENT 列必须被索引且不能有 DEFAULT，自增值从 1 开始",
+        "重复主键插入报 1062（ER_DUP_ENTRY），业务侧应先捕获再做去重"
       ],
       "examples": [
         {
@@ -191,6 +202,10 @@
         {
           "label": "MySQL 8.0 主键优化（聚簇索引）",
           "url": "https://dev.mysql.com/doc/refman/8.0/en/primary-key-optimization.html"
+        },
+        {
+          "label": "MySQL 8.0 错误码参考",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/server-error-reference.html"
         }
       ],
       "tags": [
@@ -212,7 +227,8 @@
         "NOT NULL 列不能写 NULL；DEFAULT 只在插入时没给该列才生效",
         "UNIQUE 允许出现多个 NULL，PRIMARY KEY 不允许 NULL，两者语义不同",
         "CHECK 约束从 8.0.16 起才会真正执行，之前版本只解析语法但会忽略",
-        "不显式命名时 MySQL 会自动生成约束名，显式命名要避免和已有约束冲突"
+        "不显式命名时 MySQL 会自动生成约束名，显式命名要避免和已有约束冲突",
+        "CHECK 约束不满足返回 3819（ER_CHECK_CONSTRAINT_VIOLATED），错误信息带约束名"
       ],
       "examples": [
         {
@@ -241,12 +257,12 @@
       ],
       "docs": [
         {
-          "label": "MySQL 8.0 CREATE TABLE 列约束",
-          "url": "https://dev.mysql.com/doc/refman/8.0/en/create-table.html"
-        },
-        {
           "label": "MySQL 8.0 CHECK 约束",
           "url": "https://dev.mysql.com/doc/refman/8.0/en/create-table-check-constraints.html"
+        },
+        {
+          "label": "MySQL 8.0 错误码参考",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/server-error-reference.html"
         }
       ],
       "tags": [
@@ -264,12 +280,13 @@
       "level": "进阶",
       "tagline": "把子表绑到父表，保证引用有效",
       "plain": "外键把子表的列绑到父表的主键或唯一键上，保证不会出现指向不存在父行的数据。它同时规定删除和更新父行时子表怎么办：级联、置空还是拒绝。外键由 InnoDB 强制检查，能挡住脏数据，但会给写入加锁和开销。",
-      "syntax": "FOREIGN KEY (<列名>) REFERENCES <父表> (<列名>)\n    [ON DELETE {RESTRICT | CASCADE | SET NULL | NO ACTION | SET DEFAULT}]\n    [ON UPDATE {RESTRICT | CASCADE | SET NULL | NO ACTION | SET DEFAULT}]",
+      "syntax": "FOREIGN KEY (<列名>) REFERENCES <父表> (<列名>)\n    [ON DELETE {RESTRICT | CASCADE | SET NULL | NO ACTION}]\n    [ON UPDATE {RESTRICT | CASCADE | SET NULL | NO ACTION | SET DEFAULT}]",
       "keyPoints": [
         "子表的外键列需要索引，没有合适索引时 InnoDB 会自动创建",
         "父表被引用的列必须有索引，通常就是主键或唯一键",
-        "ON DELETE / ON UPDATE 的动作有 RESTRICT、CASCADE、SET NULL、NO ACTION、SET DEFAULT",
-        "外键检查会给父子行加锁，高并发写入时要评估开销，导数据可临时 FOREIGN_KEY_CHECKS=0"
+        "ON DELETE / ON UPDATE 的动作有 RESTRICT、CASCADE、SET NULL、NO ACTION；SET DEFAULT 虽在语法中，但 InnoDB 不支持",
+        "外键检查会给父子行加锁，高并发写入时要评估开销，导数据可临时 FOREIGN_KEY_CHECKS=0",
+        "删父行被引用时报 1451、插子行找不到父行时报 1452，都是外键约束失败"
       ],
       "examples": [
         {
@@ -303,6 +320,10 @@
         {
           "label": "MySQL 8.0 外键约束",
           "url": "https://dev.mysql.com/doc/refman/8.0/en/create-table-foreign-keys.html"
+        },
+        {
+          "label": "MySQL 8.0 错误码参考",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/server-error-reference.html"
         }
       ],
       "tags": [
@@ -310,7 +331,7 @@
         "级联",
         "引用完整性"
       ],
-      "versionNote": "MySQL 8.0.16 起 FOREIGN KEY 后面的索引名会被忽略、约束名自动生成；要固定名字请用 CONSTRAINT 显式指定。"
+      "versionNote": "MySQL 8.0.16 起，FOREIGN KEY 后面可选的索引名不再用于命名索引；要固定约束名请用 CONSTRAINT <名称> 显式指定。InnoDB 不支持 ON DELETE / ON UPDATE 的 SET DEFAULT 动作（解析阶段接受、执行时拒绝）。"
     },
     {
       "id": "sql-alter-table",
@@ -324,7 +345,8 @@
         "一条 ALTER TABLE 可用逗号合并多个操作，只重建或扫描一次表",
         "不指定 ALGORITHM 时优先 INSTANT，其次 INPLACE，都不支持才用 COPY",
         "加列自 8.0.12、删列自 8.0.29 起默认走 INSTANT；改列类型仍会重建整张表",
-        "DROP COLUMN 会永久删掉该列数据，执行前先备份并确认没有代码还在读它"
+        "DROP COLUMN 会永久删掉该列数据，执行前先备份并确认没有代码还在读它",
+        "指定不支持的 ALGORITHM 返回 1846，需换 INPLACE/COPY 并评估锁表"
       ],
       "examples": [
         {
@@ -358,6 +380,10 @@
         {
           "label": "MySQL 8.0 ALTER TABLE 语法",
           "url": "https://dev.mysql.com/doc/refman/8.0/en/alter-table.html"
+        },
+        {
+          "label": "MySQL 8.0 错误码参考",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/server-error-reference.html"
         }
       ],
       "tags": [
@@ -379,7 +405,8 @@
         "一次删表会移除表定义和所有数据，事务 ROLLBACK 也救不回来",
         "IF EXISTS 让表不存在时不报错，适合放在初始化或迁移脚本里",
         "RESTRICT 和 CASCADE 在 MySQL 里只是兼容写法，实际什么也不做",
-        "加 TEMPORARY 只删临时表，可避免误删同名正式表"
+        "加 TEMPORARY 只删临时表，不会隐式提交当前事务，但临时表被删除后也不能用 ROLLBACK 恢复",
+        "表不存在又没写 IF EXISTS 时返回 1051（ER_BAD_TABLE_ERROR）"
       ],
       "examples": [
         {
@@ -396,9 +423,9 @@
         }
       ],
       "pitfalls": [
-        "没写 IF EXISTS 时表不存在会报错；多表删除中途失败可能只删掉一部分",
+        "没写 IF EXISTS 时表不存在会报错；MySQL 8.0 多表 DROP TABLE 只有在所有表都使用支持原子 DDL 的存储引擎（如 InnoDB）时才整体原子，混用不支持的引擎可能部分删除",
         "有外键引用的父表不能直接删，要先删子表或先去掉外键",
-        "DROP TABLE 属于 DDL 会隐式提交当前事务，在事务里删表回滚无效"
+        "普通 DROP TABLE 会隐式提交当前事务且无法回滚；DROP TEMPORARY TABLE 不会隐式提交，但删除临时表这一操作也无法回滚"
       ],
       "related": [
         "sql-create-table",
@@ -409,6 +436,10 @@
         {
           "label": "MySQL 8.0 DROP TABLE 语法",
           "url": "https://dev.mysql.com/doc/refman/8.0/en/drop-table.html"
+        },
+        {
+          "label": "MySQL 8.0 错误码参考",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/server-error-reference.html"
         }
       ],
       "tags": [
@@ -540,7 +571,8 @@
         "普通索引允许重复值，UNIQUE INDEX 额外保证列值唯一",
         "索引名在同一张表内唯一，建议用 idx_表名_列名 这类可读命名",
         "建索引会读全表并排序，大表要在低峰建；8.0 支持 ALGORITHM=INPLACE 减少阻塞",
-        "InnoDB 二级索引的叶子节点存主键值，查到索引后还要回表取其他列"
+        "InnoDB 二级索引的叶子节点存主键值，查到索引后还要回表取其他列",
+        "索引名重复返回 1061、列不存在返回 1072，先 SHOW INDEX 查重名"
       ],
       "examples": [
         {
@@ -570,6 +602,10 @@
         {
           "label": "MySQL 8.0 CREATE INDEX 语法",
           "url": "https://dev.mysql.com/doc/refman/8.0/en/create-index.html"
+        },
+        {
+          "label": "MySQL 8.0 错误码参考",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/server-error-reference.html"
         }
       ],
       "tags": [
@@ -585,13 +621,13 @@
       "name": "COMPOSITE INDEX",
       "level": "进阶",
       "tagline": "多列放进一个索引，按最左前缀生效",
-      "plain": "组合索引把多列放进同一个索引，适合一条查询里经常一起出现的条件，比如先按 user_id 再按 status。它遵循最左前缀：查询条件要从第一列开始连续用上才能命中后面的列，跳过前面的列就用不上。",
-      "syntax": "COMPOSITE INDEX（组合索引）的建法：\nCREATE [UNIQUE] INDEX <索引名> ON <表名> (<列1>, <列2>, ...);\n查询条件必须从最左列开始连续用到索引列才能命中",
+      "plain": "组合索引把多列放进同一个索引，适合一条查询里经常一起出现的条件，比如先按 user_id 再按 status。通常要从最左列开始才能高效进行索引定位；跳过最左列时，仍可能扫描索引，MySQL 8.0.13 起在满足条件时还可能选择索引跳跃扫描（skip scan），应以 EXPLAIN 为准。",
+      "syntax": "COMPOSITE INDEX（组合索引）的建法：\nCREATE [UNIQUE] INDEX <索引名> ON <表名> (<列1>, <列2>, ...);\n常规索引范围查找遵循最左前缀；是否采用索引扫描或 skip scan 取决于查询条件与优化器",
       "keyPoints": [
-        "组合索引 (a, b, c) 能以 (a)、(a, b)、(a, b, c) 作为查找前缀，单查 b 或 (b, c) 不行",
+        "组合索引 (a, b, c) 常规范围查找能以 (a)、(a, b)、(a, b, c) 为前缀；单查 b 不满足常规最左前缀，但不等于索引必然失效",
         "列顺序按查询频率和区分度定：最常用、等值条件多的列放最左边",
         "一个组合索引可以同时服务 WHERE、ORDER BY 和覆盖索引，比多个单列索引更省",
-        "对最左列用范围条件（>、<、BETWEEN）时，等值列只能当过滤条件，没法再用于定位"
+        "对某一列用范围条件（>、<、BETWEEN）后，它右侧的列只能当过滤条件，没法再用于索引定位或排序"
       ],
       "examples": [
         {
@@ -607,13 +643,13 @@
           "sql": "EXPLAIN SELECT * FROM demo_composite WHERE user_id = 1;"
         },
         {
-          "desc": "只查 status 跳过最左列，索引失效走全表扫描",
+          "desc": "只按 status 过滤时不满足常规最左前缀；用 EXPLAIN 查看实际访问路径",
           "sql": "EXPLAIN SELECT * FROM demo_composite WHERE status = 'paid';"
         }
       ],
       "pitfalls": [
-        "组合索引 (user_id, status) 下只写 status = 'paid' 用不上索引，执行计划会变成全表扫描",
-        "把区分度最低的列放最左，索引过滤效果很差，等于白建",
+        "只按 status 过滤不满足 (user_id, status) 的常规最左前缀定位，但优化器仍可能选全索引扫描；MySQL 8.0.13 起，满足单表、覆盖索引、合适范围谓词等限制时也可能用 skip scan。SELECT * 若包含索引外的 amount 列则不满足覆盖要求；检查 EXPLAIN，别断言必然全表扫描",
+        "最左列应优先选等值查询最常用、区分度较高的列；几乎不用于过滤的列放最左，等于白建",
         "已经有 (a, b) 组合索引时再单独建 (a) 属于冗余，只会拖慢写入"
       ],
       "related": [
@@ -647,7 +683,7 @@
         "type 表示访问类型，从好到坏常见为 const、eq_ref、ref、range、index、ALL，ALL 是全表扫描",
         "possible_keys 是候选索引，key 是实际选中的索引；key 为 NULL 说明这次没走索引",
         "rows 是估算需要检查的行数，不是返回行数；filtered 是条件过滤后剩下的百分比",
-        "Extra 里 Using index 是覆盖索引，Using where 是回表后再过滤，Using filesort 和 Using temporary 往往要优化"
+        "Extra 里 Using index 是覆盖索引；Using where 表示存储引擎返回行后服务器还要再过滤；Using filesort 和 Using temporary 往往要优化"
       ],
       "examples": [
         {
@@ -812,7 +848,7 @@
         "USE INDEX 限定候选索引，但条件本身用不上时仍会退化成全表扫描",
         "IGNORE INDEX 用来排除走错索引的情况，比 FORCE INDEX 温和",
         "FORCE INDEX 假定全表扫描非常昂贵，能走索引就尽量走索引",
-        "8.0.20 起推荐使用 JOIN_INDEX、NO_INDEX 等优化器 hint 替代旧式索引提示"
+        "8.0.20 起新增 JOIN_INDEX、NO_INDEX 等 index-level 优化器 hint，可作为旧式索引提示的替代写法"
       ],
       "examples": [
         {
@@ -918,7 +954,8 @@
         "START TRANSACTION 或 BEGIN 开启事务，事务进行期间 autocommit 相当于关闭",
         "结束必须 COMMIT 或 ROLLBACK，连接断开时未提交的事务会被回滚",
         "READ ONLY 开启只读事务，适合只读报表，事务里修改正式表会被拒绝（临时表除外）",
-        "WITH CONSISTENT SNAPSHOT 在事务开始时就建立一致性快照"
+        "WITH CONSISTENT SNAPSHOT 在事务开始时就建立一致性快照",
+        "死锁时返回 1213 并回滚整个事务，应用要重跑整个事务而不是单条语句"
       ],
       "examples": [
         {
@@ -948,6 +985,10 @@
         {
           "label": "MySQL 8.0 START TRANSACTION / COMMIT / ROLLBACK",
           "url": "https://dev.mysql.com/doc/refman/8.0/en/commit.html"
+        },
+        {
+          "label": "MySQL 8.0 错误码参考",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/server-error-reference.html"
         }
       ],
       "tags": [
@@ -1075,7 +1116,7 @@
         "InnoDB 默认隔离级别是 REPEATABLE READ，用 MVCC 快照读保证同一事务内结果稳定",
         "READ COMMITTED 每条语句新建快照，能读到别人新提交的值，同一事务两次查可能不同",
         "SET TRANSACTION 不带 SESSION 或 GLOBAL 时只对下一条事务生效",
-        "隔离级别只影响读行为，死锁由写操作的加锁顺序产生，调级别不能消除死锁"
+        "隔离级别主要影响读一致性；REPEATABLE READ 的间隙锁等也会改变加锁范围，但死锁根源仍是加锁顺序/冲突，调级别不能消除死锁"
       ],
       "examples": [
         {
@@ -1130,7 +1171,8 @@
         "FOR UPDATE 对扫描到的索引记录加排他锁，其他事务的 UPDATE、FOR UPDATE 会被阻塞",
         "锁在事务 COMMIT 或 ROLLBACK 时释放，自动提交模式下语句结束就释放",
         "必须显式开启事务（START TRANSACTION 或 autocommit=0）锁才有意义",
-        "NOWAIT 拿不到锁立刻报错，SKIP LOCKED 跳过已锁行，适合队列抢任务"
+        "NOWAIT 拿不到锁立刻报错，SKIP LOCKED 跳过已锁行，适合队列抢任务",
+        "等锁超时返回 1205，NOWAIT 立即冲突返回 3572（ER_LOCK_NOWAIT）"
       ],
       "examples": [
         {
@@ -1161,6 +1203,10 @@
         {
           "label": "MySQL 8.0 加锁读（FOR UPDATE / FOR SHARE）",
           "url": "https://dev.mysql.com/doc/refman/8.0/en/innodb-locking-reads.html"
+        },
+        {
+          "label": "MySQL 8.0 错误码参考",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/server-error-reference.html"
         }
       ],
       "tags": [

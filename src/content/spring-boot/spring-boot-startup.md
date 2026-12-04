@@ -130,13 +130,24 @@ spring.main.keep-alive=true
 
 ### 排查启动慢：先量出阶段耗时再动手
 
-启动优化最常见的错误是上来就开全局懒加载，把启动问题换成运行时的偶发超时。正确顺序是先建立基线，看耗时分布，再针对具体阶段处理。
+启动优化最常见的错误是上来就开全局懒加载，把启动问题换成运行时的偶发超时。正确顺序是先建立基线，拿到分阶段耗时，再针对具体阶段处理：`spring.main.log-startup-info` 只打印应用与环境信息，量不了阶段耗时，需要分阶段数据时用 `ApplicationStartup` 的缓冲实现。
 
-```bash
-# 先记录当前总启动耗时作为基线，任何改动都要和这个数对比
-time java -jar order-service.jar --spring.main.log-startup-info=true
-# 打开 debug 能看到自动配置的匹配结果与 Bean 装配顺序，定位慢在哪一层
-java -jar order-service.jar --debug
+```java
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.metrics.buffering.BufferingApplicationStartup;
+
+@SpringBootApplication
+public class OrderServiceApplication {
+
+    public static void main(String[] args) {
+        SpringApplication app = new SpringApplication(OrderServiceApplication.class);
+        // 缓冲启动记录器会收集各阶段步骤耗时，最多保留 2048 条
+        app.setApplicationStartup(new BufferingApplicationStartup(2048));
+        // 启动后可从 /actuator/startup 读取这份分阶段数据，先看哪一段最慢再动手优化
+        app.run(args);
+    }
+}
 ```
 
 ## 底层它是干嘛的
@@ -157,3 +168,4 @@ java -jar order-service.jar --debug
 - **现象**：启动时报循环依赖，本地却时好时坏。**原因**：生产与本地加载的 Bean 集合不同，某个组合才触发环；有人为了跑通临时开了允许循环依赖。**修法**：定位到环上的两个 Bean，用构造器注入或拆出中间组件打破，别长期打开 `spring.main.allow-circular-references`。
 - **现象**：Runner 里调用下游服务全部超时。**原因**：Runner 在端口监听之前执行，网关或注册中心还没把流量准备好。**修法**：把依赖外部可达性的动作挪到 `ApplicationReadyEvent` 监听器里。
 - **现象**：改了启动配置却没生效，日志照旧。**原因**：启动信息日志被关掉了，看不到实际环境，或者属性写在了不生效的 profile 文件里。**修法**：先确认 `spring.main.log-startup-info` 没被关，再核对激活的 profile 是否正确。
+- **现象**：ApplicationRunner 里的初始化逻辑失败，应用启动直接失败。**原因**：Runner 抛出的异常被包装成 `IllegalStateException: Failed to execute ApplicationRunner`，启动随之中止。**修法**：Runner 只做非关键预热并自行捕获异常记日志；必须成功才能对外服务的逻辑留在启动失败语义里，不要吞掉。

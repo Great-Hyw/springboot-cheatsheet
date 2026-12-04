@@ -92,9 +92,18 @@ function utilityLinks(favoriteTotal) {
     {
       id: 'commands',
       label: '命令速查',
-      desc: 'Linux 与 Git 命令',
+      desc: 'Linux、Git 与 cURL 命令',
       to: '/commands',
       count: commandStats.total,
+      color: 'var(--type-utility)',
+      note: '',
+    },
+    {
+      id: 'curl',
+      label: 'cURL 速查',
+      desc: 'HTTP 请求与调试命令',
+      to: '/commands/curl',
+      count: commandStats.byTool?.curl || 0,
       color: 'var(--type-utility)',
       note: '',
     },
@@ -221,8 +230,8 @@ function buildNavModel(favoriteTotal) {
       label: '速查工具',
       type: 'utility',
       count: 0,
-      // 收藏单独放侧栏底部，这里只留四个速查入口
-      links: utility.filter((l) => ['annotations', 'sql', 'methods', 'commands'].includes(l.id)),
+      // 收藏单独放侧栏底部，cURL 保留独立入口便于快速定位。
+      links: utility.filter((l) => ['annotations', 'sql', 'methods', 'commands', 'curl'].includes(l.id)),
     },
   ]
 
@@ -250,6 +259,7 @@ export function isLinkActive(link, path) {
   if (!link || !link.to) return false
   const to = String(link.to)
   if (link.match === 'exact') return path === to
+  if (link.id === 'commands' && path.startsWith('/commands/curl')) return false
   if (path === to) return true
   return path.startsWith(to.endsWith('/') ? to : `${to}/`)
 }

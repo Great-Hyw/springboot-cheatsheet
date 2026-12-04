@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "tool": "topics-audit/audit.mjs",
-  "generatedAt": "2026-11-26T15:29:36.596Z",
+  "generatedAt": "2026-12-03T11:05:43.735Z",
   "options": {
     "dataDir": "src/data",
     "json": "tools/topics-audit/report.json",
@@ -20,11 +20,12 @@
     "filesExpected": 4,
     "items": 37,
     "errors": 0,
-    "warnings": 0,
-    "infos": 2,
-    "verdict": "pass",
+    "warnings": 6,
+    "infos": 1,
+    "verdict": "review-warnings",
     "byCode": {
-      "ANSWER_SENTENCE_COUNT": 2
+      "ANSWER_SENTENCE_COUNT": 1,
+      "UNKNOWN_TOPIC_FILE": 6
     },
     "linkChecks": {
       "enabled": false,
@@ -186,16 +187,56 @@
       "code": "ANSWER_SENTENCE_COUNT",
       "topic": "interview",
       "file": "topics-interview.json",
-      "id": "interview-mvc-request-flow",
-      "message": "topics-interview.json items[5]: 「一句话答案」句数 1（规范 2–4 句左右，1 句=1 标点）"
-    },
-    {
-      "severity": "info",
-      "code": "ANSWER_SENTENCE_COUNT",
-      "topic": "interview",
-      "file": "topics-interview.json",
       "id": "interview-filter-interceptor",
       "message": "topics-interview.json items[9]: 「一句话答案」句数 1（规范 2–4 句左右，1 句=1 标点）"
+    },
+    {
+      "severity": "warning",
+      "code": "UNKNOWN_TOPIC_FILE",
+      "topic": null,
+      "file": "topics-java-a.json",
+      "id": null,
+      "message": "发现未在规范内的专题文件：topics-java-a.json"
+    },
+    {
+      "severity": "warning",
+      "code": "UNKNOWN_TOPIC_FILE",
+      "topic": null,
+      "file": "topics-java-b.json",
+      "id": null,
+      "message": "发现未在规范内的专题文件：topics-java-b.json"
+    },
+    {
+      "severity": "warning",
+      "code": "UNKNOWN_TOPIC_FILE",
+      "topic": null,
+      "file": "topics-project-a.json",
+      "id": null,
+      "message": "发现未在规范内的专题文件：topics-project-a.json"
+    },
+    {
+      "severity": "warning",
+      "code": "UNKNOWN_TOPIC_FILE",
+      "topic": null,
+      "file": "topics-project-b.json",
+      "id": null,
+      "message": "发现未在规范内的专题文件：topics-project-b.json"
+    },
+    {
+      "severity": "warning",
+      "code": "UNKNOWN_TOPIC_FILE",
+      "topic": null,
+      "file": "topics-structure-a.json",
+      "id": null,
+      "message": "发现未在规范内的专题文件：topics-structure-a.json"
+    },
+    {
+      "severity": "warning",
+      "code": "UNKNOWN_TOPIC_FILE",
+      "topic": null,
+      "file": "topics-structure-b.json",
+      "id": null,
+      "message": "发现未在规范内的专题文件：topics-structure-b.json"
     }
   ]
 }

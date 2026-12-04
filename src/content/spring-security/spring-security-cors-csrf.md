@@ -120,7 +120,7 @@ public class CsrfConfig {
                 .csrf(csrf -> csrf
                         // 令牌写入 XSRF-TOKEN Cookie；withHttpOnlyFalse 允许前端脚本读取
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-                        // 每个请求重新加载令牌，避免前端缓存到已经过期的值
+                        // SPA 显式用基础处理器，Cookie 里放原始令牌值，前端读出来直接回填请求头
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()));
         return http.build();
     }

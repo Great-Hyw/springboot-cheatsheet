@@ -56,7 +56,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 @Component
-@Order(1)                                     // 数值小的先执行，鉴权要排在日志和跨域之后
+@Order(1)                                     // 数值小的先执行：跨域和日志要更早，鉴权放在它们之后就要调大这个值
 public class AuthFilter extends OncePerRequestFilter {
 
     @Override
@@ -165,7 +165,7 @@ Filter 是 Servlet 规范的组件，容器在创建 `DispatcherServlet` 之前�
 - **`preHandle` 返回 false 后还会执行 `afterCompletion` 吗？** 本拦截器不会，只有 `preHandle` 返回 true 的拦截器才会进 `afterCompletion`，并且是逆序执行。
 - **拦截器会拦静态资源吗？** 会，静态资源同样走 `HandlerMapping`，配 `/**` 就会连静态文件一起拦，通常要排除掉。
 - **为什么官方不建议用拦截器做安全层？** 它只覆盖进入 MVC 的请求，异步派发、错误派发等路径可能绕过；安全逻辑应该放在 Filter 或 Spring Security 里。
-- **`HandlerInterceptor` 和 `WebRequestInterceptor` 区别？** 后者面向更抽象的 `WebRequest`，能参与视图渲染阶段，接口开发里几乎用不到，知道存在即可。
+- **`HandlerInterceptor` 和 `WebRequestInterceptor` 区别？** 后者面向更抽象的 `WebRequest`，能在后置阶段参与视图渲染前的处理，接口开发里几乎用不到，知道存在即可。
 
 ## 别踩的坑
 
@@ -173,3 +173,4 @@ Filter 是 Servlet 规范的组件，容器在创建 `DispatcherServlet` 之前�
 - **拦截器改了响应头但前端没收到**：现象是 `postHandle` 里 `setHeader` 前端看不到。原因是 `@ResponseBody` 的响应在 `HandlerAdapter` 内就已经提交，后置阶段太晚。修法是改用 `ResponseBodyAdvice` 或 Filter 在提交前改。
 - **两个 Filter 顺序反了导致鉴权失效**：现象是跨域 Filter 先返回了 401，浏览器的预检直接失败。原因是 `@Order` 数值配反了，跨域必须早于鉴权。修法是显式标注 `@Order` 并让跨域那个数值更小。
 - **`excludePathPatterns` 写了却仍被拦**：现象是登录接口依然要求 token。原因是路径没带 `context-path` 前缀，或者结尾多写了斜杠导致匹配不上。修法是打印实际请求 URI 后逐字核对模式。
+- **异步接口的 Filter 不生效**：现象是 `Callable`/`DeferredResult` 接口在异步阶段绕过了鉴权 Filter。原因是 `OncePerRequestFilter` 默认跳过 ASYNC dispatch（`shouldNotFilterAsyncDispatch()` 返回 true），异步分发时不再执行。修法是在该 Filter 里重写 `shouldNotFilterAsyncDispatch()` 返回 false，确认二次执行逻辑幂等。

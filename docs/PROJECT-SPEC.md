@@ -1,5 +1,7 @@
 # 项目实例契约 v2（全栈完整项目）
 
+> 发布前同时遵守[全站内容发布门槛（§1.1）](./CONTENT-SPEC.md#publication-gate)；本文规定本模块的数据格式、示例结构和专项校验。
+
 本文件是「Spring Boot Web 项目实例」第五分块与示例工程 `examples/task-board/` 的唯一契约。任何人（builder / writer / QA）先读本文件再动手。上一版单后端 API 契约已废弃，v2 是**可运行的全栈项目**：Spring Boot 后端 + Vue 3 前端 + JWT 鉴权 + Flyway 迁移 + Docker Compose 一键启动。
 
 ## 1. 交付物与目录

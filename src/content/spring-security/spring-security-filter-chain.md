@@ -155,14 +155,34 @@ Spring Security 6 默认用 `SecurityContextHolderFilter`，它只从 `SecurityC
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+@Configuration
+class LoginConfig {
+
+    // AuthenticationManager 不会自动成为 Bean，要从 AuthenticationConfiguration 取出来手动声明
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
+    }
+
+    // 仓库同理：声明成 Bean 才能注入，这里用会话仓库承接登录态
+    @Bean
+    public SecurityContextRepository securityContextRepository() {
+        return new HttpSessionSecurityContextRepository();
+    }
+}
 
 @RestController
 public class LoginController {
@@ -170,7 +190,7 @@ public class LoginController {
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
 
-    // 两个协作对象都由 Spring Security 自动配置提供，构造器注入即可
+    // 两个协作对象由上面的配置类提供，构造器注入即可
     public LoginController(AuthenticationManager authenticationManager,
                            SecurityContextRepository securityContextRepository) {
         this.authenticationManager = authenticationManager;

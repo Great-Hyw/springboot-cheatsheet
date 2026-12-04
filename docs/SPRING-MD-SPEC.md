@@ -1,6 +1,8 @@
 # Spring 全家桶内容规范（Markdown，v5）
 
-本文件是「Spring 全家桶」36 篇 Markdown 的唯一写作契约，校验脚本 `scripts/check-spring-md.mjs` 按本文件实现。写作前先读 `docs/TOPIC-SPEC.md` §2（文风）、§4（红线）、§5（来源白名单），本文在其基础上补充结构、配置与示例要求。
+> 发布前同时遵守[全站内容发布门槛（§1.1）](./CONTENT-SPEC.md#publication-gate)；本文规定本模块的数据格式、示例结构和专项校验。
+
+本文件是「Spring 全家桶」37 篇 Markdown 的写作契约，校验脚本 `scripts/check-spring-md.mjs` 按本文件实现。写作前先读 `docs/TOPIC-SPEC.md` §2（文风）、§4（红线）、§5（来源白名单），本文在其基础上补充结构、配置与示例要求。
 
 ## v5 改版要点（来自用户反馈，必须逐条落实）
 
@@ -11,7 +13,7 @@
 
 ## 1. 目标与范围
 
-6 个专题共 36 篇，放在站点「Spring 全家桶」线里：
+6 个专题共 37 篇，放在站点「Spring 全家桶」线里：
 
 | topic id | 专题名 | 篇数 | 内容边界 |
 | --- | --- | --- | --- |
@@ -19,7 +21,7 @@
 | spring-boot | Spring Boot | 6 | 自动配置、Starter、配置绑定、启动流程、Actuator、条件装配 |
 | spring-mvc | Spring MVC | 6 | DispatcherServlet、参数绑定、异常处理、拦截器/Filter、参数校验、内容协商 |
 | spring-cloud | Spring Cloud | 7 | 注册发现、配置中心、OpenFeign、Gateway、熔断限流、分布式事务、负载均衡 |
-| spring-security | Spring Security | 5 | 过滤器链、认证授权、JWT、OAuth2/OIDC、CORS/CSRF |
+| spring-security | Spring Security | 6 | 过滤器链、认证授权、JWT、OAuth2/OIDC、CORS/CSRF、密码存储与数据加密 |
 | spring-data | Spring Data | 6 | JPA、MyBatis、事务传播、Redis、Spring Cache、JdbcTemplate |
 
 与既有分块的边界：`interview` 分块是「Spring 面试题」清单，`java` 分块只写 Java SE；本线写**全家桶的知识体系与配置方式**，同一篇不要照搬既有 topics-*.json 正文（禁止 20 字以上连续重合）。
@@ -136,7 +138,7 @@ related:
 
 至少 3 条无序列表项，每条必须同时包含 **现象**、**原因**、**修法** 三个要素（可用 `**现象**…**原因**…**修法**…` 格式）。写真实的坑，不写「注意配置错误」这种正确的废话。
 
-## 5. 篇目清单（36 篇，id 与标题不可改）
+## 5. 篇目清单（37 篇；原有 36 篇 id 保持不变）
 
 > 每篇的「必须覆盖」既包括知识点，也包括配置与示例要求；写作时逐项对照，宁多勿漏。
 
@@ -185,7 +187,7 @@ related:
 | spring-cloud-distributed-tx | 分布式事务：Seata AT 与最终一致 | 进阶 | 2PC/TCC/Saga/本地消息表；AT 的全局锁与回滚；什么时候不该用强一致；配置清单含 `seata.tx-service-group`、`seata.service.vgroup-mapping.*`、`seata.registry.type`、`@GlobalTransactional`、本地消息表关键字段；示例给 `@GlobalTransactional` 方法 + 消息表补偿 |
 | spring-cloud-load-balancer | 客户端负载均衡：实例怎么选、怎么换策略 | 进阶 | `LoadBalancerClient` 与 `ReactorLoadBalancer`；轮询/随机/权重；与 OpenFeign、Gateway 的集成；健康实例过滤；配置清单含 `spring.cloud.loadbalancer.cache.ttl`、`spring.cloud.loadbalancer.health-check.*`、`spring.cloud.loadbalancer.retry.*`、`spring.cloud.loadbalancer.nacos.enabled`、`@LoadBalancerClient`；示例给自定义 `ReactorLoadBalancer` 或配置类 |
 
-### spring-security（5）
+### spring-security（6）
 
 | id | title | level | 必须覆盖 |
 | --- | --- | --- | --- |
@@ -194,6 +196,7 @@ related:
 | spring-security-jwt | JWT：无状态登录与刷新令牌 | 进阶 | 签名/过期/续期；过滤器校验；注销与黑名单；不要往 JWT 塞敏感信息；配置清单含 `jwt.secret`/`jwt.expiration` 这类业务配置（标注为自定义）、`spring.security.oauth2.resourceserver.jwt.*`、`SessionCreationPolicy.STATELESS`；示例给 JWT 过滤器 + 无状态链 |
 | spring-security-oauth2 | OAuth2 / OIDC：授权码流程与资源服务器 | 进阶 | 四种授权模式取舍；授权码 + PKCE；资源服务器校验 JWT；scope 与角色；配置清单含 `spring.security.oauth2.client.registration.*`（client-id/client-secret/scope/redirect-uri/authorization-grant-type）、`spring.security.oauth2.client.provider.*`、`spring.security.oauth2.resourceserver.jwt.issuer-uri/jwk-set-uri`、`@EnableMethodSecurity`；示例给 client 配置 + resource server 配置 |
 | spring-security-cors-csrf | CORS 与 CSRF：前后端分离怎么配才安全 | 进阶 | `CorsConfigurationSource` 与预检请求；CSRF 何时开启/关闭；`CookieCsrfTokenRepository`；SameSite Cookie；JWT 场景下的取舍；配置清单含 `@CrossOrigin`、`CorsConfiguration`（allowedOrigins/allowedMethods/allowedHeaders/allowCredentials/maxAge）、`server.servlet.session.cookie.same-site`、`csrf(csrf -> csrf.disable())`、`CookieCsrfTokenRepository.withHttpOnlyFalse()`；示例给 CORS 配置 + CSRF 取舍 |
+| spring-security-cryptography | Spring 下的密码存储与数据加密 | 进阶 | Spring Security `PasswordEncoder` 单向哈希与委托迁移；`Encryptors.stronger` AES-GCM 可逆字段加密；`KeyGenerators` 生成盐；Spring Boot 3.5 SSL Bundle 配置 TLS；明确密钥保管与边界 |
 
 ### spring-data（6）
 
@@ -220,6 +223,6 @@ related:
 
 - 只写自己 topic 目录下的 `.md` 文件；完成后在仓库根目录运行：
   `node scripts/check-spring-md.mjs --dir src/content/<topic>`，必须 0 错误、0 未知属性警告。
-- 再跑 `node scripts/check-spring-md.mjs --strict`（36 篇齐全）与 `node scripts/validate-topics.mjs`（不破坏既有专题校验）。
+- 再跑 `node scripts/check-spring-md.mjs --strict`（37 篇齐全）与 `node scripts/validate-topics.mjs`（不破坏既有专题校验）。
 - 逐条核对 `sources` 链接能打开（HTTP 200），配置表属性名在 `tmp/all-props35.txt`（Boot）或对应官方文档里存在。
 - 完成后向 Lead 汇报：文件清单、每篇 CJK 字数、示例围栏数量、配置表行数、sources 状态、存疑点。

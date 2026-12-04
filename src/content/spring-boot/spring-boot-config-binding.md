@@ -33,7 +33,7 @@ related:
 | `@DefaultValue` | 无 | 给构造器或 record 参数指定默认值 | 只在构造器绑定里有意义，字段绑定用字段初始值 |
 | `@NotBlank` | 无 | 约束字符串非空且非纯空白 | 校验失败抛异常，应用启动失败 |
 | `spring.config.import` | 无 | 声明额外导入的配置文件 | Boot 2.4 起用它替代 profile 拼路径，导入失败默认报错 |
-| `spring.config.location` | 无 | 指定配置文件位置，替换默认搜索路径 | 元数据由注解处理器坐标 `spring-boot-configuration-processor` 生成，只影响 IDE 补全 |
+| `spring.config.location` | 无 | 指定配置文件位置，替换默认搜索路径 | 逗号分隔多个位置；只想追加而保留默认路径时用 `spring.config.additional-location` |
 | `ignoreUnknownFields` | true | 绑定类上没有的配置项是否忽略 | 改成 false 可开启严格模式，把多余的键当错误 |
 | `ignoreInvalidFields` | false | 类型转换失败是否忽略 | 保持默认值，写错类型就应该启动失败 |
 
@@ -177,3 +177,4 @@ spring:
 - **现象**：`@Validated` 加了，配置写错却照样启动成功。**原因**：缺少 `spring-boot-starter-validation` 依赖，或者校验注解来自错误的包。**修法**：补上校验 starter，确认 `@NotBlank`、`@Min` 来自 `jakarta.validation.constraints`。
 - **现象**：环境变量里配了值却绑不进去，字段还是默认值。**原因**：环境变量名的大小写与分隔符和宽松绑定规则对不上，或前缀在环境变量里被错误地拆成了别的层级。**修法**：环境变量用全大写、下划线分隔，比如 `APP_PAY_CHANNEL_ID` 对应 `app.pay.channel-id`。
 - **现象**：拆出去的配置文件内容没生效，启动也没报错。**原因**：文件只在 `spring.config.import` 里写了一半，忘了 `optional:` 与否决定缺失时的行为，或者文件路径不在 classpath 上。**修法**：先用不带 optional 的写法让缺失暴露成启动失败，确认路径正确后再按需要加 optional。
+- **现象**：配置校验没过，启动失败，异常里只有一堆绑定错误。**原因**：`@Validated` 校验失败抛 `ConfigurationPropertiesBindException`，根因是 `BindValidationException`，消息形如 `Property: app.pay.timeout; Value: -1; Reason: must be greater than 0`。**修法**：按消息里的属性全名改配置值；校验消息太散时给字段补 `message`，别靠猜。

@@ -194,3 +194,4 @@ spring.cloud.nacos.discovery.cluster-name=SH-A
 - **现象**：跨网段调用超时，注册中心里显示的 IP 根本 ping 不通。**原因**：多网卡机器或容器注册了内网 IP，默认探测网卡选错了。**修法**：显式配置 `spring.cloud.nacos.discovery.ip` 或 `eureka.instance.prefer-ip-address=true` 加固定 IP。
 - **现象**：改完配置重启，调用方长时间还在往旧实例发请求。**原因**：客户端缓存和负载均衡缓存各有一份 TTL，刷新不同步。**修法**：只保留一层缓存并明确 TTL，配合主动健康检查缩短失效窗口。
 - **现象**：某些服务启动日志里没有注册记录，服务却能正常调用别人。**原因**：`register-enabled` 或 `register-with-eureka` 被关了，只发现不注册。**修法**：先确认这个开关是设计如此还是误配，纯调用方可以保留，被调用方必须打开。
+- **现象**：启动或心跳阶段刷 `Cannot execute request on any known server`。**原因**：Eureka 客户端连不上任意一台 Eureka Server（地址、端口、context-path 或安全认证不对），注册与续约都失败。**修法**：核对 `eureka.client.service-url.defaultZone` 完整地址与网络可达性；生产环境至少配两个地址避免单点。

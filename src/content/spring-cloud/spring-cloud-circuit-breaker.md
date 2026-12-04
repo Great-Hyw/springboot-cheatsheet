@@ -202,3 +202,4 @@ public class CouponService {
 - **配了 fallback 却还是抛异常**：现象是走不到兜底方法。原因是 fallback 方法签名不匹配（参数或异常类型对不上），或方法不是 public；修法是让参数列表与原方法一致并追加 Throwable，同时保持可访问性。
 - **Feign 开启熔断后全部超时**：现象是打开 `spring.cloud.openfeign.circuitbreaker.enabled` 后调用变慢。原因是 TimeLimiter 默认超时比 Feign 的 readTimeout 短，请求被提前中断；修法是让 TimeLimiter 略大于读超时，或给对应客户端单独配置。
 - **限流把整条链路限死**：现象是配置限流后正常用户也大量被拒。原因是 KeyResolver 返回固定值或按 IP 维度切得太粗；修法是按用户、租户或接口维度设计 key，并在压测中验证桶容量。
+- **fallback 找不到直接抛 `NoFallbackAvailableException`**：现象是下游失败后没有走到兜底，异常消息是 `No fallback available.`。原因是 fallback 方法不在同一个类、签名不匹配或返回类型不一致，框架按约定查找失败。修法是让 fallback 与原方法同返回类型、同参数并追加 `Throwable`，且放在同一个 bean 里。

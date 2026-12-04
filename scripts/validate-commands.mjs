@@ -30,6 +30,18 @@ const FILES = {
       { id: 'linux-disk', label: '磁盘与压缩', commands: [['df', 'linux-df'], ['du', 'linux-du'], ['tar', 'linux-tar'], ['gzip', 'linux-gzip'], ['zip', 'linux-zip'], ['unzip', 'linux-unzip']] }
     ]
   },
+  'commands-curl.json': {
+    tool: 'curl',
+    generatedBy: 'content-curl',
+    modules: [
+      { id: 'curl-request', label: '请求与响应', commands: [['curl', 'curl-get'], ['curl -G', 'curl-query'], ['curl -I', 'curl-head'], ['curl -H', 'curl-headers'], ['curl -X', 'curl-method']] },
+      { id: 'curl-body', label: '表单与请求体', commands: [['curl --json', 'curl-json'], ['curl -d', 'curl-form'], ['curl --data-binary', 'curl-binary'], ['curl -F', 'curl-multipart'], ['curl -T', 'curl-upload']] },
+      { id: 'curl-auth', label: '认证与会话', commands: [['curl -u', 'curl-basic'], ['curl -H Bearer', 'curl-bearer'], ['curl --netrc-file', 'curl-netrc'], ['curl -b', 'curl-cookie'], ['curl -c', 'curl-cookie-jar']] },
+      { id: 'curl-transfer', label: '下载与传输', commands: [['curl -o', 'curl-output'], ['curl -C', 'curl-resume'], ['curl --fail-with-body', 'curl-fail'], ['curl -w', 'curl-status']] },
+      { id: 'curl-network', label: '网络与可靠性', commands: [['curl --max-time', 'curl-timeout'], ['curl --retry', 'curl-retry'], ['curl -L', 'curl-redirect'], ['curl -x', 'curl-proxy']] },
+      { id: 'curl-security', label: 'TLS 与安全', commands: [['curl --cacert', 'curl-tls'], ['curl --proto', 'curl-proto'], ['curl -k', 'curl-insecure']] }
+    ]
+  },
   'commands-git.json': {
     tool: 'git',
     generatedBy: 'content-git',
@@ -121,7 +133,7 @@ for (const [file, spec] of Object.entries(FILES)) {
     if (pl < 60 || pl > 180) err(file, it.id, `plain 可见字符 ${pl}，需 60–180`)
 
     if (!isStr(it.syntax) || it.syntax.length < 5 || it.syntax.length > 80) err(file, it.id, 'syntax 长度需 5–80')
-    else if (it.syntax !== it.name && !it.syntax.startsWith(it.name + ' ')) err(file, it.id, 'syntax 必须以 name 开头')
+    else if (spec.tool === 'curl' ? !it.syntax.startsWith('curl ') : it.syntax !== it.name && !it.syntax.startsWith(it.name + ' ')) err(file, it.id, 'syntax 必须以命令名或 curl 开头')
 
     const kp = it.keyPoints
     if (!Array.isArray(kp) || kp.length < 3 || kp.length > 5) err(file, it.id, 'keyPoints 需 3–5 条')
@@ -165,6 +177,7 @@ for (const [file, spec] of Object.entries(FILES)) {
       try { u = new URL(d.url) } catch { err(file, it.id, `docs[${i}].url 非法`); return }
       if (!DOC_HOSTS.has(u.hostname)) err(file, it.id, `docs[${i}] 域名 ${u.hostname} 不在白名单`)
       if (u.pathname === '/' || u.pathname === '') err(file, it.id, `docs[${i}] 不能只给首页`)
+      if (spec.tool === 'curl' && u.hostname !== 'curl.se') err(file, it.id, 'cURL 条目 docs 必须来自 curl.se')
       if (spec.tool === 'git' && i === 0 && !(u.hostname === 'git-scm.com')) err(file, it.id, 'Git 条目 docs 第一条必须来自 git-scm.com')
       if (spec.tool === 'linux' && !['man7.org', 'www.gnu.org', 'gnu.org', 'man.openbsd.org', 'curl.se', 'rsync.samba.org', 'www.freedesktop.org', 'www.kernel.org', 'infozip.sourceforge.net'].includes(u.hostname)) err(file, it.id, `Linux 条目 docs[${i}] 来源不合适`)
     })

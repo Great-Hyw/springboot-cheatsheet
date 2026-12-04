@@ -253,3 +253,4 @@ spring:
 - **现象**：插入成功但返回的主键是 `null`，`keyHolder.getKey()` 抛空指针。**原因**：没声明要回填主键列，或批量插入时驱动不支持返回 key。**修法**：单条用 `new String[]{"id"}` 声明列名，批量场景改为应用侧生成 id，或逐条插入后回填。
 - **现象**：两条更新都执行了，异常后查库发现只成功了一半。**原因**：方法没有 `@Transactional`，或者事务管理器管的是另一个 `DataSource`。**修法**：补事务注解并确认模板与事务管理器用同一个数据源，加一个回滚断言测试。
 - **现象**：`BeanPropertyRowMapper` 映射出来对象字段全是 `null`。**原因**：SQL 返回的列名和属性名对不上，又没有别名，映射器按名字找不到就不赋值。**修法**：SQL 里起别名对齐属性名，或换成手写 `RowMapper` 显式取值，并给映射加单测。
+- **现象**：`queryForObject` 明明只查一条却报错，消息是 `IncorrectResultSizeDataAccessException: Incorrect result size: expected 1, actual 0`（或 actual 2）。**原因**：期望恰好一行的查询实际返回 0 行或多行。**修法**：可能为空的查询改用 `query` 取列表再判断，或 `queryForList` 后显式取首条；多行结果用 `query` 接收，别硬用单值 API。

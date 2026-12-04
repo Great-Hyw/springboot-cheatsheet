@@ -29,7 +29,7 @@ related:
 | `@PostConstruct` | 无 | 属性填充完成后执行一次初始化逻辑 | 由 CommonAnnotationBeanPostProcessor 调用 |
 | `@PreDestroy` | 无 | 容器销毁单例前执行清理 | prototype 作用域下不会触发 |
 | `@Bean(destroyMethod = "")` | 空（按方法名推断） | 显式关闭销毁方法的自动推断 | 第三方类有 close/shutdown 但不想调用时置空 |
-| `spring.main.register-shutdown-hook` | true | 容器关闭时触发所有单例的销毁回调 | 设为 false 后 `@PreDestroy` 不再执行 |
+| `spring.main.register-shutdown-hook` | true | 容器关闭时触发所有单例的销毁回调 | 设为 false 后 JVM 停机不会触发容器关闭，只有手动 close 才走销毁 |
 | `@Bean(initMethod/destroyMethod)` | 空（不指定方法） | 给 `@Bean` 指定初始化与销毁方法 | 适合第三方类，不侵入源码 |
 | `@Scope("prototype")` | singleton | 指定 Bean 作用域 | 每次获取都新建，容器不负责销毁 |
 | `@Lazy` | true（注解默认值） | 延迟到第一次使用时再创建 | 可缓解启动期依赖与循环依赖 |
@@ -186,7 +186,7 @@ spring:
 - **常用 Aware 接口有哪些？** ApplicationContextAware、BeanNameAware、BeanFactoryAware、EnvironmentAware 等，用来让 Bean 拿到容器基础设施，能用注入解决就别实现 Aware。
 - **Aware 回调和 BeanPostProcessor 谁先执行？** Aware 在前，BPP 的前置处理在后：容器要先让 Bean 拿到基础设施，再交给增强器处理。
 - **destroyMethod 怎么识别第三方类的 close/shutdown？** `@Bean(destroyMethod = "close")` 显式指定最稳；Spring 也能推断 close、shutdown 这类常见方法名，但推断不到就要手写。
-- **单例池里的 Bean 什么时候被移除？** 容器关闭时统一销毁并清理单例池；运行期除了手动调用 removeBeanDefinition 或销毁作用域，单例不会自己消失。
+- **单例池里的 Bean 什么时候被移除？** 容器关闭时统一销毁并清理单例池；运行期只有调用 `ConfigurableBeanFactory.destroySingleton`、销毁自定义作用域或刷新容器才会移除，removeBeanDefinition 只删定义、不动已经创建的单例。
 - **Bean 初始化失败会怎样？** 当前 Bean 创建失败会中断 refresh，已创建的单例按登记顺序走销毁回调，所以初始化里别做不可回滚的外部副作用。
 
 ## 别踩的坑
@@ -195,3 +195,5 @@ spring:
 - **容器关闭时 destroy 没触发**：现象是连接池没关、临时文件残留。原因是 prototype 的销毁回调容器不管，或者进程被强杀没走正常关闭；修法是 prototype 自己实现资源清理，单例确保注册了 shutdown hook 并正常停机。
 - **BeanPostProcessor 返回了不兼容的对象**：现象是某个 Bean 突然变成代理，注入时报类型不匹配。原因是在后置处理里返回了包装对象，而调用方按原始类型注入；修法是只在确实需要增强时返回代理，并保证代理类型兼容。
 - **@Bean 的 initMethod 写错**：现象是启动报找不到初始化方法。原因是 initMethod 写的是方法名、拼写或参数签名对不上；修法是核对方法名与签名，初始化方法保持无参。
+- **初始化方法抛异常导致启动失败**：现象是应用起不来，顶层是 `BeanCreationException`，消息含 `Invocation of init method failed; nested exception is ...`，根因在 nested 里（`@PostConstruct`、afterPropertiesSet 或 initMethod 抛出的原始异常）。原因是初始化逻辑没处理可预期的失败；修法是让初始化只做本地校验，外部调用失败时记日志并降级，或挪到 ApplicationRunner。
+- **销毁方法抛异常不阻止关闭**：现象是停机日志里出现 WARN 但进程正常退出。原因是容器销毁阶段捕获并记录销毁异常（如 `Destruction of bean with name '...' threw an exception`），不会中断关闭流程；修法是修掉销毁逻辑本身，别依赖异常来发现资源泄漏。

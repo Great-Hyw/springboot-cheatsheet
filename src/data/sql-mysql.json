@@ -7,13 +7,13 @@
       "name": "COUNT",
       "level": "入门",
       "tagline": "数行数与某列非空值的个数",
-      "plain": "想知道表里有多少行，或者某一列有多少个非空值，用 COUNT。COUNT(*) 数行，COUNT(列) 跳过 NULL，两者差的正好是这一列的 NULL 行数；配合 GROUP BY 可做每类计数，常和 JOIN、HAVING 一起用。",
-      "syntax": "COUNT(*)\nCOUNT([DISTINCT] <列名>)",
+      "plain": "COUNT(*) 统计查询匹配的行数，COUNT(列) 只统计该列非 NULL 的行。对同一批结果，两者相减就是该列为 NULL 的行数。按类别统计时，每个 GROUP BY 分组单独计算。",
+      "syntax": "COUNT(*)\nCOUNT(<表达式>)\nCOUNT(DISTINCT <表达式>[, <表达式> ...])",
       "keyPoints": [
-        "COUNT(*) 数的是行数，不关心列是否为 NULL；COUNT(<列名>) 只数该列非 NULL 的行",
-        "COUNT(DISTINCT <列名>) 先去重再计数，NULL 不计入；多列 DISTINCT 也受支持",
-        "分组统计写成 SELECT <分类列>, COUNT(*) FROM ... GROUP BY <分类列>，没有 GROUP BY 就是全表一行",
-        "COUNT 返回 BIGINT；空表上 COUNT(*) 返回 0，而 COUNT(NULL) 恒为 0"
+        "COUNT(*) 不检查列值是否为 NULL；COUNT(表达式) 只计入表达式结果非 NULL 的行",
+        "MySQL 支持 COUNT(DISTINCT a, b)：统计不同的 (a, b) 组合，任一表达式为 NULL 的行都不计入",
+        "不带 GROUP BY 时，对 WHERE 等条件筛选后的全部结果计算一次；有 GROUP BY 时，每组计算一次",
+        "COUNT 返回 BIGINT；没有匹配行且不分组时返回 0，COUNT(NULL) 在每个返回的聚合结果中也为 0"
       ],
       "examples": [
         {
@@ -21,8 +21,8 @@
           "sql": "SELECT COUNT(*) FROM users;"
         },
         {
-          "desc": "数有邮箱的用户（跳过 NULL）",
-          "sql": "SELECT COUNT(*) AS total, COUNT(email) AS with_email FROM users;"
+          "desc": "同时统计用户总数和填写城市的用户数",
+          "sql": "SELECT COUNT(*) AS total, COUNT(city) AS with_city FROM users;"
         },
         {
           "desc": "按状态分组计数并排序",
@@ -30,8 +30,8 @@
         }
       ],
       "pitfalls": [
-        "COUNT(<列名>) 和 COUNT(*) 混用会让报表少算 NULL 行，比如统计邮箱数量时漏掉没填邮箱的用户",
-        "InnoDB 里不带条件的 SELECT COUNT(*) 要扫全表，大表上很慢，别在接口里无脑调用"
+        "统计用户总数应使用 COUNT(*)；如果写成 COUNT(city)，城市为 NULL 的用户就不会计入",
+        "InnoDB 的无条件 COUNT(*) 统计当前事务可见的行，通常遍历最小的二级索引；没有二级索引时扫描聚簇索引。COUNT(1) 和 COUNT(*) 的处理方式相同"
       ],
       "related": [
         "sql-select",
@@ -58,13 +58,12 @@
       "name": "SUM",
       "level": "入门",
       "tagline": "求和、平均、最大最小聚合",
-      "plain": "要算总金额、平均单价、最大最小值，就把整列交给 SUM、AVG、MIN、MAX 这几个聚合函数，得到一行结果。它们默认跳过 NULL，常配合 GROUP BY 按维度汇总，报表里的合计、均值都靠它。",
-      "syntax": "SUM([DISTINCT] <列名>)\nAVG([DISTINCT] <列名>)\nMIN(<列名>), MAX(<列名>)",
+      "plain": "SUM 求和，AVG 求平均，MIN 和 MAX 取极值。四者都忽略 NULL；没有非 NULL 输入时返回 NULL。有 GROUP BY 时，每组各返回一个汇总结果。",
+      "syntax": "SUM([DISTINCT] <表达式>)\nAVG([DISTINCT] <表达式>)\nMIN(<表达式>), MAX(<表达式>)",
       "keyPoints": [
-        "聚合函数把多行压成一行，NULL 值一律忽略；SUM 全是 NULL 时返回 NULL，COUNT 返回 0",
-        "SUM 和 AVG 对精确类型返回 DECIMAL，对 FLOAT/DOUBLE 返回 DOUBLE；金额用 DECIMAL 更稳",
-        "SELECT 里同时出现普通列和聚合函数时，普通列必须出现在 GROUP BY 中（ONLY_FULL_GROUP_BY 默认开启）",
-        "同一个函数加 OVER 子句就变成窗口函数，按行累计；不加 OVER 只出一个总数"
+        "SUM 和 AVG 对整数、DECIMAL 等精确输入返回 DECIMAL，对 FLOAT、DOUBLE 返回 DOUBLE",
+        "MySQL 默认开启 ONLY_FULL_GROUP_BY：非聚合列通常应写进 GROUP BY，但由分组列函数决定的列，以及 MySQL 能识别为被 WHERE 限定为单一值的列，也可以选出",
+        "加 OVER 后按窗口计算且保留每行；究竟是累计还是取整个分区的汇总，取决于排序和窗口框架。在 MySQL 8.0 中，SUM、AVG 用作窗口函数时不支持 DISTINCT"
       ],
       "examples": [
         {
@@ -81,8 +80,8 @@
         }
       ],
       "pitfalls": [
-        "AVG 忽略 NULL，分母是非 NULL 行数；有 0 值但想算全部行时要写 SUM(x)/COUNT(*)",
-        "GROUP BY 维度写错会静默把不同类汇总到一起，分组前先 SELECT 看下数据"
+        "0 会参与 AVG，NULL 不会。如果业务规定缺失值按 0 计，用 AVG(COALESCE(x, 0))；没有匹配行时结果仍是 NULL",
+        "SUM(DISTINCT amount) 按金额去重，不是按订单去重；两笔同金额订单只会计一次"
       ],
       "related": [
         "sql-count",
@@ -585,7 +584,7 @@
         "SHOW DATABASES 只列当前账号有权限的库，有全局 SHOW DATABASES 权限才看全部",
         "LIKE 用 % 通配，例如 SHOW DATABASES LIKE 'app%'；WHERE 只支持对结果的简单条件",
         "等价查询：SELECT SCHEMA_NAME FROM information_schema.SCHEMATA",
-        "MySQL 里库对应数据目录下的文件夹，输出可能包含不对应真实库的目录名（官方说明）"
+        "系统库 information_schema、mysql、performance_schema、sys 也会出现在列表里，通常不需要关注"
       ],
       "examples": [
         {
@@ -937,7 +936,8 @@
         "权限按 库.表 粒度授予：写 ON 库.表 可跨库授权，不写库名时依赖当前 USE 的库；账号由 用户名@主机 唯一确定",
         "最小权限示例：只授 SELECT 给报表账号，需要写入再加 INSERT/UPDATE，别直接给 ALL",
         "GRANT/REVOKE 改完立即对后续语句生效；只有直接改 mysql 系统表才需要 FLUSH PRIVILEGES",
-        "改权限后用 SHOW GRANTS FOR 核对；权限不足的账号连库名都看不到"
+        "改权限后用 SHOW GRANTS FOR 核对；权限不足的账号连库名都看不到",
+        "权限不足或认证失败返回 1044/1045，改完用目标账号实测一条业务 SQL"
       ],
       "examples": [
         {
@@ -971,6 +971,10 @@
         {
           "label": "MySQL 8.0 GRANT",
           "url": "https://dev.mysql.com/doc/refman/8.0/en/grant.html"
+        },
+        {
+          "label": "MySQL 8.0 错误码参考",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/server-error-reference.html"
         }
       ],
       "tags": [
@@ -1038,7 +1042,7 @@
         "slow_query_log 默认关闭（OFF），long_query_time 默认 10 秒；临时开启用 SET GLOBAL",
         "log_output 决定输出到文件还是 mysql.slow_log 表，也能同时写；TABLE 模式要留意表增长",
         "记录条件：执行时间超过 long_query_time 且扫描行数达到 min_examined_row_limit；管理语句默认不记录",
-        "改全局变量只影响新建连接，已有连接仍用旧值；持久化要写配置文件"
+        "SET GLOBAL 对新建连接生效；long_query_time 这类有 SESSION 值的变量，已有连接仍保留旧会话值，可用 SELECT @@long_query_time 确认"
       ],
       "examples": [
         {

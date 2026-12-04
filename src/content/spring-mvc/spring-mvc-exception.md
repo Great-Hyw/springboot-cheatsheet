@@ -169,3 +169,4 @@ curl -i http://localhost:8080/api/orders/999999
 - **多个通知互相覆盖**：现象是同一个异常有时返回 A 格式，有时返回 B 格式。原因是多个类都写了 `Exception.class` 兜底，顺序不确定。修法是把兜底集中到一个类，或用 `@Order` 把顺序固定下来。
 - **错误信息泄露内部细节**：现象是响应里出现 SQL 片段或类名。原因是 `server.error.include-message` 被设成了 `always`。修法是改回 `never`，对外只给固定文案加业务码。
 - **想统一处理 404 却收不到异常**：现象是写了 `NoHandlerFoundException` 的处理器但从不触发。原因是默认静态资源处理器会接住未命中的请求，改抛 `NoResourceFoundException`。修法是改为处理这个新异常，或直接给 `/error` 做统一输出。
+- **路径拼对但方法用错，返回 405**：现象是接口明明存在，请求却返回 405。原因是映射方法不匹配，框架抛 `HttpRequestMethodNotSupportedException` 并在响应头给出 `Allow`。修法是核对 `@GetMapping`/`@PostMapping`，或检查网关、前端是否改写了 HTTP 方法。

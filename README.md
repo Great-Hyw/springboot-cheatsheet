@@ -1,6 +1,6 @@
 # Spring 全家桶、注解、SQL、Redis、常用类与方法、命令与知识体系速查
 
-一个用 Vue 3 写的纯静态速查站：Spring Boot 注解与原理用尽量说人话的方式讲清楚；SQL / MySQL 常用语句按场景分成七组；ResponseEntity、ProblemDetail、RestClient 这类常用类与方法按类成册；Linux 与 Git 命令分成两个独立模块；知识体系分成四条线——工程实战（开发规范、Spring 项目结构、现代企业分层、Maven 坐标、全栈项目实例、Docker 容器化）、Spring 全家桶（Core / Boot / MVC / Cloud / Security / Data，正文用 Markdown 承载）、Java 核心（语言、集合、泛型、Stream、异常、时间金额、IO/NIO、并发、反射、JVM、新特性，正文用 Markdown 承载）与求职面试（Spring 面经、Java 面经），不再平铺混排；另有一组 Redis 知识文章，从数据类型一路讲到缓存三问与集群。仓库里另附一套真实可编译运行的全栈示例工程 `examples/task-board/`（Spring Boot 3 + Vue 3 + Docker Compose），专讲一个 Web 项目从需求到上线的完整写法。
+一个用 Vue 3 写的纯静态速查站：Spring Boot 注解与原理用尽量说人话的方式讲清楚；SQL / MySQL 常用语句按场景分成七组；ResponseEntity、ProblemDetail、RestClient 这类常用类与方法按类成册；Linux、Git 与 cURL 命令分成三个独立模块；知识体系分成四条线——工程实战（开发规范、Spring 项目结构、现代企业分层、Maven 坐标、全栈项目实例、Docker 容器化）、Spring 全家桶（Core / Boot / MVC / Cloud / Security / Data，正文用 Markdown 承载）、Java 核心（语言、集合、泛型、Stream、异常、时间金额、IO/NIO、并发、反射、JVM、新特性和密码学，正文用 Markdown 承载）与求职面试（Spring 面经、Java 面经），不再平铺混排；另有一组 Redis 知识文章，从数据类型一路讲到缓存三问与集群。仓库里另附一套真实可编译运行的全栈示例工程 `examples/task-board/`（Spring Boot 3 + Vue 3 + Docker Compose），专讲一个 Web 项目从需求到上线的完整写法。
 
 所有注解的包名、属性、默认值都对照真实依赖（Spring Boot 3.5.16 / Spring Framework 6.2.19）反射提取的索引核对过；SQL 语法的说法以 MySQL 8.0 官方手册为准，示例在真实 MySQL 实例上执行过；命令的选项与示例对照官方 man / git 文档；Maven 坐标逐个在 Maven Central 验证过，不是凭印象写的。项目实例分块对应的 `examples/task-board/` 是一套全栈工程：Spring Boot 后端（42 个测试全绿，H2 与真实 MySQL 8.0 双环境各 66 项 curl 断言通过）加 Vue 3 前端（真实 Chrome 端到端 21/21），Docker Compose 三服务一键启动（本机无 Docker，compose 仅做静态校验，已在证据文档中如实标注）。
 
@@ -33,6 +33,10 @@
 - 新增 `scripts/check-java-md.mjs`：校验六段结构、字数、关键点表格、每个围栏的注释行数、java 示例必须是真实 JDK API、`main` 最多 1 个、来源域名白名单（docs.oracle.com / openjdk.org / dev.java / inside.java / jcp.org）与篇目清单；契约见 `docs/JAVA-MD-SPEC.md`。
 - 顶部导航从四组扩成五组（Spring 体系 → Java 核心 → 工程实战 → 求职面试 → 速查），首页与专题页新增 Java 核心区块（3 列小卡），侧栏同步加「Java 核心」段；新增 `npm run validate:java`。
 - 上线后规模从 117 篇扩到 128 篇（Spring 36 + Docker 11 + 项目结构 6 + Java 核心 11 + 其他 64 篇 JSON 专题）。
+
+## 当前新增：Java 加密场景与原理
+
+Java 核心线现有 12 篇；新增《[Java 加密怎么选：密码、数据、签名与传输](src/content/java-core/java-cryptography.md)》，覆盖密码慢哈希、AES-GCM、HMAC、数字签名、TLS 与密钥轮换。四段 JDK 示例已用 `javac --release 17` 编译并执行；生产环境仍须通过密钥管理系统配置、测试和威胁建模。
 
 ## v4 改版速览
 
@@ -81,19 +85,19 @@ npx vite preview --port 4173 --host 127.0.0.1   # 预览构建结果
     - 常用 Maven 坐标（6 篇）：Web、数据访问、安全、测试、监控运维、Lombok/MapStruct，附 BOM 管理与非 BOM 版本说明
     - 全栈项目实例（13 篇）：全景、骨架、数据库/Flyway、Security+JWT、实体与 DTO、仓储、服务与事务、接口与错误、前端工程、看板页联调、测试矩阵、部署上线、Spring 生命周期全景；代码取自 `examples/task-board/` 后端 + 前端 + Compose
     - Docker 容器化（11 篇，入口 `/topics/docker`）：镜像/容器/仓库、Dockerfile 指令、构建缓存与多阶段构建、容器网络、数据持久化、Compose 编排、资源限制与健康检查、容器安全、镜像仓库与 CI、Spring Boot 应用容器化、Docker 排障
-  - Spring 全家桶线（入口 `/topics/spring-core` 起，36 篇 Markdown，v5 按“配置清单 + 带注释示例”重写，主展示区）：
+  - Spring 全家桶线（入口 `/topics/spring-core` 起，37 篇 Markdown，原 36 篇按 v5“配置清单 + 带注释示例”重写，另补 Spring 加密专题）：
     - Spring Core（6 篇）：IoC/DI、Bean 生命周期、AOP 代理、循环依赖、事务机制、容器刷新 refresh
     - Spring Boot（6 篇）：自动配置、Starter、配置绑定、启动流程、Actuator、条件装配 @Conditional
     - Spring MVC（6 篇）：请求链路、参数绑定、统一异常、Interceptor 与 Filter、参数校验、消息转换与内容协商
     - Spring Cloud（7 篇）：注册发现、配置中心、OpenFeign、Gateway、熔断限流、分布式事务、客户端负载均衡
-    - Spring Security（5 篇）：过滤器链、认证授权、JWT、OAuth2/PKCE、CORS 与 CSRF
+    - Spring Security（6 篇）：过滤器链、认证授权、JWT、OAuth2/PKCE、CORS 与 CSRF、Spring 下的密码存储与数据加密
     - Spring Data（6 篇）：JPA、MyBatis、事务传播、Redis、Spring Cache、JdbcTemplate
-  - Java 核心线（入口 `/topics/java-core`，11 篇 Markdown，统一按「关键点清单 + 带注释示例」写）：
-    - Java 基础（11 篇）：类型与字符串、集合、泛型、Stream、异常、时间与金额、IO/NIO、并发、反射、JVM、Java 8–21 新特性
+  - Java 核心线（入口 `/topics/java-core`，12 篇 Markdown，统一按「关键点清单 + 带注释示例」写）：
+    - Java 基础与安全（12 篇）：类型与字符串、集合、泛型、Stream、异常、时间与金额、IO/NIO、并发、反射、JVM、Java 8–21 新特性、密码学与加密实战
   - 求职面试线：
     - 面试高频题（Spring 面经，12 篇）：自动配置、Bean 生命周期、循环依赖、AOP、事务失效、MVC 流程、starter、配置优先级、作用域、过滤器/拦截器、异步线程池、优雅停机
     - Java 面经（14 篇）：重载重写、equals/hashCode、字符串常量池、泛型擦除、ArrayList/LinkedList、HashMap、ConcurrentHashMap、线程池、synchronized/volatile、CAS/AQS、ThreadLocal、JVM 内存、类加载、GC；每篇附可 `javac --release 17` 编译的代码片段与 Java SE 17 官方来源
-- 当前规模：**164 条注解 + 31 篇知识文章（含 10 篇 Redis、1 篇跨域 CORS）+ 70 条 SQL 语句 + 24 个常用类与方法 + 79 条命令 + 128 篇知识体系专题（Spring 全家桶 36 篇 Markdown + Docker 11 篇 Markdown + Java 核心 11 篇 Markdown + Spring 项目结构 6 篇 + 规范/分层/坐标/项目实例/面经等 64 篇 JSON 专题）**，另有 1 套全栈可运行示例工程 `examples/task-board/`（后端 42 个测试 + 前端构建 + Compose 三服务）
+- 当前规模：**164 条注解 + 31 篇知识文章（含 10 篇 Redis、1 篇跨域 CORS）+ 70 条 SQL 语句 + 24 个常用类与方法 + 105 条命令（Linux 49 / Git 30 / cURL 26）+ 130 篇知识体系专题（Spring 全家桶 37 篇 Markdown + Docker 11 篇 Markdown + Java 核心 12 篇 Markdown + Spring 项目结构 6 篇 + 规范/分层/坐标/项目实例/面经等 64 篇 JSON 专题）**，另有 1 套全栈可运行示例工程 `examples/task-board/`（后端 42 个测试 + 前端构建 + Compose 三服务）
 - 核查结论：注解模块自动审计 0 错误 / 0 存疑，人工抽查 45.1%（74/164），215 个官方链接全部 HTTP 200；命令模块自动审计 0 错误，79/79 通读 + 58 条深度核对，4 条事实错误已修；专题模块自动审计 0 错误，前四个分块 66/66 来源链接 200、30/30 Maven 坐标存在，人工抽查 43.2%；工程实战与求职面试六个分块共 143 条来源（124 个唯一 URL），Java 面经 39 条（38 个唯一）经独立 QA 逐条对照 Java SE 17 官方文档、链接全部 200、14 段代码围栏 `javac --release 17` 全部编译通过，P1/P2 问题已修（见 `docs/JAVA-QA-REPORT.md`），其余分块按 `docs/TOPIC-QA-REPORT.md` 与 `docs/PROJECT-QA-V2-REPORT.md` 复核；Spring 全家桶 36 篇 Markdown 按 v5 契约自动校验 0 错误（六段结构 / 配置清单四列表格 / 每个知识点带中文注释的示例 / `spring.*` 与 `management.*` 配置项对照 Boot 3.5 官方属性附录）；原有 30 篇经独立事实核查（16 项问题已全部修复，见 `docs/SPRING-QA-REPORT.md`），v4 新增的 6 篇按同一口径自校；项目实例（全栈 13 篇 + `examples/task-board/`）按 `docs/PROJECT-QA-V2-REPORT.md` 独立核查：后端 `mvn clean test` 42/42 全绿、H2 与 MySQL 双环境 66/66 curl 断言、`verify.mjs` 47 条断言 0 FAIL、前端 build 与浏览器 E2E 21/21，文章引用的工程文件与代码片段逐篇核对；常用类与方法（24 个类）以 `docs/METHOD-QA-REPORT.md` 为准：首轮独立 QA 指出 2 处签名、3 处废弃 API 与若干坑文案问题，数据已按报告修订；复审用 `javap` 逐条复核签名与废弃标注（`ResponseEntity.BodyBuilder.body(T)` → `ResponseEntity<T>`、`JpaSpecificationExecutor.findAll(Specification, Pageable)` → `Page<T>`），结论**复审通过**（0 P1，P2 全部处理，残留 P3 文案建议见报告 §7.5），`validate-methods` 0 错误、`compile-examples` 24/24、全站渲染 424 页 0 问题；SQL 模块以 `docs/SQL-QA-REPORT.md` 与 `tools/sql-audit/report.json` 为准（自动审计 + 真实 MySQL 执行 + 人工抽查）；Redis 知识（10 篇）以 `docs/REDIS-QA-REPORT.md` 与 `tools/redis-audit/report.json` 为准（结构/字数/来源白名单自动审计 + 人工逐条对照 redis.io 官方文档）。详见 `docs/QA-REPORT.md`、`docs/COMMAND-QA-REPORT.md`、`docs/TOPIC-QA-REPORT.md`、`docs/JAVA-QA-REPORT.md`、`docs/SPRING-QA-REPORT.md`、`docs/PROJECT-QA-REPORT.md`、`docs/PROJECT-QA-V2-REPORT.md`、`docs/SQL-QA-REPORT.md`、`docs/REDIS-QA-REPORT.md`
 
 ## 数据从哪来、怎么保证不瞎写
@@ -127,7 +131,7 @@ node scripts/validate-commands.mjs  # 命令：模块归属/数量、真实选�
 node scripts/validate-topics.mjs    # 专题：工程实战/面经七块结构/小节/字数/来源白名单/跨块污染
 node scripts/check-spring-md.mjs --strict  # Spring 全家桶 36 篇 Markdown：frontmatter/六小节/字数/配置清单表格/带注释示例/属性名对照官方附录/来源白名单/篇目清单/related 关联
 node scripts/check-docker-md.mjs --strict  # Docker 11 篇 Markdown：frontmatter/六小节/字数/配置清单/Dockerfile 与 Compose 合法性/带注释示例/来源白名单/篇目清单/related
-node scripts/check-java-md.mjs --strict  # Java 核心 11 篇 Markdown：六段结构/字数/关键点表格/带注释示例/真实 JDK API/来源白名单/篇目清单/related
+node scripts/check-java-md.mjs --strict  # Java 核心 12 篇 Markdown：六段结构/字数/关键点表格/带注释示例/真实 JDK API/来源白名单/篇目清单/related
 node scripts/check-java-draft.mjs   # Java 面经：每段 ```java 围栏用 javac --release 17 真编译
 node scripts/validate-topics.mjs --check-coords  # 额外实测 Maven 坐标存在
 node scripts/check-project-draft.mjs src/data/topics-project-a.json src/data/topics-project-b.json --all  # 项目实例两文件草稿自查（13 篇）
@@ -161,7 +165,7 @@ docs/
 ├── TOPIC-SPEC.md         # 工程实战 + 求职面试七个专题的内容规范（作者契约）
 ├── SPRING-MD-SPEC.md     # Spring 全家桶 36 篇 Markdown 的内容规范（作者契约）
 ├── DOCKER-MD-SPEC.md     # Docker 11 篇 Markdown 的内容规范（作者契约）
-├── JAVA-MD-SPEC.md       # Java 核心 11 篇 Markdown 的内容规范（作者契约）
+├── JAVA-MD-SPEC.md       # Java 核心 12 篇 Markdown 的内容规范（作者契约）
 ├── DOCKER-MD-V6-REPORT.md # Docker 知识线 v6 的交付报告与验收记录
 ├── STRUCTURE-TOPIC-V7-REPORT.md # Spring 项目结构专题 v7 的交付报告与验收记录
 ├── JAVA-V8-REPORT.md     # Java 核心知识线 v8 的交付报告与验收记录

@@ -1,7 +1,7 @@
 /**
- * 命令速查数据层：Linux 与 Git 是两个独立工具（tool），
- * 数据分别放在 commands-linux-*.json / commands-git.json；
- * 这里按 tool 分开聚合，不做跨工具合并，避免两类命令混在一起。
+ * 命令速查数据层：Linux、Git 与 cURL 各为独立工具（tool），
+ * 数据分别放在 commands-linux-*.json / commands-git.json / commands-curl.json；
+ * 这里按 tool 分开聚合，不做跨工具合并。
  */
 const files = import.meta.glob('./commands-*.json', { eager: true })
 
@@ -22,12 +22,21 @@ export const COMMAND_TOOLS = [
     color: '#f05033',
     desc: '配置、提交、分支、远程、撤销、排查——30 条把版本控制用明白。',
   },
+  {
+    id: 'curl',
+    label: 'cURL 速查',
+    short: 'cURL',
+    icon: 'C',
+    color: '#167d75',
+    desc: 'HTTP 请求、表单、认证、下载、重试与 TLS——26 条贴近实战的 curl 用法。',
+  },
 ]
 
 const TOOL_IDS = COMMAND_TOOLS.map((t) => t.id)
 const MODULE_ORDER = [
   'linux-file', 'linux-text', 'linux-perm', 'linux-process', 'linux-network', 'linux-disk',
   'git-setup', 'git-basic', 'git-branch', 'git-remote', 'git-undo', 'git-history',
+  'curl-request', 'curl-body', 'curl-auth', 'curl-transfer', 'curl-network', 'curl-security',
 ]
 const moduleOrderOf = (id) => {
   const i = MODULE_ORDER.indexOf(id)
@@ -148,9 +157,11 @@ export const commandStats = {
 const FEATURED = {
   linux: ['linux-ls', 'linux-grep', 'linux-chmod', 'linux-ps', 'linux-curl', 'linux-tar'],
   git: ['git-status', 'git-add', 'git-commit', 'git-log', 'git-switch', 'git-push'],
+  curl: ['curl-get', 'curl-json', 'curl-multipart', 'curl-bearer', 'curl-output', 'curl-timeout'],
 }
 
 export const featuredCommands = {
   linux: FEATURED.linux.map((id) => getCommand('linux', id)).filter(Boolean),
   git: FEATURED.git.map((id) => getCommand('git', id)).filter(Boolean),
+  curl: FEATURED.curl.map((id) => getCommand('curl', id)).filter(Boolean),
 }

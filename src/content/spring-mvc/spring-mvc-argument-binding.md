@@ -26,7 +26,7 @@ related:
 
 | 配置项 | 默认值 | 作用 | 备注 |
 | --- | --- | --- | --- |
-| `@RequestParam(required)` | `required=true` | 把查询参数或表单字段绑定到方法参数 | 标成 `false` 后缺省为 null，基本类型会直接报错，要配包装类型 |
+| `@RequestParam(required)` | `required=true` | 把查询参数或表单字段绑定到方法参数 | 标成 `false` 后缺省为 null，基本类型会抛 IllegalStateException（500），可选参数要用包装类型或 defaultValue |
 | `@RequestBody(required)` | `required=true` | 把请求体交给消息转换器反序列化成对象 | 只对带体的请求有意义，`GET` 上用它等于写了个必失败接口 |
 | `@ModelAttribute` | 无 | 把同名请求参数写进模型对象 | 表单提交场景用它，配合 `BindingResult` 接收绑定错误 |
 | `@PathVariable` | 无 | 从 URI 模板变量里取值绑定 | 模板里的名字必须和方法参数名一致，或显式写 value |
@@ -163,7 +163,8 @@ java -jar app.jar --spring.mvc.log-request-details=true --logging.level.org.spri
 
 ## 别踩的坑
 
-- **参数永远是 null**：现象是日志里 URL 明明带了参数，方法实参却是 null。原因是名字不一致，或者基本类型缺省直接报 400 被忽略。修法是显式写 `@RequestParam(name=...)`，可选参数用包装类型。
+- **参数永远是 null**：现象是日志里 URL 明明带了参数，方法实参却是 null。原因是名字不一致，或者 `required=false` 配了基本类型、缺省时抛 IllegalStateException 被吞掉。修法是显式写 `@RequestParam(name=...)`，可选参数用包装类型或 defaultValue。
 - **POST 表单直接 415**：现象是表单提交返回 415 Unsupported Media Type。原因是用了 `@RequestBody` 接收表单，而表单的 `Content-Type` 是 `application/x-www-form-urlencoded`，Jackson 不认。修法是改成 `@ModelAttribute` 或逐字段 `@RequestParam`。
 - **`@Valid` 校验失败却进了方法体**：现象是 `bindingResult.hasErrors()` 永远为 false。原因是没声明 `BindingResult` 参数，或声明了但不在模型参数之后。修法是把 `BindingResult` 紧跟 `@Valid @ModelAttribute` 参数。
 - **上传稍大一点就 500**：现象是小文件正常，稍大的服务端报 500 且没有友好提示。原因是超过 `spring.servlet.multipart.max-file-size`，抛出 `MaxUploadSizeExceededException` 没人接。修法是在全局异常处理器里捕获它返回 413，并按业务调整上限。
+- **路径变量类型不对返回 400**：现象是 `/orders/abc` 这种请求返回 400，控制台堆栈是 `MethodArgumentTypeMismatchException: Failed to convert value of type 'java.lang.String' to required type 'long'`。原因是 `@PathVariable Long id` 收到了非数字；修法是路径参数统一用字符串接收后在业务层校验，或全局处理该异常返回统一错误体，别把堆栈暴露给前端。

@@ -11,6 +11,7 @@
       "level": "入门",
       "tagline": "给字段换个 JSON 名字",
       "plain": "Java 字段叫 orderNo，前端传的却是 order_no，直接序列化会对不上。@JsonProperty 在读写两个方向把名字对齐，还能标记只写、只读，让密码这类字段永远不出现在响应里。不写它时 Jackson 按字段名或 getter 推导键名，改名前端的接口就全挂了。",
+      "mainstream": "字段名与接口契约不一致时主流用 @JsonProperty(\"user_name\") 指定 JSON 名；入参兼容旧字段再配合 @JsonAlias，输出以 @JsonProperty 为准。",
       "keyPoints": [
         "value 同时控制序列化与反序列化的键名，只改一个方向用 access = WRITE_ONLY 或 READ_ONLY。",
         "required 默认 false，缺字段不会报错；要强制必填得配合构造器或 @NotNull 校验。",
@@ -72,7 +73,7 @@
       "docs": [
         {
           "label": "Javadoc：JsonProperty",
-          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/latest/com/fasterxml/jackson/annotation/JsonProperty.html"
+          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/2.21/com/fasterxml/jackson/annotation/JsonProperty.html"
         }
       ]
     },
@@ -86,6 +87,7 @@
       "level": "入门",
       "tagline": "反序列化时多认几个名字",
       "plain": "接口改版后旧客户端还在传 userName，新前端传 user_name，只靠 @JsonProperty 只能认一个。@JsonAlias 给同一个字段挂多个备用名，反序列化时任意一个都能命中，而序列化输出仍用主名。不写它就得为旧格式单独写兼容代码或 DTO。",
+      "mainstream": "接口演进时主流用 @JsonAlias 接收旧字段名，反序列化容错但序列化仍用主名；只用于输入兼容，不应用于输出改名。",
       "keyPoints": [
         "只影响反序列化：读的时候认别名，写的时候仍输出 @JsonProperty 指定的主名。",
         "value 是数组，可以一次挂多个别名，例如 {\"userName\", \"username\"}。",
@@ -105,7 +107,8 @@
       "notes": [
         "别名不会出现在响应里，前端仍按 @JsonProperty 的主名解析。",
         "大小写不会被自动忽略，传 USERNAME 仍然匹配不上。",
-        "别名列表别留空字符串，空串等于允许空键名，容易误匹配。"
+        "别名列表别留空字符串，空串等于允许空键名，容易误匹配。",
+        "字段名对不上且没有别名时，Boot 默认关闭 FAIL_ON_UNKNOWN_PROPERTIES，未知字段被忽略、字段值为 null 而不是报错；要严格校验可开 spring.jackson.deserialization.fail-on-unknown-properties=true。"
       ],
       "related": [
         "@JsonProperty",
@@ -121,7 +124,7 @@
       "docs": [
         {
           "label": "Javadoc：JsonAlias",
-          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/latest/com/fasterxml/jackson/annotation/JsonAlias.html"
+          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/2.21/com/fasterxml/jackson/annotation/JsonAlias.html"
         }
       ]
     },
@@ -135,6 +138,7 @@
       "level": "入门",
       "tagline": "固定 JSON 字段的输出顺序",
       "plain": "对比 JSON 差异时字段顺序乱跳很碍事，前端做签名时也可能依赖固定顺序。@JsonPropertyOrder 在类上列出字段顺序，序列化就按这个顺序输出。不写它时顺序取决于字段声明与 Jackson 内部排序，升级版本后还可能变。",
+      "mainstream": "需要稳定响应结构或对接方按顺序解析时用 @JsonPropertyOrder；主流更推荐让前端按字段名取值，避免依赖 JSON 顺序。",
       "keyPoints": [
         "value 里没列出的字段排在后面，按默认规则补全。",
         "alphabetic = true 时按字段名字母序排列，会忽略 value 的指定顺序。",
@@ -176,7 +180,7 @@
       "docs": [
         {
           "label": "Javadoc：JsonPropertyOrder",
-          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/latest/com/fasterxml/jackson/annotation/JsonPropertyOrder.html"
+          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/2.21/com/fasterxml/jackson/annotation/JsonPropertyOrder.html"
         }
       ]
     },
@@ -189,6 +193,7 @@
       "level": "入门",
       "tagline": "把单个字段从 JSON 里彻底摘掉",
       "plain": "实体里总有不该进 JSON 的字段：密码哈希、内部备注、临时状态。@JsonIgnore 一行注解就能把它们从序列化和反序列化里都摘掉，不用为了隐藏字段去手写 DTO。它比类级别配置更直接，适合只藏一两个字段的场景。",
+      "mainstream": "敏感字段（密码、盐）主流用 @JsonIgnore 排除，或直接不把字段放进 DTO；放在 getter 上可只忽略输出，放字段上输入输出都忽略。",
       "keyPoints": [
         "加在字段或 getter 上，读和写两个方向都会跳过该字段。",
         "类级别批量隐藏字段，用 @JsonIgnoreProperties 更省事。",
@@ -224,7 +229,7 @@
       "docs": [
         {
           "label": "Javadoc：JsonIgnore",
-          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/latest/com/fasterxml/jackson/annotation/JsonIgnore.html"
+          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/2.21/com/fasterxml/jackson/annotation/JsonIgnore.html"
         }
       ],
       "since": "Jackson 2.0"
@@ -238,6 +243,7 @@
       "level": "入门",
       "tagline": "类级别批量忽略字段与未知字段",
       "plain": "一个类里要藏好几个字段时，逐个写 @JsonIgnore 太啰嗦。@JsonIgnoreProperties 在类上一口气列出来，还能用 ignoreUnknown = true 让反序列化忽略 JSON 里多出来的字段，避免上游悄悄加字段就把服务打挂。",
+      "mainstream": "对接外部接口时主流在 DTO 类上加 @JsonIgnoreProperties(ignoreUnknown = true)，对方新增字段不会导致反序列化失败；同时可批量忽略指定字段。",
       "keyPoints": [
         "value 里写 Java 属性名，可以一次列出多个要忽略的字段。",
         "ignoreUnknown = true 只影响反序列化，序列化行为不变。",
@@ -291,7 +297,7 @@
       "docs": [
         {
           "label": "Javadoc：JsonIgnoreProperties",
-          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/latest/com/fasterxml/jackson/annotation/JsonIgnoreProperties.html"
+          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/2.21/com/fasterxml/jackson/annotation/JsonIgnoreProperties.html"
         }
       ],
       "since": "Jackson 2.0"
@@ -305,6 +311,7 @@
       "level": "入门",
       "tagline": "省略 null 或空值，给响应体瘦身",
       "plain": "接口返回里一堆 null 字段既占带宽，也让前端判空更麻烦。@JsonInclude 在类或字段上指定 NON_NULL 之类的包含策略，序列化时直接把空值省掉，反序列化行为不受影响，是精简响应体最省事的一招。",
+      "mainstream": "响应瘦身主流用 @JsonInclude(JsonInclude.Include.NON_NULL)，null 字段不输出；也可在全局配置，按接口契约统一，不要每个 DTO 各写一套。",
       "keyPoints": [
         "value 控制属性本身是否输出，content 控制 Map、集合里的元素值。",
         "NON_NULL 最常用，NON_EMPTY 连空字符串和空集合也一起省。",
@@ -358,7 +365,7 @@
       "docs": [
         {
           "label": "Javadoc：JsonInclude",
-          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/latest/com/fasterxml/jackson/annotation/JsonInclude.html"
+          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/2.21/com/fasterxml/jackson/annotation/JsonInclude.html"
         }
       ],
       "since": "Jackson 2.0"
@@ -372,9 +379,10 @@
       "level": "入门",
       "tagline": "统一日期时间与数字的 JSON 格式",
       "plain": "LocalDateTime 默认序列化成带 T 的 ISO 字符串，前端拿到还要自己转。@JsonFormat 用 pattern 指定日期格式、用 timezone 固定时区，序列化和反序列化都按同一套规则走，省掉前后端互相猜格式的沟通成本。",
+      "mainstream": "日期时间主流用 ISO-8601 字符串并注册 JavaTimeModule，少写自定义 pattern；必须兼容旧格式时才用 @JsonFormat(pattern = \"yyyy-MM-dd HH:mm:ss\", timezone = \"GMT+8\")。",
       "keyPoints": [
         "pattern 同时作用于序列化和反序列化，两边格式必须能对上。",
-        "带时区的类型要显式写 timezone，否则结果随服务器默认时区漂移。",
+        "带时间的类型要显式写 timezone，否则结果随服务器默认时区漂移。",
         "shape 可以强制日期输出成字符串或时间戳，覆盖默认行为。",
         "Java 8 时间类型建议配 jackson-datatype-jsr310 一起用。"
       ],
@@ -449,7 +457,7 @@
       "docs": [
         {
           "label": "Javadoc：JsonFormat",
-          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/latest/com/fasterxml/jackson/annotation/JsonFormat.html"
+          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/2.21/com/fasterxml/jackson/annotation/JsonFormat.html"
         }
       ],
       "since": "Jackson 2.0"
@@ -463,6 +471,7 @@
       "level": "进阶",
       "tagline": "指定反序列化使用的构造器或工厂方法",
       "plain": "不可变对象往往没有无参构造器，字段又都是 final，Jackson 默认不知道怎么创建它。@JsonCreator 把某个构造器或静态工厂标记为创建入口，再配合 @JsonProperty 给参数起名，反序列化就能走你指定的路径，而不是反射改字段。",
+      "mainstream": "不可变对象/record 主流用 @JsonCreator 配构造器，参数上逐个写 @JsonProperty；Jackson 2.12+ 对单构造器可自动识别，但显式标注更稳。",
       "keyPoints": [
         "注解可以打在构造器上，也可以打在静态工厂方法上。",
         "构造器参数名默认拿不到，必须用 @JsonProperty 显式标注。",
@@ -498,7 +507,7 @@
       "docs": [
         {
           "label": "Javadoc：JsonCreator",
-          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/latest/com/fasterxml/jackson/annotation/JsonCreator.html"
+          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/2.21/com/fasterxml/jackson/annotation/JsonCreator.html"
         }
       ],
       "since": "Jackson 2.0"
@@ -512,6 +521,7 @@
       "level": "进阶",
       "tagline": "用方法返回值作为整个 JSON 值",
       "plain": "枚举直接序列化会输出名字 TODO、DOING，可前端只认单字母编码。@JsonValue 让 Jackson 用被标注方法的返回值代表整个对象，枚举、包装类型都能借此定制输出，比给每个常量加 @JsonProperty 更集中。",
+      "mainstream": "枚举或值对象主流用 @JsonValue 输出单个标量，例如把状态码序列化成字符串；一个类只能有一个 @JsonValue，反序列化要配 @JsonCreator。",
       "keyPoints": [
         "一个类只能有一个 @JsonValue，多个会启动失败。",
         "只影响序列化；反序列化要配 @JsonCreator 或按名字匹配。",
@@ -547,7 +557,7 @@
       "docs": [
         {
           "label": "Javadoc：JsonValue",
-          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/latest/com/fasterxml/jackson/annotation/JsonValue.html"
+          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/2.21/com/fasterxml/jackson/annotation/JsonValue.html"
         }
       ],
       "since": "Jackson 2.0"
@@ -561,6 +571,7 @@
       "level": "进阶",
       "tagline": "同一对象按视图输出不同字段",
       "plain": "同一个用户对象，列表接口只要 id 和昵称，管理后台却要手机号。为两套字段写两个 DTO 太重复，@JsonView 用视图类给字段分组，序列化时选择视图，输出就只带该视图可见的字段，序列化入口仍然是同一个对象。",
+      "mainstream": "按角色裁剪字段的主流做法是 DTO 投影；@JsonView 适合字段多、视图少的场景，接口上用 @JsonView(Views.Public.class) 指定输出范围。",
       "keyPoints": [
         "视图类是空的标记类，常用继承表达「内部视图包含公开视图」。",
         "序列化时必须调用 writerWithView，否则视图不生效。",
@@ -596,7 +607,7 @@
       "docs": [
         {
           "label": "Javadoc：JsonView",
-          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/latest/com/fasterxml/jackson/annotation/JsonView.html"
+          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/2.21/com/fasterxml/jackson/annotation/JsonView.html"
         }
       ],
       "since": "Jackson 2.0"
@@ -610,6 +621,7 @@
       "level": "进阶",
       "tagline": "把多态类型信息写进 JSON",
       "plain": "父类引用指向子类对象时，序列化能输出子类字段，反序列化却不知道要还原成哪个子类。@JsonTypeInfo 在 JSON 里加一个类型标记属性，读的时候按标记找子类，多态接口的请求体就靠它落地，不用自己写分支判断。",
+      "mainstream": "多态类型主流用 @JsonTypeInfo(use = NAME, property = \"type\") 配 @JsonSubTypes，避免 use = CLASS 带来的反序列化安全风险；类型名要稳定。",
       "keyPoints": [
         "use 指定类型 id 的生成方式，Id.NAME 用类名或 @JsonTypeName。",
         "include = PROPERTY 把类型写进普通属性，最易读也最常用。",
@@ -675,7 +687,7 @@
       "docs": [
         {
           "label": "Javadoc：JsonTypeInfo",
-          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/latest/com/fasterxml/jackson/annotation/JsonTypeInfo.html"
+          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/2.21/com/fasterxml/jackson/annotation/JsonTypeInfo.html"
         }
       ],
       "since": "Jackson 2.0"
@@ -689,6 +701,7 @@
       "level": "进阶",
       "tagline": "把嵌套对象字段平铺到外层 JSON",
       "plain": "订单对象里组合了一个地址对象，直接序列化会多一层 address 嵌套。前端却希望城市、街道和订单号平级。@JsonUnwrapped 在序列化时把内层对象的字段展开到外层，反序列化时再收回去，不用为此拆 DTO。",
+      "mainstream": "嵌套对象需要平铺到外层 JSON 时用 @JsonUnwrapped；主流只在对接固定报文时使用，字段冲突和与 @JsonTypeInfo 的兼容问题要提前验证。",
       "keyPoints": [
         "序列化时展开内层字段，反序列化时按同一规则还原。",
         "prefix、suffix 可以给展开的字段统一加前后缀，避免重名。",
@@ -736,7 +749,7 @@
       "docs": [
         {
           "label": "Javadoc：JsonUnwrapped",
-          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/latest/com/fasterxml/jackson/annotation/JsonUnwrapped.html"
+          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/2.21/com/fasterxml/jackson/annotation/JsonUnwrapped.html"
         }
       ],
       "since": "Jackson 2.x"
@@ -750,6 +763,7 @@
       "level": "进阶",
       "tagline": "把 Map 内容平铺成额外 JSON 字段",
       "plain": "扩展字段常放在 Map 里，默认序列化会输出 extra:{...} 多包一层。@JsonAnyGetter 标记一个返回 Map 的方法，Jackson 就把 Map 的每个键值当成顶层字段输出，动态配置、插件参数这类结构用起来很顺手。",
+      "mainstream": "需要输出动态扩展字段时主流用 @JsonAnyGetter 返回 Map，序列化时平铺到对象顶层；避免与固定字段重名造成输出冲突。",
       "keyPoints": [
         "被标注的方法必须返回 Map，不能有参数。",
         "Map 的键就是 JSON 字段名，值照常参与序列化。",
@@ -785,7 +799,7 @@
       "docs": [
         {
           "label": "Javadoc：JsonAnyGetter",
-          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/latest/com/fasterxml/jackson/annotation/JsonAnyGetter.html"
+          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/2.21/com/fasterxml/jackson/annotation/JsonAnyGetter.html"
         }
       ],
       "since": "Jackson 2.x"
@@ -799,6 +813,7 @@
       "level": "进阶",
       "tagline": "把未知字段收进 Map 而不是报错",
       "plain": "上游给请求体加了新字段，服务端 DTO 没声明就抛 UnrecognizedPropertyException。@JsonAnySetter 把没匹配上的字段交给一个两参方法收进 Map，兼容新旧字段的同时还能保留原始数据，比直接 ignoreUnknown 更可控。",
+      "mainstream": "接收未知字段时主流用 @JsonAnySetter 收集到 Map，保证接口向前兼容；配合 @JsonIgnoreProperties(ignoreUnknown = true) 可避免直接失败。",
       "keyPoints": [
         "方法接收字段名和值两个参数，返回 void。",
         "只处理未声明的字段，已声明字段照常走 setter。",
@@ -834,7 +849,7 @@
       "docs": [
         {
           "label": "Javadoc：JsonAnySetter",
-          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/latest/com/fasterxml/jackson/annotation/JsonAnySetter.html"
+          "url": "https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/2.21/com/fasterxml/jackson/annotation/JsonAnySetter.html"
         }
       ],
       "since": "Jackson 2.x"

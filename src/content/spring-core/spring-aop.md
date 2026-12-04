@@ -33,7 +33,7 @@ Spring AOP 在运行期给 Bean 生成代理对象，调用方拿到的是代理
 | `@AfterReturning` / `@AfterThrowing` | 无 | 正常返回、抛异常时执行的通知 | 用 returning、throwing 属性接收值或异常 |
 | `@EnableAspectJAutoProxy(proxyTargetClass)` | false | 是否强制 CGLIB 代理 | true 表示全部用 CGLIB，false 表示有接口走 JDK 代理 |
 | `@EnableAspectJAutoProxy(exposeProxy)` | false | 是否把当前代理暴露到 `AopContext` | 自调用修法之一，有性能与耦合成本 |
-| `@Order` | 默认 LOWEST_PRECEDENCE（value 必填） | 多个切面的执行顺序 | 数值越小越先执行 |
+| `@Order` | 默认 LOWEST_PRECEDENCE（value 可省略） | 多个切面的执行顺序 | 数值越小越先执行，不写时排最后 |
 | `spring.aop.auto` | true | Boot 是否自动开启 AOP 自动配置 | 设 false 后 `@Aspect` 不再生效 |
 | `spring.aop.proxy-target-class` | true | Boot 默认用 CGLIB 还是 JDK 代理 | 设 false 才回到「有接口用 JDK 代理」 |
 
@@ -201,6 +201,6 @@ spring:
 ## 别踩的坑
 
 - **切面写了但方法不拦截**：现象是日志和事务都没生效。原因是类内部自调用绕过了代理，或者切点表达式没匹配上；修法是改成通过代理调用（注入自身、AopContext 或拆 Bean），并用 `execution(* com.example..*(..))` 逐步收窄验证切点。
-- **注入实现类报类型不匹配**：现象是启动时提示 Bean 类型不兼容。原因是 Bean 有接口且走了 JDK 动态代理，代理只实现接口；修法是改为注入接口，或设 `spring.aop.proxy-target-class=true` 强制 CGLIB。
+- **注入实现类报类型不匹配**：现象是启动失败，顶层抛 `BeanNotOfRequiredTypeException`，消息形如 `Bean named 'orderService' is expected to be of type '...OrderServiceImpl' but was actually of type 'jdk.proxy2.$Proxy45'`（JDK 8 为 `com.sun.proxy.$Proxy…`）。原因是 Bean 有接口且走了 JDK 动态代理，代理只实现接口；修法是改为注入接口，或设 `spring.aop.proxy-target-class=true` 强制 CGLIB。
 - **final 方法上切面不生效**：现象是同类其它方法有增强，唯独 final 方法没有。原因是 CGLIB 靠继承生成子类，final 方法不能被重写；修法是去掉 final，或把逻辑挪到可代理的方法里。
 - **@Order 不写导致顺序随机**：现象是多个切面的日志顺序每次不同。原因是没有显式排序，容器按注册顺序执行；修法是给每个切面标 `@Order`，把事务、日志的优先级固定下来。

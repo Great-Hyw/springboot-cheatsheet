@@ -64,6 +64,8 @@ spring:
             authorization-uri: https://github.com/login/oauth/authorize
             token-uri: https://github.com/login/oauth/access_token
             user-info-uri: https://api.github.com/user
+            # GitHub 返回的用户名字段叫 login，不指定会按默认的 sub 去取而导致登录失败
+            user-name-attribute: login
 ```
 
 ### 客户端应用：一条链只做登录
@@ -136,6 +138,7 @@ public class ResourceServerConfig {
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.client.AuthorizedClientServiceOAuth2AuthorizedClientManager;
+import org.springframework.security.oauth2.client.InMemoryOAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProvider;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProviderBuilder;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
@@ -150,6 +153,13 @@ public class ClientCredentialsConfig {
         return OAuth2AuthorizedClientProviderBuilder.builder()
                 .clientCredentials()
                 .build();
+    }
+
+    @Bean
+    public OAuth2AuthorizedClientService authorizedClientService(
+            ClientRegistrationRepository registrations) {
+        // 无 Web 上下文的后台服务要自己声明仓库，用内存实现缓存令牌即可
+        return new InMemoryOAuth2AuthorizedClientService(registrations);
     }
 
     @Bean

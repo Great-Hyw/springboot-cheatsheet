@@ -41,7 +41,7 @@ const EXPECTED = {
   ],
   'spring-security': [
     'spring-security-filter-chain', 'spring-security-authn-authz', 'spring-security-jwt', 'spring-security-oauth2',
-    'spring-security-cors-csrf',
+    'spring-security-cors-csrf', 'spring-security-cryptography',
   ],
   'spring-data': [
     'spring-data-jpa-basics', 'spring-data-mybatis', 'spring-data-transaction-propagation',

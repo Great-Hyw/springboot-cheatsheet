@@ -1,5 +1,7 @@
 # SQL / MySQL 语句速查 —— 内容规范（唯一契约）
 
+> 发布前同时遵守[全站内容发布门槛（§1.1）](./CONTENT-SPEC.md#publication-gate)；本文规定本模块的数据格式、示例结构和专项校验。
+
 > 本文件是 `src/data/sql-*.json` 的唯一写作契约。写数据前先读完；有冲突以本文件为准。
 > 版本口径：**MySQL 8.0（以本机 MySQL 8.0.46 实测）**，官方文档一律用
 > `https://dev.mysql.com/doc/refman/8.0/en/<page>.html`。8.4 差异只在有官方原文可证时写进 versionNote。

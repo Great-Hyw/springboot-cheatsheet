@@ -166,3 +166,4 @@ Starter 在链路里负责两件事：依赖聚合和默认配置的入口。它
 - **现象**：使用方自己声明的 Bean 不生效，或者启动报 Bean 定义冲突。**原因**：自动配置的 `@Bean` 没写 `@ConditionalOnMissingBean`，默认实现和用户实现同时注册。**修法**：给每个默认实现的 `@Bean` 补上该条件，让用户定义优先。
 - **现象**：引了一个短信 starter，项目里却莫名其妙多了 Tomcat。**原因**：starter 的 pom 直接依赖了 `spring-boot-starter-web`。**修法**：把依赖降级为核心 starter，Web 能力交给使用方按需引入。
 - **现象**：application 配置里写 starter 的属性没有 IDE 补全和提示。**原因**：没引入 `spring-boot-configuration-processor`，或者 `@ConfigurationProperties` 的字段注释没写。**修法**：加 optional 的元数据处理器依赖，给字段补 Javadoc，重新编译后元数据 JSON 才会生成。
+- **现象**：升级 Boot 后启动报 `NoSuchMethodError`（如 `'void Foo.setBar(...)'`）或 `NoClassDefFoundError`。**原因**：starter 与手动依赖版本不一致，BOM 管理的版本被另一个依赖传递降级，运行期加载到旧类。**修法**：用 `mvn dependency:tree -Dincludes=groupId:artifactId` 找出实际版本，统一交给 BOM 管理，别在子模块里锁单个版本。

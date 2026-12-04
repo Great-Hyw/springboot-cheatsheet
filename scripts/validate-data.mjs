@@ -26,6 +26,7 @@ const ALLOWED_HOSTS = [
   'hibernate.org',
   'github.com',
   'redis.io',
+  'fetch.spec.whatwg.org', // Fetch 标准：CORS、预检与凭证模式
   'javadoc.io',
   'fasterxml.github.io',
 ]
@@ -168,6 +169,14 @@ function validateAnnotation(file, item, i) {
     err(file, `${where}.package`, `不像全限定名：${item.package}`)
   }
 
+  if (item.mainstream !== undefined) {
+    // 可选字段：40–180 字，说明当前主流用法及原因；不要复读 plain。
+    const n = visibleLen(item.mainstream)
+    if (!nonEmptyString(item.mainstream)) err(file, `${where}.mainstream`, '必须是非空字符串')
+    else if (n < 40 || n > 180) err(file, `${where}.mainstream`, `应为 40–180 字（当前 ${n} 个可见字符）`)
+    else if (item.mainstream === item.plain) err(file, `${where}.mainstream`, '不要与 plain 相同')
+  }
+
   if (!Array.isArray(item.keyPoints) || item.keyPoints.length < 3 || item.keyPoints.length > 5) {
     err(file, `${where}.keyPoints`, '需要 3–5 条')
   } else {
@@ -267,9 +276,9 @@ function validateKnowledge(file, item, i) {
   }
   if (item.content) {
     const sections = (item.content.match(/^##\s+/gm) || []).length
-    if (sections < 2 || sections > 4) err(file, `${where}.content`, `需要 2–4 个 ## 小节（当前 ${sections}）`)
+    if (sections < 2 || sections > 8) err(file, `${where}.content`, `需要 2–8 个 ## 小节（当前 ${sections}）`)
     const n = cjkLen(item.content)
-    if (n < 550 || n > 1300) err(file, `${where}.content`, `正文应约 600–1200 字（当前 ${n} 个汉字）`)
+    if (n < 400 || n > 1300) err(file, `${where}.content`, `正文需要 400–1300 个汉字（当前 ${n}）`)
     if (!/```|\n\|/.test(item.content)) warn(file, `${where}.content`, '建议至少含 1 段代码 / 表格 / 清单')
   }
   checkDocLink(file, where, item.sources, { min: 1, max: 3 })

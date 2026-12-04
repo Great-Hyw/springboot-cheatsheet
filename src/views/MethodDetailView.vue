@@ -1,177 +1,193 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { copyText } from '../utils/clipboard'
 import { useRoute } from 'vue-router'
 import CodeBlock from '../components/CodeBlock.vue'
-import { getMethod, methodNeighbors, methodsOfGroup } from '../data/methods'
 import BackButton from '../components/BackButton.vue'
+import { copyText } from '../utils/clipboard'
+import {
+  METHOD_GROUPS,
+  getMethod,
+  methodNeighbors,
+  methodsOfGroup,
+} from '../data/methods'
 
 const route = useRoute()
 const methodId = computed(() => String(route.params.id || ''))
-const method = computed(() => getMethod(methodId.value))
-const neighbors = computed(() => methodNeighbors(methodId.value))
+const item = computed(() => getMethod(methodId.value))
+const group = computed(() =>
+  item.value ? METHOD_GROUPS.find((g) => g.id === item.value.groupId) : null,
+)
 
-const related = computed(() => {
-  if (!method.value) return []
-  return methodsOfGroup(method.value.groupId)
-    .filter((m) => m.id !== method.value.id)
-    .slice(0, 6)
-})
+const neighbors = computed(() => methodNeighbors(methodId.value))
+const siblings = computed(() =>
+  item.value ? methodsOfGroup(item.value.groupId).filter((m) => m.id !== item.value.id).slice(0, 6) : [],
+)
 
 const pitfalls = computed(() => {
-  if (!method.value) return []
-  return String(method.value.pitfalls || '')
+  const raw = item.value?.pitfalls
+  if (!raw) return []
+  return String(raw)
     .split(/\n+/)
-    .map((s) => s.replace(/^\s*\d+\.\s*/, '').trim())
+    .map((line) => line.replace(/^\s*\d+[.、)]\s*/, '').trim())
     .filter(Boolean)
 })
 
 const copied = ref(false)
 const failed = ref(false)
+
+function host(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}
+
+function pad(n) {
+  return String(n).padStart(2, '0')
+}
+
 async function copyFqcn() {
-  const ok = await copyText(method.value.fqcn)
+  const ok = await copyText(item.value.fqcn)
   copied.value = ok
   failed.value = !ok
-  setTimeout(() => { copied.value = false; failed.value = false }, 1600)
+  setTimeout(() => {
+    copied.value = false
+    failed.value = false
+  }, 1600)
 }
 </script>
 
 <template>
-  <div class="main-inner">
-    <template v-if="method">
-      <BackButton fallback="/methods" />
-      <nav class="crumb" aria-label="面包屑">
-        <RouterLink to="/methods">常用类与方法</RouterLink>
-        <span>/</span>
-        <span>{{ method.groupLabel }}</span>
-        <span>/</span>
-        <span>{{ method.title }}</span>
-      </nav>
+  <div v-if="item" class="page">
+    <div class="wrap">
+      <article class="ref-detail">
+        <BackButton fallback="/methods" />
+        <nav class="breadcrumb" aria-label="面包屑">
+          <RouterLink to="/methods">常用类与方法</RouterLink>
+          <span class="sep" aria-hidden="true">/</span>
+          <span>{{ group?.label || item.groupId }}</span>
+          <span class="sep" aria-hidden="true">/</span>
+          <span aria-current="page">{{ item.title }}</span>
+        </nav>
 
-      <header class="cmd-detail-head">
-        <div class="cmd-detail-head__main">
-          <span class="cmd-tool-badge" :style="{ background: method.groupColor }">{{ method.groupIcon }}</span>
-          <div>
-            <h1 class="cmd-detail-name">{{ method.title }}</h1>
-            <p class="cmd-detail-tagline method-fqcn">
-              <code>{{ method.fqcn }}</code>
-            </p>
-            <div class="cmd-detail-meta">
-              <span class="tag">{{ method.groupLabel }}</span>
-              <span class="tag" :class="{ 'tag--adv': method.level === '进阶' }">{{ method.level }}</span>
-              <span class="tag">since {{ method.since }}</span>
-              <span class="tag">{{ method.methods.length }} 条方法</span>
+        <header class="detail-head">
+          <div class="ref-head__row">
+            <h1 class="ref-title">{{ item.title }}</h1>
+            <div class="ref-head__actions">
+              <button class="btn btn--sm" type="button" @click="copyFqcn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="1.5" />
+                  <path d="M5 15V5a1 1 0 0 1 1-1h9" />
+                </svg>
+                {{ copied ? '已复制' : failed ? '复制失败' : '复制全名' }}
+              </button>
+              <RouterLink class="btn btn--sm" to="/methods">全部类 →</RouterLink>
             </div>
           </div>
-        </div>
-        <button class="fav-btn" type="button" @click="copyFqcn">{{ failed ? '复制失败' : copied ? '已复制 ✓' : '复制全限定名' }}</button>
-      </header>
 
-      <section class="plain-box">
-        <p>{{ method.summary }}</p>
-      </section>
+          <p class="ref-fqcn">{{ item.fqcn }}</p>
+          <p class="ref-summary">{{ item.summary }}</p>
 
-      <section class="detail-block">
-        <h2 class="block-title">常用方法 <small>签名按 Boot 3.5.16 的 class 文件核对</small></h2>
-        <div class="api-methods">
-          <div v-for="(m, i) in method.methods" :key="i" class="api-method">
-            <code class="api-method__sig">{{ m.signature }}</code>
-            <p>{{ m.desc }}</p>
+          <div class="ref-meta">
+            <span class="tag">{{ item.level }}</span>
+            <span class="ref-meta__item">
+              <span class="ref-kicker__dot" aria-hidden="true"></span>
+              {{ group?.label || item.groupId }}
+            </span>
+            <span class="ref-meta__item">since {{ item.since }}</span>
+            <span class="ref-meta__item">{{ item.readingMinutes }} 分钟阅读</span>
+            <span v-for="tag in item.tags || []" :key="tag" class="ref-meta__item">#{{ tag }}</span>
           </div>
+        </header>
+
+        <section class="ref-section" aria-labelledby="method-sigs">
+          <div class="ref-section__head">
+            <h2 id="method-sigs" class="ref-section__title">方法签名</h2>
+            <span class="ref-section__num">{{ item.methods.length }} 个</span>
+          </div>
+          <ol class="ref-methods">
+            <li v-for="(fn, i) in item.methods" :key="`${fn.signature}-${i}`" class="ref-methods__item">
+              <code class="ref-methods__sig">{{ fn.signature }}</code>
+              <p class="ref-methods__desc">{{ fn.desc }}</p>
+            </li>
+          </ol>
+        </section>
+
+        <section v-if="item.example" class="ref-section" aria-labelledby="method-example">
+          <div class="ref-section__head">
+            <h2 id="method-example" class="ref-section__title">示例</h2>
+          </div>
+          <CodeBlock
+            :code="item.example.code"
+            :lang="item.example.lang"
+            :title="item.example.title || '示例'"
+          />
+        </section>
+
+        <section v-if="pitfalls.length" class="ref-section" aria-labelledby="method-pitfalls">
+          <div class="ref-section__head">
+            <h2 id="method-pitfalls" class="ref-section__title">容易踩的坑</h2>
+            <span class="ref-section__num">{{ pitfalls.length }} 条</span>
+          </div>
+          <ol class="ref-points">
+            <li v-for="(pit, i) in pitfalls" :key="i">
+              <span class="ref-points__num">{{ pad(i + 1) }}</span>
+              <span>{{ pit }}</span>
+            </li>
+          </ol>
+        </section>
+
+        <section v-if="siblings.length" class="ref-section" aria-labelledby="method-siblings">
+          <div class="ref-section__head">
+            <h2 id="method-siblings" class="ref-section__title">同组其它类</h2>
+            <RouterLink class="ref-section__num" to="/methods">全部 →</RouterLink>
+          </div>
+          <div class="ref-related">
+            <RouterLink v-for="s in siblings" :key="s.id" class="chip" :to="`/methods/${s.id}`">
+              {{ s.title }}
+            </RouterLink>
+          </div>
+        </section>
+
+        <section v-if="item.sources?.length" class="ref-section" aria-labelledby="method-sources">
+          <div class="ref-section__head">
+            <h2 id="method-sources" class="ref-section__title">参考来源</h2>
+          </div>
+          <ul class="ref-links">
+            <li v-for="src in item.sources" :key="src.url">
+              <a :href="src.url" target="_blank" rel="noopener noreferrer">{{ src.label }}</a>
+              <span class="ref-links__host">{{ host(src.url) }}</span>
+            </li>
+          </ul>
+        </section>
+
+        <div class="ref-foot">
+          <RouterLink class="btn" to="/methods">返回「常用类与方法」</RouterLink>
         </div>
-      </section>
 
-      <section class="detail-block">
-        <h2 class="block-title">照着抄 <small>示例在证据工程里编译过</small></h2>
-        <p v-if="method.example.title" class="api-example-note">{{ method.example.title }}</p>
-        <CodeBlock :code="method.example.code" :lang="method.example.lang" title="示例" />
-      </section>
-
-      <section v-if="pitfalls.length" class="detail-block">
-        <h2 class="block-title">容易踩的坑</h2>
-        <ul class="note-list">
-          <li v-for="(p, i) in pitfalls" :key="i">{{ p }}</li>
-        </ul>
-      </section>
-
-      <section v-if="method.sources.length" class="detail-block">
-        <h2 class="block-title">官方文档</h2>
-        <ul class="doc-links">
-          <li v-for="d in method.sources" :key="d.url">
-            <a :href="d.url" target="_blank" rel="noopener noreferrer">{{ d.label }}</a>
-            <span>{{ d.url }}</span>
-          </li>
-        </ul>
-      </section>
-
-      <section v-if="related.length" class="detail-block">
-        <h2 class="block-title">同组顺带看看</h2>
-        <div class="related-chips">
-          <RouterLink v-for="r in related" :key="r.id" class="chip chip--cmd" :to="`/methods/${r.id}`">
-            <code>{{ r.title }}</code>
-            <span>{{ r.summary }}</span>
+        <nav v-if="neighbors.prev || neighbors.next" class="doc-adjacent" aria-label="相邻条目">
+          <RouterLink v-if="neighbors.prev" :to="`/methods/${neighbors.prev.id}`">
+            <span class="doc-adjacent__label">← 上一篇</span>
+            <span class="doc-adjacent__title">{{ neighbors.prev.title }}</span>
           </RouterLink>
-        </div>
-      </section>
+          <span v-else></span>
+          <RouterLink v-if="neighbors.next" class="is-next" :to="`/methods/${neighbors.next.id}`">
+            <span class="doc-adjacent__label">下一篇 →</span>
+            <span class="doc-adjacent__title">{{ neighbors.next.title }}</span>
+          </RouterLink>
+        </nav>
+      </article>
+    </div>
+  </div>
 
-      <nav class="detail-pager">
-        <RouterLink v-if="neighbors.prev" class="pager-link" :to="`/methods/${neighbors.prev.id}`">
-          <span>← 上一个</span>
-          <strong>{{ neighbors.prev.title }}</strong>
-        </RouterLink>
-        <span v-else class="pager-ghost"></span>
-        <RouterLink v-if="neighbors.next" class="pager-link pager-link--next" :to="`/methods/${neighbors.next.id}`">
-          <span>下一个 →</span>
-          <strong>{{ neighbors.next.title }}</strong>
-        </RouterLink>
-      </nav>
-    </template>
-
-    <div v-else class="empty">
-      <strong>没有找到这个类</strong>
-      <p>可能是链接拼错了，或者数据还没生成。</p>
-      <div class="empty-actions">
-        <RouterLink class="btn" to="/methods">回到常用类与方法</RouterLink>
-        <RouterLink class="btn" to="/">回首页</RouterLink>
+  <div v-else class="page">
+    <div class="wrap">
+      <div class="empty">
+        <strong>没有找到这个类</strong>
+        <p>链接可能已失效，回到索引重新找一条。</p>
+        <RouterLink class="btn btn--sm" to="/methods">返回常用类与方法</RouterLink>
       </div>
     </div>
   </div>
 </template>
-
-<style scoped>
-.method-fqcn {
-  margin-top: 4px;
-}
-.method-fqcn code {
-  font-size: 12.5px;
-  word-break: break-all;
-}
-.api-methods {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.api-method {
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-}
-.api-method__sig {
-  display: block;
-  font-size: 12.5px;
-  line-height: 1.6;
-  word-break: break-word;
-  color: var(--text);
-}
-.api-method p {
-  margin: 4px 0 0;
-  font-size: 12.5px;
-  color: var(--text-soft);
-}
-.api-example-note {
-  margin: 0 0 8px;
-  font-size: 12.5px;
-  color: var(--text-muted);
-}
-</style>

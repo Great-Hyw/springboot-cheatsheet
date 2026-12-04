@@ -61,7 +61,7 @@ Actuator 把应用内部状态（健康、指标、配置、Bean、线程）变�
 | `management.endpoints.access.default` | 未设（按端点各自默认值） | 所有端点的默认访问级别 | 显式设 none 变成「按需开启」，其余端点一律 none |
 | `management.endpoints.access.max-permitted` | unrestricted | 全局访问上限 | 优先级最高，压过 default 和端点级 access |
 | `management.endpoints.jmx.exposure.include` | health | 通过 JMX 暴露哪些端点 | 与 web 暴露互相独立，JMX 默认也只给 health |
-| `management.endpoint.<id>.access` | unrestricted（shutdown/heapdump 为 none） | 端点访问级别：none/read-only/unrestricted | 设 none 端点直接移出容器 |
+| `management.endpoint.<id>.access` | 未显式设置（多数端点 unrestricted，shutdown/heapdump 为 none） | 端点访问级别：none/read-only/unrestricted | 设 none 端点直接移出容器 |
 | `management.endpoint.health.show-details` | never | 健康详情展示策略 | never/when-authorized/always |
 | `management.endpoint.health.show-components` | 跟随 show-details | 组件级详情展示策略 | 只影响嵌套组件 |
 | `management.endpoint.health.roles` | 空 | `when-authorized` 认可的角色 | 空表示所有已认证用户 |
@@ -75,7 +75,7 @@ Actuator 把应用内部状态（健康、指标、配置、Bean、线程）变�
 | `management.endpoints.web.discovery.enabled` | true | `/actuator` 发现页开关 | 管理上下文路径为 `/` 时自动禁用 |
 | `management.endpoints.jackson.isolated-object-mapper` | true | 端点 JSON 用独立 ObjectMapper | false 时改用应用 ObjectMapper |
 | `management.endpoint.env.show-values` | never | env 值脱敏策略 | configprops、quartz 同理 |
-| `management.health.defaults.enabled` | true | 关闭全部内置健康指标 | 只保留自定义指标时用 |
+| `management.health.defaults.enabled` | true | 内置健康指标是否全部启用 | 设 false 后只保留自定义 HealthIndicator |
 | `management.info.git.mode` | simple | git 信息展示粒度 | 可选 simple/full；`management.info.<id>.enabled` 控单个 |
 
 > 注：从 Boot 3.5 起 `management.endpoint.<id>.enabled` 已废弃，官方附录标注「Replaced by `management.endpoint.<id>.access`」。新代码统一用 `access` 表达启停（`none` 即端点被移出容器），老项目里看到的 `enabled` 属于历史写法。
@@ -267,3 +267,4 @@ Actuator 的核心是一套「端点（Endpoint）+ 暴露技术（Exposure）+ 
 - **加了 Security 后探针全 401**：现象是 K8s 反复重启实例，探针报 401。原因是自定义 `SecurityFilterChain` 覆盖了 Boot 的默认放行规则。修法是在链里对 `EndpointRequest.to("health")` 放行，并给其余端点配角色。
 - **shutdown 端点调不通**：现象是暴露了 shutdown 仍返回 404。原因是它默认 `access=none`，又没在 exposure 里暴露，两层都要改：`management.endpoint.shutdown.access=unrestricted` 加 `management.endpoints.web.exposure.include=shutdown`（旧版的 `management.endpoint.shutdown.enabled=true` 在 3.5 已废弃）。修法是同时改 exposure 和 access 两层，且只允许内网或管理员调用。
 - **POST 类端点返回 403**：现象是调 `/actuator/loggers` 改级别、调 `/actuator/shutdown` 停机都返回 403，GET 却正常。原因是加了 Spring Security 后 CSRF 默认开启，所有 POST 都要带 token。修法是对管理端点单独忽略 CSRF（`csrf(csrf -> csrf.ignoringRequestMatchers(EndpointRequest.toAnyEndpoint()))`），或改用 CSRF token，别为了省事把整条链的 CSRF 全关。
+- **readiness 探针一直返回 503**：现象是 `/actuator/health` 总状态 DOWN、Pod 反复重启。原因是 health 组里包含未就绪的组件（数据库、Redis、磁盘阈值），或状态映射把 DOWN 映射成了 503。修法是用 `/actuator/health/readiness` 看分组明细，确认是哪个组件 DOWN；再用 `management.endpoint.health.group.readiness.include` 只保留真正代表「可接流量」的检查项。

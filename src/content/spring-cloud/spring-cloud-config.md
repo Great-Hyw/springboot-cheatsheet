@@ -150,3 +150,4 @@ spring:
 - **现象**：配置中心里改了值，重启后生效，不重启就一直用旧值。**原因**：bean 不在 refresh scope 里，或者 `refresh-enabled` 被关了。**修法**：给需要热更的 bean 加 `@RefreshScope` 或改成 `@ConfigurationProperties`，确认刷新开关打开。
 - **现象**：配置中心抖动时全站启动失败。**原因**：所有服务都开了 `fail-fast`，启动期被绑在一个单点上。**修法**：给配置中心做多实例与多地址，合理设置超时重试，并评估哪些服务适合加 `optional:` 降级启动。
 - **现象**：数据源 URL 改了，应用却还连旧库。**原因**：连接池是有状态资源，只在创建时读配置，刷新不会重建它。**修法**：接受这类配置需要重建 bean 或重启，不要强行热更。
+- **现象**：启动报 `IllegalArgumentException: Could not resolve placeholder 'xxx' in value "${xxx}"`。**原因**：配置中心里没有这个键（profile/label 写错也算），又没给默认值。**修法**：先确认 `/{应用名}/{profile}/{label}` 路径下确有该键；需要容错时写 `${xxx:默认值}`，别把占位符裸着用。

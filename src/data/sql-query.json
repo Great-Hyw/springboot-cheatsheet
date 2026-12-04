@@ -315,7 +315,7 @@
       "keyPoints": [
         "HAVING 只能用分组列、聚合函数或它们的别名，默认 sql_mode 下查普通未聚合列会报错。",
         "没有 GROUP BY 时整张表被当成一个分组，HAVING 就等价于对聚合结果做一次判断。",
-        "HAVING 在 SELECT 之后执行，所以能用 SELECT 里的聚合别名。",
+        "HAVING 在分组之后、最终输出前执行，MySQL 允许直接引用 SELECT 里的聚合别名",
         "HAVING 过滤发生在分组之后，被筛掉的分组仍然参与过聚合计算。"
       ],
       "examples": [
@@ -362,7 +362,7 @@
       "plain": "INNER JOIN 按连接条件把两张表拼起来，只保留两张表都能匹配到的行。它是默认 JOIN 类型，写清楚 ON 条件、连接列类型一致，才能走索引；漏写 ON 会变成笛卡尔积。",
       "syntax": "INNER JOIN <表2> ON <连接条件>\n[INNER JOIN <表3> ON <连接条件>]",
       "keyPoints": [
-        "INNER JOIN 与 CROSS JOIN 在 MySQL 里可以互换写，但语义不同，别靠互换省 ON 条件。",
+        "INNER JOIN、CROSS JOIN、JOIN 在 MySQL 里语法等价；CROSS JOIN 不带 ON 时才是笛卡尔积，别省 ON 条件",
         "多表连接时先写的表不一定先查，执行顺序由优化器根据统计信息决定。",
         "连接列类型、字符集、排序规则一致才能用上索引，不一致会做隐式转换。",
         "需要保留左表全部行时用 LEFT JOIN，不能用 INNER JOIN 再加条件补救。"
@@ -636,7 +636,7 @@
         "CTE",
         "with"
       ],
-      "versionNote": "CTE 在 MySQL 8.0.14 之前不能引用外层查询的列，该限制自 8.0.14 解除。"
+      "versionNote": "WITH 语法自 MySQL 8.0 起支持；8.0 之前只能用派生表或临时表实现同样效果。"
     },
     {
       "id": "sql-recursive-cte",
@@ -650,7 +650,7 @@
         "必须写 RECURSIVE 关键字，递归部分通过 UNION ALL 引用 CTE 自己的名字。",
         "默认递归深度上限由 cte_max_recursion_depth 控制，值为 1000，超过会报错。",
         "递归查询必须有终止条件，否则靠深度上限兜底，最后报错结束。",
-        "CTE 的列类型由第一段初始查询决定，后面拼接的字符串太长会被截断。"
+        "CTE 的列类型由第一段初始查询决定，后续结果超出长度会截断或报错（取决于 sql_mode），必要时先 CAST 到足够长度"
       ],
       "examples": [
         {
@@ -668,7 +668,7 @@
       ],
       "pitfalls": [
         "漏写递归终止条件会一直递归，直到撞上 cte_max_recursion_depth 报错。",
-        "列类型由第一个 SELECT 决定，拼接字符串没 CAST 到足够长度会被静默截断。"
+        "列类型由第一个 SELECT 决定，拼接字符串没 CAST 到足够长度可能被截断，严格模式下则直接报错"
       ],
       "related": [
         "sql-cte",
@@ -714,7 +714,7 @@
       ],
       "pitfalls": [
         "不写列名、只靠 VALUES 顺序，表加列或调序后会把值插到错误的列。",
-        "唯一键重复会直接报错；确实要容错时用 INSERT IGNORE 或 ON DUPLICATE KEY UPDATE。",
+        "唯一键重复报错 1062（ER_DUP_ENTRY）；要容错用 INSERT IGNORE 或 ON DUPLICATE KEY UPDATE",
         "严格模式下少给非空无默认列会报错，别依赖宽松模式静默补默认值。"
       ],
       "related": [
@@ -726,6 +726,10 @@
         {
           "label": "MySQL 8.0 手册：INSERT 语句",
           "url": "https://dev.mysql.com/doc/refman/8.0/en/insert.html"
+        },
+        {
+          "label": "MySQL 8.0 错误码参考",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/server-error-reference.html"
         }
       ],
       "tags": [
@@ -796,7 +800,8 @@
         "不写 WHERE 会更新全表，执行前先用 SELECT 验证条件命中的行。",
         "单表 UPDATE 支持 ORDER BY 和 LIMIT，可以限定只改前几行；多表 UPDATE 不支持。",
         "SET 里可以用原列值做运算，如 age = age + 1；也能用 DEFAULT 恢复默认值。",
-        "更新条件最好走索引，否则会锁住大量行，影响并发写入。"
+        "更新条件最好走索引，否则会锁住大量行，影响并发写入。",
+        "并发写入同一行时可能报锁等待超时 1205 或死锁 1213，脚本需识别并重试"
       ],
       "examples": [
         {
@@ -826,6 +831,10 @@
         {
           "label": "MySQL 8.0 手册：UPDATE 语句",
           "url": "https://dev.mysql.com/doc/refman/8.0/en/update.html"
+        },
+        {
+          "label": "MySQL 8.0 错误码参考",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/server-error-reference.html"
         }
       ],
       "tags": [
@@ -896,7 +905,8 @@
         "REPLACE = 冲突时先 DELETE 再 INSERT，不是原地更新，未写列会丢失原值。",
         "冲突判断依据主键和所有唯一索引，一张表有多个唯一键时可能删不止一行。",
         "影响行数是删除行数加插入行数，返回 1 表示只插入、没有删旧行。",
-        "有外键、触发器等依赖时，删除再插入的行为和 UPDATE 完全不同。"
+        "有外键、触发器等依赖时，删除再插入的行为和 UPDATE 完全不同。",
+        "影响行数 1 表示只插入、2 表示删旧行再插新行，可用它判断是否发生替换"
       ],
       "examples": [
         {
@@ -922,6 +932,10 @@
         {
           "label": "MySQL 8.0 手册：REPLACE 语句",
           "url": "https://dev.mysql.com/doc/refman/8.0/en/replace.html"
+        },
+        {
+          "label": "MySQL 8.0 错误码参考",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/server-error-reference.html"
         }
       ],
       "tags": [
@@ -942,7 +956,8 @@
         "冲突依据主键和唯一索引，没有唯一键时永远走插入分支。",
         "影响行数：插入为 1，更新为 2，值没变化为 0，可用来判断走了哪个分支。",
         "MySQL 8.0.20 起用 VALUES() 引用新值已弃用，改用 VALUES(...) AS 别名 再引用别名。",
-        "同一张表有多个唯一索引时，冲突行不确定是哪一条，官方建议避免这种写法。"
+        "同一张表有多个唯一索引时，冲突行不确定是哪一条，官方建议避免这种写法。",
+        "影响行数 1 插入、2 更新、0 表示值未变化；正常冲突不会报 1062"
       ],
       "examples": [
         {
@@ -982,18 +997,19 @@
       "name": "TRUNCATE TABLE",
       "level": "进阶",
       "tagline": "快速清空整张表且不可回滚",
-      "plain": "TRUNCATE TABLE 直接重建表来清空数据，比逐行 DELETE 快得多，但它属于 DDL：会隐式提交、不能回滚、重置自增，还会丢掉触发器效果。生产环境执行前必须备份，确认表没有被外键引用。",
+      "plain": "在 MySQL 8.0 中，TRUNCATE TABLE 用来清空整张表，通常比逐行 DELETE 快。它是 DDL，会隐式提交、重置自增计数器，不执行 ON DELETE 触发器，也不能通过 ROLLBACK 撤销。生产环境操作前先核对表名、外键和备份。",
       "syntax": "TRUNCATE [TABLE] <表名>;",
       "keyPoints": [
         "TRUNCATE 属于 DDL，会隐式提交当前事务，执行后不能用 ROLLBACK 撤销。",
         "自增计数器会重置到起始值，和 DELETE 只删行不重置不同。",
         "不触发 ON DELETE 触发器，不能按条件删，只能整表清空。",
-        "需要 DROP 权限；被其他表外键引用的 InnoDB 表无法 TRUNCATE。"
+        "需要 DROP 权限；被其他表外键引用的 InnoDB 表无法 TRUNCATE。",
+        "被外键引用时返回 1701（ER_TRUNCATE_ILLEGAL_FK），需先处理引用关系"
       ],
       "examples": [
         {
-          "desc": "建临时表、写入数据再清空",
-          "sql": "CREATE TABLE IF NOT EXISTS trunc_demo (id INT PRIMARY KEY, name VARCHAR(50)); INSERT INTO trunc_demo VALUES (1, 'a'), (2, 'b'); TRUNCATE TABLE trunc_demo;"
+          "desc": "在独立练习库中创建演示表、插入两行再清空",
+          "sql": "CREATE TABLE trunc_demo (id INT PRIMARY KEY, name VARCHAR(50));\nINSERT INTO trunc_demo VALUES (1, 'a'), (2, 'b');\nTRUNCATE TABLE trunc_demo;"
         },
         {
           "desc": "清空示例库的订单明细表",
@@ -1014,6 +1030,10 @@
         {
           "label": "MySQL 8.0 手册：TRUNCATE TABLE 语句",
           "url": "https://dev.mysql.com/doc/refman/8.0/en/truncate-table.html"
+        },
+        {
+          "label": "MySQL 8.0 错误码参考",
+          "url": "https://dev.mysql.com/doc/refman/8.0/en/server-error-reference.html"
         }
       ],
       "tags": [
@@ -1078,7 +1098,8 @@
         "FROM 前面的别名决定删哪张表；写两个别名就会同时删两张表的数据。",
         "多表 DELETE 不支持 ORDER BY 和 LIMIT，只能靠 WHERE 精确圈定行。",
         "另一种写法是 DELETE FROM t1 USING t1 JOIN t2 ...，语义相同，别名写法更常见。",
-        "外键的 ON DELETE 级联会额外删除关联行，删前确认外键规则。"
+        "外键的 ON DELETE 级联会额外删除关联行，删前确认外键规则。",
+        "多表 DELETE 不能用 ORDER BY 或 LIMIT，删前用同条件 SELECT 核对将删行数"
       ],
       "examples": [
         {

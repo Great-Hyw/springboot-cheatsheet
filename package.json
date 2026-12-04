@@ -8,6 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "validate": "node scripts/validate-data.mjs",
+    "validate:commands": "node scripts/validate-commands.mjs",
+    "validate:content": "npm run validate && npm run validate:commands && npm run validate:sql && npm run validate:methods && npm run validate:topics && npm run validate:redis && npm run validate:spring -- --strict && npm run validate:docker && npm run validate:java && npm run validate:project",
     "validate:sql": "node scripts/validate-sql.mjs",
     "validate:redis": "node scripts/validate-redis.mjs",
     "validate:methods": "node scripts/validate-methods.mjs",

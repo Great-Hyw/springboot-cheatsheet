@@ -1,4 +1,8 @@
 <script setup>
+/**
+ * 专题页 v5：页头（专题名 / 定位 / 篇数）+ 文章索引清单。
+ * 清单是行式 .list，不复用卡片：编号、标题、一句摘要、阅读时长。
+ */
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { getTopic, getTopicArticles, TOPICS, TOPIC_GROUPS } from '../data/topics'
@@ -7,14 +11,22 @@ const route = useRoute()
 const topic = computed(() => getTopic(String(route.params.topic || '')))
 const articles = computed(() => (topic.value ? getTopicArticles(topic.value.id) : []))
 
-// 模块在所属分组里的位置：模块头显示「第 N / 共 M 个模块」，让顺序感不只停留在文章编号上
-const group = computed(() => (topic.value ? TOPIC_GROUPS.find((g) => g.id === topic.value.group) || null : null))
-const groupTopics = computed(() =>
-  group.value ? TOPICS.filter((t) => t.group === group.value.id) : [],
+// 专题在所属组里的位置：页头显示「第 N / 共 M 个专题」，顺序感不只停留在文章编号上
+const group = computed(() =>
+  topic.value ? TOPIC_GROUPS.find((g) => g.id === topic.value.group) || null : null,
 )
+const groupTopics = computed(() => (group.value ? TOPICS.filter((t) => t.group === group.value.id) : []))
 const topicIndex = computed(() =>
   groupTopics.value.findIndex((t) => topic.value && t.id === topic.value.id),
 )
+const prevTopic = computed(() => (topicIndex.value > 0 ? groupTopics.value[topicIndex.value - 1] : null))
+const nextTopic = computed(() =>
+  topicIndex.value >= 0 && topicIndex.value < groupTopics.value.length - 1
+    ? groupTopics.value[topicIndex.value + 1]
+    : null,
+)
+
+const totalMinutes = computed(() => articles.value.reduce((n, a) => n + (a.readingMinutes || 0), 0))
 
 function pad(n) {
   return String(n).padStart(2, '0')
@@ -22,80 +34,84 @@ function pad(n) {
 </script>
 
 <template>
-  <div v-if="topic" class="main-inner main-inner--wide doc-v4" :style="{ '--tl-accent': topic.color }">
-    <nav class="breadcrumb" aria-label="面包屑">
-      <RouterLink to="/topics">实战专题</RouterLink>
-      <span class="sep">/</span>
-      <span class="current">{{ topic.label }}</span>
-    </nav>
+  <div v-if="topic" class="page topic-list-page">
+    <div class="wrap">
+      <nav class="breadcrumb" aria-label="面包屑">
+        <RouterLink to="/topics">知识地图</RouterLink>
+        <span class="sep">/</span>
+        <span v-if="group" class="muted">{{ group.label }}</span>
+        <span v-if="group" class="sep">/</span>
+        <span class="current" aria-current="page">{{ topic.label }}</span>
+      </nav>
 
-    <header class="tl-head">
-      <div class="tl-head__main">
-        <span class="tl-head__icon" :style="{ background: topic.color }">{{ topic.icon }}</span>
-        <div class="tl-head__text">
-          <p v-if="group" class="tl-head__eyebrow">
-            {{ group.label }} · 第 {{ topicIndex + 1 }} / {{ groupTopics.length }} 个模块
-          </p>
-          <h1>{{ topic.label }}</h1>
-          <p class="tl-head__desc">{{ topic.desc }}</p>
+      <header class="page-head">
+        <p class="eyebrow">
+          {{ group ? group.label : '专题' }} · 第 {{ pad(topicIndex + 1) }} / {{ pad(groupTopics.length) }} 个专题
+        </p>
+        <h1 class="page-title">{{ topic.label }}</h1>
+        <p class="lede">{{ topic.desc }}</p>
+        <div class="page-meta">
+          <span class="page-meta__item">{{ articles.length }} 篇</span>
+          <span class="page-meta__item">约 {{ totalMinutes }} 分钟通读</span>
+          <span class="page-meta__item">{{ topic.entry || topic.short }}</span>
         </div>
-        <span class="tl-head__count">{{ articles.length }} 篇</span>
-      </div>
+      </header>
 
-      <nav v-if="articles.length" class="tl-rail" aria-label="模块内文章顺序">
-        <ol class="tl-rail__list">
-          <li v-for="(a, i) in articles" :key="a.id" class="tl-rail__item">
-            <RouterLink
-              class="tl-rail__step"
-              :to="`/topics/${topic.id}/${a.id}`"
-              :title="`${pad(i + 1)} ${a.title}`"
-              :aria-label="`第 ${i + 1} 篇：${a.title}`"
-            >
-              <span class="tl-rail__num">{{ pad(i + 1) }}</span>
+      <section v-if="articles.length" class="section topic-articles" aria-labelledby="articles-title">
+        <div class="section-head">
+          <h2 id="articles-title" class="section-head__title">文章索引</h2>
+          <span class="section-head__aside">{{ articles.length }} 篇 · 按顺序读</span>
+        </div>
+        <ol class="list list--tight topic-list">
+          <li v-for="(item, i) in articles" :key="item.id" class="list__item topic-row">
+            <RouterLink class="list__link" :to="`/topics/${topic.id}/${item.id}`">
+              <span class="list__num" aria-hidden="true">{{ pad(i + 1) }}</span>
+              <span class="list__body">
+                <span class="list__title">{{ item.title }}</span>
+                <span class="list__desc">{{ item.summary }}</span>
+              </span>
+              <span class="list__meta">
+                <span>{{ item.readingMinutes || 0 }} 分钟</span>
+                <span v-if="item.level" class="list__level">{{ item.level }}</span>
+              </span>
             </RouterLink>
-            <span v-if="i < articles.length - 1" class="tl-rail__line" aria-hidden="true"></span>
           </li>
         </ol>
-        <p class="tl-rail__hint">按依赖顺序从 01 读到 {{ pad(articles.length) }} · 点编号直达</p>
+      </section>
+
+      <div v-else class="empty">
+        <strong>这个专题还在写</strong>
+        <p>文章会按编号陆续补齐，先看看同组的其它专题。</p>
+        <RouterLink class="btn btn--ghost" to="/topics">返回知识地图</RouterLink>
+      </div>
+
+      <nav v-if="prevTopic || nextTopic" class="topic-pager" aria-label="相邻专题">
+        <RouterLink v-if="prevTopic" class="topic-pager__link" :to="`/topics/${prevTopic.id}`">
+          <span class="topic-pager__label">← 上一个专题</span>
+          <span class="topic-pager__title">{{ prevTopic.label }}</span>
+        </RouterLink>
+        <span v-else class="topic-pager__link is-empty" aria-hidden="true"></span>
+        <RouterLink
+          v-if="nextTopic"
+          class="topic-pager__link is-next"
+          :to="`/topics/${nextTopic.id}`"
+        >
+          <span class="topic-pager__label">下一个专题 →</span>
+          <span class="topic-pager__title">{{ nextTopic.label }}</span>
+        </RouterLink>
+        <span v-else class="topic-pager__link is-empty" aria-hidden="true"></span>
       </nav>
-    </header>
 
-    <div v-if="articles.length" class="topic-list topic-list--v4">
-      <RouterLink
-        v-for="(a, i) in articles"
-        :key="a.id"
-        class="topic-row"
-        :style="{ '--row-accent': a.color || topic.color }"
-        :to="`/topics/${a.topic}/${a.id}`"
-      >
-        <span class="topic-row__num" aria-hidden="true">{{ pad(i + 1) }}</span>
-        <div class="topic-row__body">
-          <h2>{{ a.title }}</h2>
-          <p>{{ a.summary }}</p>
-          <div class="topic-row__meta">
-            <span class="topic-row__level" :class="{ 'is-adv': a.level === '进阶' }">{{ a.level }}</span>
-            <span class="topic-row__mins">{{ a.readingMinutes }} 分钟</span>
-            <span v-for="tag in a.tags.slice(0, 2)" :key="tag" class="tag tag--muted">{{ tag }}</span>
-          </div>
-        </div>
-        <span class="topic-row__arrow" aria-hidden="true">→</span>
-      </RouterLink>
-    </div>
-
-    <div v-else class="empty-state">
-      <span class="empty-icon">📝</span>
-      <h3>这一块的内容正在整理</h3>
-      <p>数据落盘后会自动出现在这里。</p>
-      <RouterLink class="btn btn-sm" to="/topics">返回专题首页</RouterLink>
     </div>
   </div>
 
-  <div v-else class="main-inner">
-    <div class="empty-state">
-      <span class="empty-icon">🧭</span>
-      <h3>没有这个专题分块</h3>
-      <p>三条线十二个分块：工程实战线是规范 / 分层 / 坐标 / 实例；Spring 全家桶线是 Core / Boot / MVC / Cloud / Security / Data；求职面试线是 Spring 面经 / Java 面经。</p>
-      <RouterLink class="btn btn-sm" to="/topics">返回专题首页</RouterLink>
+  <div v-else class="page">
+    <div class="wrap">
+      <div class="empty">
+        <strong>没有找到这个专题</strong>
+        <p>链接可能拼错了，或者这一组还在整理。</p>
+        <RouterLink class="btn btn--ghost" to="/topics">返回知识地图</RouterLink>
+      </div>
     </div>
   </div>
 </template>

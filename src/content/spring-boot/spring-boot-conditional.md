@@ -38,7 +38,7 @@ related:
 | `debug` | false | 启动时打印自动配置条件报告 | 排查问题的第一入口 |
 | `spring.autoconfigure.exclude` | 无 | 按类名排除自动配置 | 条件写错时的兜底开关 |
 | `management.endpoints.web.exposure.include` | [health] | 通过 HTTP 暴露的端点列表 | 排查时临时加上 conditions |
-| `management.endpoint.conditions.access` | unrestricted | conditions 端点的访问级别 | 线上设成 read-only |
+| `management.endpoint.conditions.access` | 未显式设置（默认 unrestricted） | conditions 端点的访问级别 | 线上建议设成 read-only |
 
 ## 用法与示例
 
@@ -153,4 +153,5 @@ management.endpoint.conditions.access=read-only
 - **现象**：配置类写好了，启动后对应的 Bean 却不存在，也没有任何报错。**原因**：某个条件没通过，条件不匹配是静默跳过，不会抛异常。**修法**：启动加 `debug` 看条件报告里该配置是 Negative，再逐条核对类路径、属性值和 Bean 是否存在。
 - **现象**：本地生效，生产环境却不生效。**原因**：生产 profile 里把开关写成了 false，或者依赖的类因为裁剪被打包排除了。**修法**：对比两边实际生效的配置与依赖树，把条件依赖的键在配置清单里显式声明。
 - **现象**：自定义 `Condition` 里注入的依赖全是 null，判断结果永远不符合预期。**原因**：把条件类当普通 Bean 写，加了构造器注入或字段注入，而条件实例不参与依赖注入。**修法**：改成无参构造，所有信息从 `ConditionContext` 的 Environment、BeanFactory 里取。
-- **现象**：加了 `@ConditionalOnMissingBean` 的默认实现反而覆盖了业务方自定义的 Bean。**原因**：条件评估发生在业务配置类之前，默认实现先注册成功，业务方的同名定义再被覆盖。**修法**：确认自动配置类顺序，把默认实现放进 `@AutoConfiguration` 并检查 `after` 声明，必要时用 `@ConditionalOnMissingBean` 结合明确类型。
+- **现象**：加了 `@ConditionalOnMissingBean` 的默认实现反而覆盖了业务方自定义的 Bean。**原因**：条件只按类型判断，而用户声明的类型与默认实现不完全一致（比如用了子类或包装类型），条件没匹配到就在后面注册成功；或者这段配置被 `@Import` 提前解析，先于业务配置注册。**修法**：确认自动配置类顺序与 `@AutoConfiguration(after)` 声明，把条件收窄到明确的接口类型，业务侧也尽量声明条件里判断的那个类型。
+- **现象**：启动直接失败，错误里只有「上下文加载失败」而没有业务线索。**原因**：自定义 `Condition#matches` 内部抛了异常（空指针、配置解析失败），条件评估错误会中断启动，原始异常藏在 cause 里。**修法**：条件里只做无副作用的判断，必要时 catch 后返回 false 并打日志；先看 `debug` 条件报告定位是哪个配置类评估失败。

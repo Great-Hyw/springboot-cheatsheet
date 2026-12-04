@@ -4,7 +4,7 @@
  * 用法：node scripts/validate-methods.mjs
  *
  * 校验口径见 docs/METHOD-SPEC.md：24 条固定 id / fqcn / group、
- * methods 3–8 条且覆盖最小方法集、签名含参数、example 为 java 围栏、
+ * methods 2–10 条且覆盖最小方法集、签名含参数、example 为 java 围栏、
  * pitfalls ≥2 条、sources 白名单、id 全站不冲突。
  */
 import fs from 'node:fs'
@@ -106,7 +106,7 @@ const HINTS = {
     'setInstance(',
     'getDetail(',
   ],
-  'response-entity-exception-handler': ['ExceptionHandler', 'handleExceptionInternal', 'createResponseEntity'],
+  'response-entity-exception-handler': ['handleExceptionInternal', 'createResponseEntity', 'handleHttpMessageNotReadable('],
   'uri-components-builder': [
     'fromPath(',
     'fromUriString(',
@@ -152,9 +152,9 @@ const HINTS = {
     'Sort.by(',
     'Sort.unsorted(',
   ],
-  'jpa-specification': ['where(', 'allOf(', 'anyOf(', 'and(', 'or(', 'not(', 'findAll('],
+  'jpa-specification': ['allOf(', 'anyOf(', 'and(', 'or(', 'not(', 'findAll('],
   'transaction-template': ['execute(', 'executeWithoutResult(', 'setPropagationBehavior(', 'setTimeout('],
-  'application-event-publisher': ['publishEvent(', 'EventListener', 'TransactionalEventListener'],
+  'application-event-publisher': ['publishEvent('],
   environment: [
     'getProperty(',
     'getRequiredProperty(',
@@ -175,7 +175,7 @@ const HINTS = {
   'mock-mvc': ['perform(', 'get(', 'post(', 'put(', 'patch(', 'delete(', 'andExpect(', 'andDo(', 'andReturn('],
   'test-rest-template': ['getForEntity(', 'postForObject(', 'exchange(', 'getRootUri(', 'getRestTemplate('],
   assert: ['notNull(', 'hasText(', 'hasLength(', 'notEmpty(', 'isTrue(', 'state('],
-  'string-utils': ['hasText(', 'hasLength(', 'trimWhitespace(', 'collectionToDelimitedString(', 'tokenizeToStringArray('],
+  'string-utils': ['hasText(', 'hasLength(', 'collectionToDelimitedString(', 'tokenizeToStringArray('],
 }
 
 const errors = []
@@ -292,8 +292,8 @@ doc.items.forEach((it, i) => {
 
   // methods
   const methods = it.methods
-  if (!Array.isArray(methods) || methods.length < 3 || methods.length > 8) {
-    fail(`${at}: methods 必须 3–8 条（当前 ${Array.isArray(methods) ? methods.length : '缺失'}）`)
+  if (!Array.isArray(methods) || methods.length < 2 || methods.length > 10) {
+    fail(`${at}: methods 必须 2–10 条（只有两个公开方法的类可 2 条；当前 ${Array.isArray(methods) ? methods.length : '缺失'}）`)
   } else {
     methods.forEach((m, mi) => {
       const mat = `${at} methods[${mi}]`

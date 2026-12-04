@@ -26,7 +26,7 @@
       "name": "ls",
       "level": "入门",
       "tagline": "列出目录里有什么",
-      "plain": "刚登服务器不知道文件在哪时先用它。ls 列出目录内容，默认按名称排成一列；加 -l 能看到权限、属主、大小和修改时间，加 -a 连点开头的隐藏文件一起显示。",
+      "plain": "刚登服务器不知道文件在哪时先用它。ls 列出目录内容，默认按名称排序，输出到终端时多列排版；加 -l 能看到权限、属主、大小和修改时间，加 -a 连点开头的隐藏文件一起显示。",
       "syntax": "ls [选项] [目录或文件...]",
       "keyPoints": [
         "不加参数列当前目录；给路径就列那个目录的内容",
@@ -35,27 +35,65 @@
         "通配符由 shell 先展开：ls *.log 列出当前目录所有日志"
       ],
       "options": [
-        { "flag": "-l", "desc": "长格式：权限、属主、大小、修改时间" },
-        { "flag": "-a", "desc": "显示所有文件，包括点开头的隐藏文件" },
-        { "flag": "-h", "desc": "用 K/M/G 显示大小，通常和 -l 一起用" },
-        { "flag": "-t", "desc": "按修改时间从新到旧排序" },
-        { "flag": "-S", "desc": "按文件大小从大到小排序" },
-        { "flag": "-d", "desc": "只看目录本身，不展开里面的内容" }
+        {
+          "flag": "-l",
+          "desc": "长格式：权限、属主、大小、修改时间"
+        },
+        {
+          "flag": "-a",
+          "desc": "显示所有文件，包括点开头的隐藏文件"
+        },
+        {
+          "flag": "-h",
+          "desc": "用 K/M/G 显示大小，通常和 -l 一起用"
+        },
+        {
+          "flag": "-t",
+          "desc": "按修改时间从新到旧排序"
+        },
+        {
+          "flag": "-S",
+          "desc": "按文件大小从大到小排序"
+        },
+        {
+          "flag": "-d",
+          "desc": "只看目录本身，不展开里面的内容"
+        }
       ],
       "examples": [
-        { "desc": "列出当前目录全部文件（含隐藏文件）", "code": "ls -la" },
-        { "desc": "按大小排序列出 /var/log 下的日志", "code": "ls -lhS /var/log" },
-        { "desc": "只看这个目录本身的信息", "code": "ls -ld /var/log/nginx" }
+        {
+          "desc": "列出当前目录全部文件（含隐藏文件）",
+          "code": "ls -la"
+        },
+        {
+          "desc": "按大小排序列出 /var/log 下的日志",
+          "code": "ls -lhS /var/log"
+        },
+        {
+          "desc": "只看这个目录本身的信息",
+          "code": "ls -ld /var/log/nginx"
+        }
       ],
       "pitfalls": [
         "ls 只列名字不看内容，要看文件内容得用 cat、less",
         "ls -a 会把 . 和 .. 一起列出来，脚本解析时要跳过这两项"
       ],
-      "related": ["linux-cd","linux-find","linux-cat"],
-      "docs": [
-        { "label": "man7: ls(1)", "url": "https://man7.org/linux/man-pages/man1/ls.1.html" }
+      "related": [
+        "linux-cd",
+        "linux-find",
+        "linux-cat"
       ],
-      "tags": ["目录","列表","文件"]
+      "docs": [
+        {
+          "label": "man7: ls(1)",
+          "url": "https://man7.org/linux/man-pages/man1/ls.1.html"
+        }
+      ],
+      "tags": [
+        "目录",
+        "列表",
+        "文件"
+      ]
     },
     {
       "id": "linux-cd",
@@ -73,24 +111,53 @@
         "cd 是 shell 内置命令，改的是当前 shell 自己的工作目录"
       ],
       "options": [
-        { "flag": "-L", "desc": "默认行为，跟随符号链接显示逻辑路径" },
-        { "flag": "-P", "desc": "切换前先解开符号链接，使用物理路径" },
-        { "flag": "-e", "desc": "配合 -P 使用，目录无法确定时返回失败" }
+        {
+          "flag": "-L",
+          "desc": "默认行为，跟随符号链接显示逻辑路径"
+        },
+        {
+          "flag": "-P",
+          "desc": "切换前先解开符号链接，使用物理路径"
+        },
+        {
+          "flag": "-e",
+          "desc": "配合 -P 使用，目录无法确定时返回失败"
+        }
       ],
       "examples": [
-        { "desc": "进入日志目录", "code": "cd /var/log" },
-        { "desc": "回到上一次所在目录", "code": "cd -" },
-        { "desc": "回到当前用户家目录", "code": "cd" }
+        {
+          "desc": "进入日志目录",
+          "code": "cd /var/log"
+        },
+        {
+          "desc": "回到上一次所在目录",
+          "code": "cd -"
+        },
+        {
+          "desc": "回到当前用户家目录",
+          "code": "cd"
+        }
       ],
       "pitfalls": [
         "cd 只在当前 shell 生效，另开会话或脚本里不会影响父 shell",
         "路径含空格要加引号，如 cd \"my dir\""
       ],
-      "related": ["linux-pwd","linux-ls","linux-mkdir"],
-      "docs": [
-        { "label": "man7: bash(1) 内置命令 cd", "url": "https://man7.org/linux/man-pages/man1/bash.1.html" }
+      "related": [
+        "linux-pwd",
+        "linux-ls",
+        "linux-mkdir"
       ],
-      "tags": ["目录","切换","内置命令"]
+      "docs": [
+        {
+          "label": "man7: bash(1) 内置命令 cd",
+          "url": "https://man7.org/linux/man-pages/man1/bash.1.html"
+        }
+      ],
+      "tags": [
+        "目录",
+        "切换",
+        "内置命令"
+      ]
     },
     {
       "id": "linux-pwd",
@@ -108,24 +175,53 @@
         "想拿路径可以 dir=$(pwd)，比手拼路径可靠"
       ],
       "options": [
-        { "flag": "-L", "desc": "显示逻辑路径，保留符号链接目录名（默认）" },
-        { "flag": "-P", "desc": "显示物理路径，把符号链接全部解开" },
-        { "flag": "--help", "desc": "打印用法摘要后退出" }
+        {
+          "flag": "-L",
+          "desc": "显示逻辑路径，保留符号链接目录名（默认）"
+        },
+        {
+          "flag": "-P",
+          "desc": "显示物理路径，把符号链接全部解开"
+        },
+        {
+          "flag": "--help",
+          "desc": "打印用法摘要后退出"
+        }
       ],
       "examples": [
-        { "desc": "看当前目录", "code": "pwd" },
-        { "desc": "看解析符号链接后的真实路径", "code": "pwd -P" },
-        { "desc": "在脚本里把路径存进变量", "code": "dir=$(pwd)" }
+        {
+          "desc": "看当前目录",
+          "code": "pwd"
+        },
+        {
+          "desc": "看解析符号链接后的真实路径",
+          "code": "pwd -P"
+        },
+        {
+          "desc": "在脚本里把路径存进变量",
+          "code": "dir=$(pwd)"
+        }
       ],
       "pitfalls": [
         "在软链接目录里 pwd 和 pwd -P 结果不同，别把两者混用",
         "cd 之后路径已经变了，别拿旧路径继续操作"
       ],
-      "related": ["linux-cd","linux-ls","linux-find"],
-      "docs": [
-        { "label": "man7: pwd(1)", "url": "https://man7.org/linux/man-pages/man1/pwd.1.html" }
+      "related": [
+        "linux-cd",
+        "linux-ls",
+        "linux-find"
       ],
-      "tags": ["路径","目录","内置命令"]
+      "docs": [
+        {
+          "label": "man7: pwd(1)",
+          "url": "https://man7.org/linux/man-pages/man1/pwd.1.html"
+        }
+      ],
+      "tags": [
+        "路径",
+        "目录",
+        "内置命令"
+      ]
     },
     {
       "id": "linux-mkdir",
@@ -143,24 +239,52 @@
         "一次可以给多个目录名，用空格分开即可"
       ],
       "options": [
-        { "flag": "-p", "desc": "递归创建父目录，目录已存在不报错" },
-        { "flag": "-m", "desc": "按给定权限创建，如 -m 750" },
-        { "flag": "-v", "desc": "每创建一个目录就打印一条信息" }
+        {
+          "flag": "-p",
+          "desc": "递归创建父目录，目录已存在不报错"
+        },
+        {
+          "flag": "-m",
+          "desc": "按给定权限创建，如 -m 750"
+        },
+        {
+          "flag": "-v",
+          "desc": "每创建一个目录就打印一条信息"
+        }
       ],
       "examples": [
-        { "desc": "建多级目录", "code": "mkdir -p /opt/app/logs/2026" },
-        { "desc": "建只有自己可读写的目录", "code": "mkdir -m 700 ~/private" },
-        { "desc": "一次建三个目录", "code": "mkdir html css js" }
+        {
+          "desc": "建多级目录",
+          "code": "mkdir -p /opt/app/logs/2026"
+        },
+        {
+          "desc": "建只有自己可读写的目录",
+          "code": "mkdir -m 700 ~/private"
+        },
+        {
+          "desc": "一次建三个目录",
+          "code": "mkdir html css js"
+        }
       ],
       "pitfalls": [
         "不加 -p 时父目录不存在会直接报错，建多级目录记得加",
         "-m 给的是最终权限，不会再被 umask 削掉，误以为两者叠加"
       ],
-      "related": ["linux-touch","linux-rm","linux-cd"],
-      "docs": [
-        { "label": "man7: mkdir(1)", "url": "https://man7.org/linux/man-pages/man1/mkdir.1.html" }
+      "related": [
+        "linux-touch",
+        "linux-rm",
+        "linux-cd"
       ],
-      "tags": ["目录","创建"]
+      "docs": [
+        {
+          "label": "man7: mkdir(1)",
+          "url": "https://man7.org/linux/man-pages/man1/mkdir.1.html"
+        }
+      ],
+      "tags": [
+        "目录",
+        "创建"
+      ]
     },
     {
       "id": "linux-rm",
@@ -178,26 +302,61 @@
         "删除结果不会进回收站，也没有撤销命令"
       ],
       "options": [
-        { "flag": "-r", "desc": "递归删除目录和里面的所有内容" },
-        { "flag": "-f", "desc": "强制删除，忽略不存在的文件且不提示" },
-        { "flag": "-i", "desc": "删除前逐个确认" },
-        { "flag": "-d", "desc": "删除空目录，作用等同 rmdir" },
-        { "flag": "--preserve-root", "desc": "拒绝删除根目录 /，默认开启" }
+        {
+          "flag": "-r",
+          "desc": "递归删除目录和里面的所有内容"
+        },
+        {
+          "flag": "-f",
+          "desc": "强制删除，忽略不存在的文件且不提示"
+        },
+        {
+          "flag": "-i",
+          "desc": "删除前逐个确认"
+        },
+        {
+          "flag": "-d",
+          "desc": "删除空目录，作用等同 rmdir"
+        },
+        {
+          "flag": "--preserve-root",
+          "desc": "拒绝删除根目录 /，默认开启"
+        }
       ],
       "examples": [
-        { "desc": "删除构建产物目录", "code": "rm -rf ./build" },
-        { "desc": "删除日志前逐个确认", "code": "rm -i *.log" },
-        { "desc": "删除空目录", "code": "rm -d old-empty-dir" }
+        {
+          "desc": "删除构建产物目录",
+          "code": "rm -rf ./build"
+        },
+        {
+          "desc": "删除日志前逐个确认",
+          "code": "rm -i *.log"
+        },
+        {
+          "desc": "删除空目录",
+          "code": "rm -d old-empty-dir"
+        }
       ],
       "pitfalls": [
         "rm -rf 不进回收站，删错只能靠备份恢复，执行前先用 ls 确认路径",
         "目录变量为空时 rm -rf $DIR/* 可能变成删根目录，脚本里先判断变量"
       ],
-      "related": ["linux-cp","linux-mv","linux-find"],
-      "docs": [
-        { "label": "man7: rm(1)", "url": "https://man7.org/linux/man-pages/man1/rm.1.html" }
+      "related": [
+        "linux-cp",
+        "linux-mv",
+        "linux-find"
       ],
-      "tags": ["删除","危险","文件"]
+      "docs": [
+        {
+          "label": "man7: rm(1)",
+          "url": "https://man7.org/linux/man-pages/man1/rm.1.html"
+        }
+      ],
+      "tags": [
+        "删除",
+        "危险",
+        "文件"
+      ]
     },
     {
       "id": "linux-cp",
@@ -212,31 +371,72 @@
         "目标不存在就新建；目标已是目录时文件被复制进该目录",
         "-a 等于 -dR --preserve=all，保留权限、属主、时间戳和链接",
         "-i 覆盖前询问，-n 已存在就跳过，-u 只在源更新时覆盖",
-        "-r 递归复制目录；默认复制符号链接本身（-P 显式保持不跟随），-L 才跟随"
+        "-r 递归复制目录；源是符号链接时默认跟随到目标内容，要保留链接本身用 -P 或 -a"
       ],
       "options": [
-        { "flag": "-r", "desc": "递归复制整个目录" },
-        { "flag": "-a", "desc": "归档模式，保留权限、属主、时间戳和链接" },
-        { "flag": "-i", "desc": "覆盖已有文件前先询问" },
-        { "flag": "-n", "desc": "目标已存在时不覆盖" },
-        { "flag": "-u", "desc": "只在源文件更新时覆盖目标" },
-        { "flag": "-p", "desc": "保留权限、属主和时间戳" },
-        { "flag": "-v", "desc": "显示复制了哪些文件" }
+        {
+          "flag": "-r",
+          "desc": "递归复制整个目录"
+        },
+        {
+          "flag": "-a",
+          "desc": "归档模式，保留权限、属主、时间戳和链接"
+        },
+        {
+          "flag": "-i",
+          "desc": "覆盖已有文件前先询问"
+        },
+        {
+          "flag": "-n",
+          "desc": "目标已存在时不覆盖"
+        },
+        {
+          "flag": "-u",
+          "desc": "只在源文件更新时覆盖目标"
+        },
+        {
+          "flag": "-p",
+          "desc": "保留权限、属主和时间戳"
+        },
+        {
+          "flag": "-v",
+          "desc": "显示复制了哪些文件"
+        }
       ],
       "examples": [
-        { "desc": "备份一份配置", "code": "cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.bak" },
-        { "desc": "整个目录连权限一起复制", "code": "cp -a /etc/nginx /var/backups/nginx-2026" },
-        { "desc": "只在源更新时覆盖目标", "code": "cp -u app.jar /opt/app/app.jar" }
+        {
+          "desc": "备份一份配置",
+          "code": "cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.bak"
+        },
+        {
+          "desc": "整个目录连权限一起复制",
+          "code": "cp -a /etc/nginx /var/backups/nginx-2026"
+        },
+        {
+          "desc": "只在源更新时覆盖目标",
+          "code": "cp -u app.jar /opt/app/app.jar"
+        }
       ],
       "pitfalls": [
         "cp 覆盖同名文件默认不提示，重要文件先备份或加 -i",
-        "默认复制的是链接本身；加 -L 才会跟随链接，备份时别误用"
+        "默认会跟随符号链接、复制它指向的文件内容；要保留链接本身加 -P，备份场景常用 -a"
       ],
-      "related": ["linux-mv","linux-rm","linux-ln"],
+      "related": [
+        "linux-mv",
+        "linux-rm",
+        "linux-ln"
+      ],
       "docs": [
-        { "label": "man7: cp(1)", "url": "https://man7.org/linux/man-pages/man1/cp.1.html" }
+        {
+          "label": "man7: cp(1)",
+          "url": "https://man7.org/linux/man-pages/man1/cp.1.html"
+        }
       ],
-      "tags": ["复制","备份","文件"]
+      "tags": [
+        "复制",
+        "备份",
+        "文件"
+      ]
     },
     {
       "id": "linux-mv",
@@ -254,27 +454,62 @@
         "-v 打印移动过程，-u 只在源比目标新时才移动"
       ],
       "options": [
-        { "flag": "-i", "desc": "覆盖已有文件前询问" },
-        { "flag": "-n", "desc": "目标已存在时不做任何操作" },
-        { "flag": "-f", "desc": "直接覆盖，不询问（默认行为）" },
-        { "flag": "-v", "desc": "显示移动了哪些文件" },
-        { "flag": "-u", "desc": "只在源文件比目标新时才移动" }
+        {
+          "flag": "-i",
+          "desc": "覆盖已有文件前询问"
+        },
+        {
+          "flag": "-n",
+          "desc": "目标已存在时不做任何操作"
+        },
+        {
+          "flag": "-f",
+          "desc": "直接覆盖，不询问（默认行为）"
+        },
+        {
+          "flag": "-v",
+          "desc": "显示移动了哪些文件"
+        },
+        {
+          "flag": "-u",
+          "desc": "只在源文件比目标新时才移动"
+        }
       ],
       "examples": [
-        { "desc": "给配置文件加备份后缀", "code": "mv nginx.conf nginx.conf.bak" },
-        { "desc": "把整个目录移到备份盘", "code": "mv /data/app /backup/app" },
-        { "desc": "把多个日志移到归档目录", "code": "mv *.log /var/log/archive/" }
+        {
+          "desc": "给配置文件加备份后缀",
+          "code": "mv nginx.conf nginx.conf.bak"
+        },
+        {
+          "desc": "把整个目录移到备份盘",
+          "code": "mv /data/app /backup/app"
+        },
+        {
+          "desc": "把多个日志移到归档目录",
+          "code": "mv *.log /var/log/archive/"
+        }
       ],
       "pitfalls": [
         "mv 覆盖后原文件就没了，目标有同名文件时先确认再执行",
         "目标目录不存在时 mv a b 只是把 a 改名成 b，容易误判成移动",
         "正在被进程打开的文件也能移动，程序会找不到原来的路径"
       ],
-      "related": ["linux-cp","linux-rm","linux-ls"],
-      "docs": [
-        { "label": "man7: mv(1)", "url": "https://man7.org/linux/man-pages/man1/mv.1.html" }
+      "related": [
+        "linux-cp",
+        "linux-rm",
+        "linux-ls"
       ],
-      "tags": ["移动","重命名","文件"]
+      "docs": [
+        {
+          "label": "man7: mv(1)",
+          "url": "https://man7.org/linux/man-pages/man1/mv.1.html"
+        }
+      ],
+      "tags": [
+        "移动",
+        "重命名",
+        "文件"
+      ]
     },
     {
       "id": "linux-touch",
@@ -292,27 +527,65 @@
         "-c 文件不存在时不新建，只更新已有文件"
       ],
       "options": [
-        { "flag": "-a", "desc": "只更新访问时间（atime）" },
-        { "flag": "-m", "desc": "只更新修改时间（mtime）" },
-        { "flag": "-c", "desc": "文件不存在时不创建" },
-        { "flag": "-d", "desc": "用给定日期时间代替当前时间" },
-        { "flag": "-t", "desc": "用 [[CC]YY]MMDDhhmm 格式指定时间" },
-        { "flag": "-r", "desc": "用参考文件的时间来设置" }
+        {
+          "flag": "-a",
+          "desc": "只更新访问时间（atime）"
+        },
+        {
+          "flag": "-m",
+          "desc": "只更新修改时间（mtime）"
+        },
+        {
+          "flag": "-c",
+          "desc": "文件不存在时不创建"
+        },
+        {
+          "flag": "-d",
+          "desc": "用给定日期时间代替当前时间"
+        },
+        {
+          "flag": "-t",
+          "desc": "用 [[CC]YY]MMDDhhmm 格式指定时间"
+        },
+        {
+          "flag": "-r",
+          "desc": "用参考文件的时间来设置"
+        }
       ],
       "examples": [
-        { "desc": "建一个空日志文件", "code": "touch app.log" },
-        { "desc": "把时间改成指定日期", "code": "touch -d '2026-01-01 08:00' app.log" },
-        { "desc": "只更新修改时间", "code": "touch -m app.log" }
+        {
+          "desc": "建一个空日志文件",
+          "code": "touch app.log"
+        },
+        {
+          "desc": "把时间改成指定日期",
+          "code": "touch -d '2026-01-01 08:00' app.log"
+        },
+        {
+          "desc": "只更新修改时间",
+          "code": "touch -m app.log"
+        }
       ],
       "pitfalls": [
         "touch 会让构建工具认为文件刚改过，可能触发不必要的重编译",
         "新建文件需要对目录有写权限，改已有文件时间还得有该文件的写权限"
       ],
-      "related": ["linux-mkdir","linux-ln","linux-ls"],
-      "docs": [
-        { "label": "man7: touch(1)", "url": "https://man7.org/linux/man-pages/man1/touch.1.html" }
+      "related": [
+        "linux-mkdir",
+        "linux-ln",
+        "linux-ls"
       ],
-      "tags": ["文件","时间戳","创建"]
+      "docs": [
+        {
+          "label": "man7: touch(1)",
+          "url": "https://man7.org/linux/man-pages/man1/touch.1.html"
+        }
+      ],
+      "tags": [
+        "文件",
+        "时间戳",
+        "创建"
+      ]
     },
     {
       "id": "linux-find",
@@ -328,33 +601,77 @@
         "-type f 只要普通文件，-type d 只要目录，-type l 只要链接",
         "-mtime +7 找七天前改过的，-size +100M 找大于 100M 的",
         "-exec 对结果执行命令，{} 代表文件名，结尾用 \\; 表示逐条执行",
-        "-delete 直接删除匹配项，先不加它跑一遍看结果"
+        "-delete 直接删除匹配项，先不加它预览；遍历遇权限错误退出码非零，但结果照常输出"
       ],
       "options": [
-        { "flag": "-name", "desc": "按文件名匹配，支持通配符" },
-        { "flag": "-type", "desc": "按类型过滤：f 文件、d 目录、l 链接" },
-        { "flag": "-mtime", "desc": "按修改时间过滤，+7 表示七天以前" },
-        { "flag": "-size", "desc": "按大小过滤，+100M 表示大于 100M" },
-        { "flag": "-maxdepth", "desc": "限制向下递归的层数" },
-        { "flag": "-exec", "desc": "对每个匹配结果执行命令" },
-        { "flag": "-delete", "desc": "删除匹配到的文件或目录" }
+        {
+          "flag": "-name",
+          "desc": "按文件名匹配，支持通配符"
+        },
+        {
+          "flag": "-type",
+          "desc": "按类型过滤：f 文件、d 目录、l 链接"
+        },
+        {
+          "flag": "-mtime",
+          "desc": "按修改时间过滤，+7 表示七天以前"
+        },
+        {
+          "flag": "-size",
+          "desc": "按大小过滤，+100M 表示大于 100M"
+        },
+        {
+          "flag": "-maxdepth",
+          "desc": "限制向下递归的层数"
+        },
+        {
+          "flag": "-exec",
+          "desc": "对每个匹配结果执行命令"
+        },
+        {
+          "flag": "-delete",
+          "desc": "删除匹配到的文件或目录"
+        }
       ],
       "examples": [
-        { "desc": "找 /var/log 下所有日志文件", "code": "find /var/log -type f -name '*.log'" },
-        { "desc": "删掉七天前的旧日志", "code": "find /var/log -type f -name '*.log' -mtime +7 -delete" },
-        { "desc": "找出大于 100M 的文件", "code": "find / -type f -size +100M 2>/dev/null" },
-        { "desc": "压缩找到的 jpg 文件", "code": "find . -type f -name '*.jpg' -exec gzip {} \\;" }
+        {
+          "desc": "找 /var/log 下所有日志文件",
+          "code": "find /var/log -type f -name '*.log'"
+        },
+        {
+          "desc": "删掉七天前的旧日志",
+          "code": "find /var/log -type f -name '*.log' -mtime +7 -delete"
+        },
+        {
+          "desc": "找出大于 100M 的文件",
+          "code": "find / -type f -size +100M 2>/dev/null"
+        },
+        {
+          "desc": "压缩找到的 jpg 文件",
+          "code": "find . -type f -name '*.jpg' -exec gzip {} \\;"
+        }
       ],
       "pitfalls": [
         "find / -name 会扫整块盘，很慢，先尽量缩小查找目录",
         "-delete 不提示直接删，先去掉它确认结果列表再执行",
         "条件里的通配符不加引号会被 shell 先展开，结果不对"
       ],
-      "related": ["linux-ls","linux-rm","linux-grep"],
-      "docs": [
-        { "label": "man7: find(1)", "url": "https://man7.org/linux/man-pages/man1/find.1.html" }
+      "related": [
+        "linux-ls",
+        "linux-rm",
+        "linux-grep"
       ],
-      "tags": ["查找","递归","批量"]
+      "docs": [
+        {
+          "label": "man7: find(1)",
+          "url": "https://man7.org/linux/man-pages/man1/find.1.html"
+        }
+      ],
+      "tags": [
+        "查找",
+        "递归",
+        "批量"
+      ]
     },
     {
       "id": "linux-ln",
@@ -372,27 +689,62 @@
         "-r 生成相对路径的软链接，适合打包后整体迁移"
       ],
       "options": [
-        { "flag": "-s", "desc": "创建符号链接（软链接）" },
-        { "flag": "-f", "desc": "链接名已存在时先删除再创建" },
-        { "flag": "-n", "desc": "链接名是目录软链接时按普通文件处理" },
-        { "flag": "-r", "desc": "创建相对路径的符号链接" },
-        { "flag": "-v", "desc": "打印每个创建的链接" }
+        {
+          "flag": "-s",
+          "desc": "创建符号链接（软链接）"
+        },
+        {
+          "flag": "-f",
+          "desc": "链接名已存在时先删除再创建"
+        },
+        {
+          "flag": "-n",
+          "desc": "链接名是目录软链接时按普通文件处理"
+        },
+        {
+          "flag": "-r",
+          "desc": "创建相对路径的符号链接"
+        },
+        {
+          "flag": "-v",
+          "desc": "打印每个创建的链接"
+        }
       ],
       "examples": [
-        { "desc": "给日志目录做个快捷方式", "code": "ln -s /var/log/nginx ~/nginx-logs" },
-        { "desc": "建相对路径软链接", "code": "ln -sr /opt/app/config ./config" },
-        { "desc": "强制覆盖已有链接", "code": "ln -sf /opt/app/app-v2.jar ./app.jar" }
+        {
+          "desc": "给日志目录做个快捷方式",
+          "code": "ln -s /var/log/nginx ~/nginx-logs"
+        },
+        {
+          "desc": "建相对路径软链接",
+          "code": "ln -sr /opt/app/config ./config"
+        },
+        {
+          "desc": "强制覆盖已有链接",
+          "code": "ln -sf /opt/app/app-v2.jar ./app.jar"
+        }
       ],
       "pitfalls": [
         "软链接源建议写绝对路径，相对路径是按链接所在目录解析的",
         "删软链接用 rm 链接名，写成 rm 链接名/ 可能删到目标目录里的内容",
-        "硬链接不能跨分区，普通用户也不能拿它给目录建链接"
+        "硬链接不能跨分区，也不能给目录创建（Linux 不允许，root 也不行）"
       ],
-      "related": ["linux-cp","linux-mv","linux-ls"],
+      "related": [
+        "linux-cp",
+        "linux-mv",
+        "linux-ls"
+      ],
       "docs": [
-        { "label": "man7: ln(1)", "url": "https://man7.org/linux/man-pages/man1/ln.1.html" }
+        {
+          "label": "man7: ln(1)",
+          "url": "https://man7.org/linux/man-pages/man1/ln.1.html"
+        }
       ],
-      "tags": ["链接","软链接","快捷方式"]
+      "tags": [
+        "链接",
+        "软链接",
+        "快捷方式"
+      ]
     },
     {
       "id": "linux-cat",
@@ -410,26 +762,61 @@
         "后面不加文件时 cat 会读标准输入，按 Ctrl+D 结束"
       ],
       "options": [
-        { "flag": "-n", "desc": "所有输出行都加行号" },
-        { "flag": "-b", "desc": "只给非空行加行号，空行不编号" },
-        { "flag": "-A", "desc": "显示不可见字符，如制表符和行尾" },
-        { "flag": "-s", "desc": "压缩连续空行，多行只留一行" },
-        { "flag": "-E", "desc": "在每行末尾显示 $ 符号" }
+        {
+          "flag": "-n",
+          "desc": "所有输出行都加行号"
+        },
+        {
+          "flag": "-b",
+          "desc": "只给非空行加行号，空行不编号"
+        },
+        {
+          "flag": "-A",
+          "desc": "显示不可见字符，如制表符和行尾"
+        },
+        {
+          "flag": "-s",
+          "desc": "压缩连续空行，多行只留一行"
+        },
+        {
+          "flag": "-E",
+          "desc": "在每行末尾显示 $ 符号"
+        }
       ],
       "examples": [
-        { "desc": "看 hosts 文件内容", "code": "cat /etc/hosts" },
-        { "desc": "带行号看配置", "code": "cat -n app.properties" },
-        { "desc": "把两个文件拼成一个", "code": "cat part1.txt part2.txt > all.txt" }
+        {
+          "desc": "看 hosts 文件内容",
+          "code": "cat /etc/hosts"
+        },
+        {
+          "desc": "带行号看配置",
+          "code": "cat -n app.properties"
+        },
+        {
+          "desc": "把两个文件拼成一个",
+          "code": "cat part1.txt part2.txt > all.txt"
+        }
       ],
       "pitfalls": [
         "文件几百 MB 时 cat 会刷满终端，改用 less 或 head",
         "cat a > a 会把 a 清空，读写不能是同一个文件"
       ],
-      "related": ["linux-less","linux-head","linux-tail"],
-      "docs": [
-        { "label": "man7: cat(1)", "url": "https://man7.org/linux/man-pages/man1/cat.1.html" }
+      "related": [
+        "linux-less",
+        "linux-head",
+        "linux-tail"
       ],
-      "tags": ["查看","文本","拼接"]
+      "docs": [
+        {
+          "label": "man7: cat(1)",
+          "url": "https://man7.org/linux/man-pages/man1/cat.1.html"
+        }
+      ],
+      "tags": [
+        "查看",
+        "文本",
+        "拼接"
+      ]
     },
     {
       "id": "linux-less",
@@ -447,26 +834,61 @@
         "按 F 进入实时跟踪模式，等同 tail -f，Ctrl+C 退出跟踪"
       ],
       "options": [
-        { "flag": "-N", "desc": "在每行前显示行号" },
-        { "flag": "-S", "desc": "长行不折行，改用左右滚动查看" },
-        { "flag": "-R", "desc": "原样显示颜色控制符，看彩色日志用" },
-        { "flag": "-i", "desc": "搜索时忽略大小写" },
-        { "flag": "-F", "desc": "文件内容一屏放得下时直接退出" }
+        {
+          "flag": "-N",
+          "desc": "在每行前显示行号"
+        },
+        {
+          "flag": "-S",
+          "desc": "长行不折行，改用左右滚动查看"
+        },
+        {
+          "flag": "-R",
+          "desc": "原样显示颜色控制符，看彩色日志用"
+        },
+        {
+          "flag": "-i",
+          "desc": "搜索时忽略大小写"
+        },
+        {
+          "flag": "-F",
+          "desc": "文件内容一屏放得下时直接退出"
+        }
       ],
       "examples": [
-        { "desc": "分页看系统日志", "code": "less /var/log/syslog" },
-        { "desc": "带行号并保留颜色查看访问日志", "code": "less -NR /var/log/nginx/access.log" },
-        { "desc": "实时跟踪日志增长", "code": "less +F /var/log/syslog" }
+        {
+          "desc": "分页看系统日志",
+          "code": "less /var/log/syslog"
+        },
+        {
+          "desc": "带行号并保留颜色查看访问日志",
+          "code": "less -NR /var/log/nginx/access.log"
+        },
+        {
+          "desc": "实时跟踪日志增长",
+          "code": "less +F /var/log/syslog"
+        }
       ],
       "pitfalls": [
         "卡住时先试 q 退出；误按 Ctrl+S 会像死机，按 Ctrl+Q 恢复",
         "less 显示的是打开时的内容，日志在增长要按 F 跟踪"
       ],
-      "related": ["linux-cat","linux-tail","linux-grep"],
-      "docs": [
-        { "label": "man7: less(1)", "url": "https://man7.org/linux/man-pages/man1/less.1.html" }
+      "related": [
+        "linux-cat",
+        "linux-tail",
+        "linux-grep"
       ],
-      "tags": ["分页","日志","查看"]
+      "docs": [
+        {
+          "label": "man7: less(1)",
+          "url": "https://man7.org/linux/man-pages/man1/less.1.html"
+        }
+      ],
+      "tags": [
+        "分页",
+        "日志",
+        "查看"
+      ]
     },
     {
       "id": "linux-head",
@@ -484,25 +906,57 @@
         "写 -n 5 或 -5 都行，新写法推荐 -n 5"
       ],
       "options": [
-        { "flag": "-n", "desc": "指定显示前多少行，如 -n 20" },
-        { "flag": "-c", "desc": "按字节数显示开头部分，如 -c 512" },
-        { "flag": "-q", "desc": "多文件时不打印文件名标题" },
-        { "flag": "-v", "desc": "总是打印文件名标题" }
+        {
+          "flag": "-n",
+          "desc": "指定显示前多少行，如 -n 20"
+        },
+        {
+          "flag": "-c",
+          "desc": "按字节数显示开头部分，如 -c 512"
+        },
+        {
+          "flag": "-q",
+          "desc": "多文件时不打印文件名标题"
+        },
+        {
+          "flag": "-v",
+          "desc": "总是打印文件名标题"
+        }
       ],
       "examples": [
-        { "desc": "看配置文件前 20 行", "code": "head -n 20 /etc/nginx/nginx.conf" },
-        { "desc": "看 CSV 表头", "code": "head -n 1 data.csv" },
-        { "desc": "一次看两个文件的开头", "code": "head -n 3 a.txt b.txt" }
+        {
+          "desc": "看配置文件前 20 行",
+          "code": "head -n 20 /etc/nginx/nginx.conf"
+        },
+        {
+          "desc": "看 CSV 表头",
+          "code": "head -n 1 data.csv"
+        },
+        {
+          "desc": "一次看两个文件的开头",
+          "code": "head -n 3 a.txt b.txt"
+        }
       ],
       "pitfalls": [
         "head 看到的不代表文件全貌，排查问题要结合 tail 或 less",
         "二进制文件别用 head 直接看，终端会被乱码刷乱"
       ],
-      "related": ["linux-tail","linux-cat","linux-less"],
-      "docs": [
-        { "label": "man7: head(1)", "url": "https://man7.org/linux/man-pages/man1/head.1.html" }
+      "related": [
+        "linux-tail",
+        "linux-cat",
+        "linux-less"
       ],
-      "tags": ["查看","行数","文本"]
+      "docs": [
+        {
+          "label": "man7: head(1)",
+          "url": "https://man7.org/linux/man-pages/man1/head.1.html"
+        }
+      ],
+      "tags": [
+        "查看",
+        "行数",
+        "文本"
+      ]
     },
     {
       "id": "linux-tail",
@@ -520,26 +974,61 @@
         "-n +100 表示从第 100 行开始一直输出到末尾"
       ],
       "options": [
-        { "flag": "-n", "desc": "指定显示最后多少行，如 -n 50" },
-        { "flag": "-f", "desc": "跟踪文件增长，实时输出新内容" },
-        { "flag": "-F", "desc": "同 -f，但文件被替换后自动重新打开" },
-        { "flag": "-c", "desc": "按字节数显示末尾内容" },
-        { "flag": "--pid", "desc": "跟踪的进程结束后自动退出" }
+        {
+          "flag": "-n",
+          "desc": "指定显示最后多少行，如 -n 50"
+        },
+        {
+          "flag": "-f",
+          "desc": "跟踪文件增长，实时输出新内容"
+        },
+        {
+          "flag": "-F",
+          "desc": "同 -f，但文件被替换后自动重新打开"
+        },
+        {
+          "flag": "-c",
+          "desc": "按字节数显示末尾内容"
+        },
+        {
+          "flag": "--pid",
+          "desc": "跟踪的进程结束后自动退出"
+        }
       ],
       "examples": [
-        { "desc": "实时跟踪应用日志", "code": "tail -f /var/log/app/app.log" },
-        { "desc": "先看最近 200 行再跟踪", "code": "tail -n 200 -f /var/log/nginx/error.log" },
-        { "desc": "日志被切割后仍持续跟踪", "code": "tail -F /var/log/syslog" }
+        {
+          "desc": "实时跟踪应用日志",
+          "code": "tail -f /var/log/app/app.log"
+        },
+        {
+          "desc": "先看最近 200 行再跟踪",
+          "code": "tail -n 200 -f /var/log/nginx/error.log"
+        },
+        {
+          "desc": "日志被切割后仍持续跟踪",
+          "code": "tail -F /var/log/syslog"
+        }
       ],
       "pitfalls": [
         "-f 跟的是文件句柄，日志被切割后可能不再有新内容，改用 -F",
         "tail -f 不会自己退出，脚本里用要配 timeout 或 --pid"
       ],
-      "related": ["linux-head","linux-less","linux-grep"],
-      "docs": [
-        { "label": "man7: tail(1)", "url": "https://man7.org/linux/man-pages/man1/tail.1.html" }
+      "related": [
+        "linux-head",
+        "linux-less",
+        "linux-grep"
       ],
-      "tags": ["日志","实时","查看"]
+      "docs": [
+        {
+          "label": "man7: tail(1)",
+          "url": "https://man7.org/linux/man-pages/man1/tail.1.html"
+        }
+      ],
+      "tags": [
+        "日志",
+        "实时",
+        "查看"
+      ]
     },
     {
       "id": "linux-grep",
@@ -555,32 +1044,73 @@
         "-r 递归搜目录，-n 显示行号，-i 忽略大小写",
         "-v 反向匹配，用来排除含关键字的行",
         "-E 用扩展正则，-l 只输出匹配的文件名",
-        "模式含特殊字符要加引号，如 'error|fail'"
+        "模式含特殊字符要加引号；退出码 0 有匹配、1 无匹配、2 出错，可用 grep -q 判断"
       ],
       "options": [
-        { "flag": "-i", "desc": "匹配时忽略大小写" },
-        { "flag": "-r", "desc": "递归搜索目录下的文件" },
-        { "flag": "-n", "desc": "在结果前显示行号" },
-        { "flag": "-v", "desc": "反向匹配，输出不含关键字的行" },
-        { "flag": "-E", "desc": "使用扩展正则表达式" },
-        { "flag": "-l", "desc": "只列出匹配的文件名" },
-        { "flag": "-c", "desc": "只输出匹配的行数" }
+        {
+          "flag": "-i",
+          "desc": "匹配时忽略大小写"
+        },
+        {
+          "flag": "-r",
+          "desc": "递归搜索目录下的文件"
+        },
+        {
+          "flag": "-n",
+          "desc": "在结果前显示行号"
+        },
+        {
+          "flag": "-v",
+          "desc": "反向匹配，输出不含关键字的行"
+        },
+        {
+          "flag": "-E",
+          "desc": "使用扩展正则表达式"
+        },
+        {
+          "flag": "-l",
+          "desc": "只列出匹配的文件名"
+        },
+        {
+          "flag": "-c",
+          "desc": "只输出匹配的行数"
+        }
       ],
       "examples": [
-        { "desc": "在日志里找报错行", "code": "grep -n 'ERROR' /var/log/app/app.log" },
-        { "desc": "递归搜代码里的 TODO", "code": "grep -rn 'TODO' ./src" },
-        { "desc": "排除配置里的注释行", "code": "grep -v '^#' /etc/ssh/sshd_config" }
+        {
+          "desc": "在日志里找报错行",
+          "code": "grep -n 'ERROR' /var/log/app/app.log"
+        },
+        {
+          "desc": "递归搜代码里的 TODO",
+          "code": "grep -rn 'TODO' ./src"
+        },
+        {
+          "desc": "排除配置里的注释行",
+          "code": "grep -v '^#' /etc/ssh/sshd_config"
+        }
       ],
       "pitfalls": [
         "关键词不加引号时 shell 会先解释通配符或管道，模式要用单引号",
         "grep 只按行匹配，跨行内容搜不到，要看上下文加 -A/-B",
         "递归搜 / 很慢还会刷权限错误，先限定到具体目录"
       ],
-      "related": ["linux-cat","linux-less","linux-sed"],
-      "docs": [
-        { "label": "man7: grep(1)", "url": "https://man7.org/linux/man-pages/man1/grep.1.html" }
+      "related": [
+        "linux-cat",
+        "linux-less",
+        "linux-sed"
       ],
-      "tags": ["搜索","日志","文本"]
+      "docs": [
+        {
+          "label": "man7: grep(1)",
+          "url": "https://man7.org/linux/man-pages/man1/grep.1.html"
+        }
+      ],
+      "tags": [
+        "搜索",
+        "日志",
+        "文本"
+      ]
     },
     {
       "id": "linux-wc",
@@ -598,26 +1128,61 @@
         "-L 输出最长一行的长度"
       ],
       "options": [
-        { "flag": "-l", "desc": "只统计行数，不输出其他列" },
-        { "flag": "-w", "desc": "只统计单词数" },
-        { "flag": "-c", "desc": "只统计字节数" },
-        { "flag": "-m", "desc": "只统计字符数" },
-        { "flag": "-L", "desc": "显示最长一行的长度" }
+        {
+          "flag": "-l",
+          "desc": "只统计行数，不输出其他列"
+        },
+        {
+          "flag": "-w",
+          "desc": "只统计单词数"
+        },
+        {
+          "flag": "-c",
+          "desc": "只统计字节数"
+        },
+        {
+          "flag": "-m",
+          "desc": "只统计字符数"
+        },
+        {
+          "flag": "-L",
+          "desc": "显示最长一行的长度"
+        }
       ],
       "examples": [
-        { "desc": "数文件有多少行", "code": "wc -l /var/log/app/app.log" },
-        { "desc": "统计错误日志有多少条", "code": "grep 'ERROR' app.log | wc -l" },
-        { "desc": "看用户列表有多少行", "code": "wc -l /etc/passwd" }
+        {
+          "desc": "数文件有多少行",
+          "code": "wc -l /var/log/app/app.log"
+        },
+        {
+          "desc": "统计错误日志有多少条",
+          "code": "grep 'ERROR' app.log | wc -l"
+        },
+        {
+          "desc": "看用户列表有多少行",
+          "code": "wc -l /etc/passwd"
+        }
       ],
       "pitfalls": [
         "wc -l 数的是换行符，最后一行没换行时结果会少一",
         "一次给多个文件还会输出总计行，脚本里最好只处理单个文件"
       ],
-      "related": ["linux-grep","linux-sort","linux-cut"],
-      "docs": [
-        { "label": "man7: wc(1)", "url": "https://man7.org/linux/man-pages/man1/wc.1.html" }
+      "related": [
+        "linux-grep",
+        "linux-sort",
+        "linux-cut"
       ],
-      "tags": ["统计","行数","文本"]
+      "docs": [
+        {
+          "label": "man7: wc(1)",
+          "url": "https://man7.org/linux/man-pages/man1/wc.1.html"
+        }
+      ],
+      "tags": [
+        "统计",
+        "行数",
+        "文本"
+      ]
     },
     {
       "id": "linux-sort",
@@ -632,32 +1197,74 @@
         "默认按整行字典序排，加 -r 变成从大到小",
         "-n 按数值排，-h 按 2K、1G 这类人类可读大小排",
         "-k 2,2 按第二列排，-t : 指定冒号作分隔符",
-        "sort file | uniq -c 数重复，前提是先排好序"
+        "sort file | uniq -c 数重复，前提是先排好序",
+        "排序输入或选项出错时返回 2；-o 输出文件与输入相同时会先截断再读"
       ],
       "options": [
-        { "flag": "-n", "desc": "按数值大小排序" },
-        { "flag": "-r", "desc": "逆序排列，从大到小" },
-        { "flag": "-k", "desc": "指定按哪一列排序，如 -k 2,2" },
-        { "flag": "-t", "desc": "指定字段分隔符，如 -t :" },
-        { "flag": "-u", "desc": "排序后顺便去重" },
-        { "flag": "-h", "desc": "按人类可读大小排序，如 2K、1G" },
-        { "flag": "-f", "desc": "排序时忽略大小写" }
+        {
+          "flag": "-n",
+          "desc": "按数值大小排序"
+        },
+        {
+          "flag": "-r",
+          "desc": "逆序排列，从大到小"
+        },
+        {
+          "flag": "-k",
+          "desc": "指定按哪一列排序，如 -k 2,2"
+        },
+        {
+          "flag": "-t",
+          "desc": "指定字段分隔符，如 -t :"
+        },
+        {
+          "flag": "-u",
+          "desc": "排序后顺便去重"
+        },
+        {
+          "flag": "-h",
+          "desc": "按人类可读大小排序，如 2K、1G"
+        },
+        {
+          "flag": "-f",
+          "desc": "排序时忽略大小写"
+        }
       ],
       "examples": [
-        { "desc": "按访问次数从多到少排", "code": "sort -nr access_count.txt" },
-        { "desc": "按第二列数值排序", "code": "sort -t : -k 2,2n /etc/passwd" },
-        { "desc": "统计每行出现次数并排序", "code": "sort access.log | uniq -c | sort -nr" }
+        {
+          "desc": "按访问次数从多到少排",
+          "code": "sort -nr access_count.txt"
+        },
+        {
+          "desc": "按第二列数值排序",
+          "code": "sort -t : -k 2,2n /etc/passwd"
+        },
+        {
+          "desc": "统计每行出现次数并排序",
+          "code": "sort access.log | uniq -c | sort -nr"
+        }
       ],
       "pitfalls": [
         "不先 sort 就用 uniq 统计，会漏掉不相邻的重复行",
         "数字列不加 -n 会按字符排，10 会排在 2 前面",
         "排序结果受本地化设置影响，脚本里可加 LC_ALL=C 保证稳定"
       ],
-      "related": ["linux-wc","linux-cut","linux-awk"],
-      "docs": [
-        { "label": "man7: sort(1)", "url": "https://man7.org/linux/man-pages/man1/sort.1.html" }
+      "related": [
+        "linux-wc",
+        "linux-cut",
+        "linux-awk"
       ],
-      "tags": ["排序","统计","文本"]
+      "docs": [
+        {
+          "label": "man7: sort(1)",
+          "url": "https://man7.org/linux/man-pages/man1/sort.1.html"
+        }
+      ],
+      "tags": [
+        "排序",
+        "统计",
+        "文本"
+      ]
     },
     {
       "id": "linux-cut",
@@ -675,27 +1282,65 @@
         "-d 只认单个字符分隔符，多空格分隔的列要换用 awk"
       ],
       "options": [
-        { "flag": "-d", "desc": "指定字段分隔符，只支持单字符" },
-        { "flag": "-f", "desc": "选择第几个字段，如 -f 1,3 或 -f 2-4" },
-        { "flag": "-c", "desc": "按字符位置截取，如 -c 1-10" },
-        { "flag": "-b", "desc": "按字节位置截取" },
-        { "flag": "-s", "desc": "不输出不含分隔符的行" },
-        { "flag": "--complement", "desc": "取反，输出未被选中的部分" }
+        {
+          "flag": "-d",
+          "desc": "指定字段分隔符，只支持单字符"
+        },
+        {
+          "flag": "-f",
+          "desc": "选择第几个字段，如 -f 1,3 或 -f 2-4"
+        },
+        {
+          "flag": "-c",
+          "desc": "按字符位置截取，如 -c 1-10"
+        },
+        {
+          "flag": "-b",
+          "desc": "按字节位置截取"
+        },
+        {
+          "flag": "-s",
+          "desc": "不输出不含分隔符的行"
+        },
+        {
+          "flag": "--complement",
+          "desc": "取反，输出未被选中的部分"
+        }
       ],
       "examples": [
-        { "desc": "取 /etc/passwd 的用户名", "code": "cut -d : -f 1 /etc/passwd" },
-        { "desc": "取 CSV 的前两列", "code": "cut -d , -f 1,2 data.csv" },
-        { "desc": "取每行前 10 个字符", "code": "cut -c 1-10 app.log" }
+        {
+          "desc": "取 /etc/passwd 的用户名",
+          "code": "cut -d : -f 1 /etc/passwd"
+        },
+        {
+          "desc": "取 CSV 的前两列",
+          "code": "cut -d , -f 1,2 data.csv"
+        },
+        {
+          "desc": "取每行前 10 个字符",
+          "code": "cut -c 1-10 app.log"
+        }
       ],
       "pitfalls": [
         "-d 只认单个字符，多空格分隔的列用 cut 会切错，改用 awk",
         "cut 只输出到屏幕，要保存结果得自己重定向到文件"
       ],
-      "related": ["linux-awk","linux-sort","linux-grep"],
-      "docs": [
-        { "label": "man7: cut(1)", "url": "https://man7.org/linux/man-pages/man1/cut.1.html" }
+      "related": [
+        "linux-awk",
+        "linux-sort",
+        "linux-grep"
       ],
-      "tags": ["字段","文本","截取"]
+      "docs": [
+        {
+          "label": "man7: cut(1)",
+          "url": "https://man7.org/linux/man-pages/man1/cut.1.html"
+        }
+      ],
+      "tags": [
+        "字段",
+        "文本",
+        "截取"
+      ]
     },
     {
       "id": "linux-sed",
@@ -714,27 +1359,62 @@
         "-E 用扩展正则，写 (a|b) 更省事"
       ],
       "options": [
-        { "flag": "-i", "desc": "直接修改源文件，不输出到屏幕" },
-        { "flag": "-n", "desc": "不自动打印，配合 p 只输出需要的行" },
-        { "flag": "-e", "desc": "指定多条脚本，可以重复写多个" },
-        { "flag": "-E", "desc": "使用扩展正则表达式" },
-        { "flag": "-f", "desc": "从文件读取 sed 脚本" }
+        {
+          "flag": "-i",
+          "desc": "直接修改源文件，不输出到屏幕"
+        },
+        {
+          "flag": "-n",
+          "desc": "不自动打印，配合 p 只输出需要的行"
+        },
+        {
+          "flag": "-e",
+          "desc": "指定多条脚本，可以重复写多个"
+        },
+        {
+          "flag": "-E",
+          "desc": "使用扩展正则表达式"
+        },
+        {
+          "flag": "-f",
+          "desc": "从文件读取 sed 脚本"
+        }
       ],
       "examples": [
-        { "desc": "把配置里的端口改成 9090", "code": "sed -i 's/8080/9090/g' application.properties" },
-        { "desc": "只打印含 ERROR 的行", "code": "sed -n '/ERROR/p' app.log" },
-        { "desc": "删除空行并保留原文件备份", "code": "sed -i.bak '/^$/d' config.txt" }
+        {
+          "desc": "把配置里的端口改成 9090",
+          "code": "sed -i 's/8080/9090/g' application.properties"
+        },
+        {
+          "desc": "只打印含 ERROR 的行",
+          "code": "sed -n '/ERROR/p' app.log"
+        },
+        {
+          "desc": "删除空行并保留原文件备份",
+          "code": "sed -i.bak '/^$/d' config.txt"
+        }
       ],
       "pitfalls": [
         "sed -i 改完无法撤销，先加 .bak 备份或提前 cp 一份",
         "GNU sed 的 -i 可以直接写，BSD 和 macOS 上要写成 -i ''",
         "替换内容里有 / 时换个分隔符，如 s|/a|/b|g，避免转义"
       ],
-      "related": ["linux-grep","linux-awk","linux-cut"],
-      "docs": [
-        { "label": "man7: sed(1)", "url": "https://man7.org/linux/man-pages/man1/sed.1.html" }
+      "related": [
+        "linux-grep",
+        "linux-awk",
+        "linux-cut"
       ],
-      "tags": ["替换","文本","批量"]
+      "docs": [
+        {
+          "label": "man7: sed(1)",
+          "url": "https://man7.org/linux/man-pages/man1/sed.1.html"
+        }
+      ],
+      "tags": [
+        "替换",
+        "文本",
+        "批量"
+      ]
     },
     {
       "id": "linux-awk",
@@ -753,26 +1433,61 @@
         "内置变量 NR 是当前行号，NF 是当前行的列数"
       ],
       "options": [
-        { "flag": "-F", "desc": "指定字段分隔符，如 -F :" },
-        { "flag": "-v", "desc": "定义变量并传进 awk 程序" },
-        { "flag": "-f", "desc": "从文件读取 awk 程序" }
+        {
+          "flag": "-F",
+          "desc": "指定字段分隔符，如 -F :"
+        },
+        {
+          "flag": "-v",
+          "desc": "定义变量并传进 awk 程序"
+        },
+        {
+          "flag": "-f",
+          "desc": "从文件读取 awk 程序"
+        }
       ],
       "examples": [
-        { "desc": "打印每行第一列", "code": "awk '{print $1}' access.log" },
-        { "desc": "按冒号分列取用户名", "code": "awk -F: '{print $1}' /etc/passwd" },
-        { "desc": "统计第三列的总和", "code": "awk '{sum+=$3} END {print sum}' data.txt" },
-        { "desc": "打印行号和内容", "code": "awk '{print NR, $0}' app.log" }
+        {
+          "desc": "打印每行第一列",
+          "code": "awk '{print $1}' access.log"
+        },
+        {
+          "desc": "按冒号分列取用户名",
+          "code": "awk -F: '{print $1}' /etc/passwd"
+        },
+        {
+          "desc": "统计第三列的总和",
+          "code": "awk '{sum+=$3} END {print sum}' data.txt"
+        },
+        {
+          "desc": "打印行号和内容",
+          "code": "awk '{print NR, $0}' app.log"
+        }
       ],
       "pitfalls": [
         "awk 程序要用单引号包住，否则 $1 会被 shell 当成变量展开",
         "指定 -F 后连续分隔符会产生空字段，字段编号可能和想的不同"
       ],
-      "related": ["linux-cut","linux-sed","linux-sort"],
-      "docs": [
-        { "label": "man7: gawk(1)", "url": "https://man7.org/linux/man-pages/man1/gawk.1.html" },
-        { "label": "man7: awk(1p) POSIX 手册", "url": "https://man7.org/linux/man-pages/man1/awk.1p.html" }
+      "related": [
+        "linux-cut",
+        "linux-sed",
+        "linux-sort"
       ],
-      "tags": ["列处理","统计","文本"]
+      "docs": [
+        {
+          "label": "man7: gawk(1)",
+          "url": "https://man7.org/linux/man-pages/man1/gawk.1.html"
+        },
+        {
+          "label": "man7: awk(1p) POSIX 手册",
+          "url": "https://man7.org/linux/man-pages/man1/awk.1p.html"
+        }
+      ],
+      "tags": [
+        "列处理",
+        "统计",
+        "文本"
+      ]
     },
     {
       "id": "linux-chmod",
@@ -790,26 +1505,58 @@
         "-R 递归修改目录下所有文件和子目录的权限"
       ],
       "options": [
-        { "flag": "-R", "desc": "递归修改目录及其全部内容" },
-        { "flag": "-v", "desc": "显示处理过的每个文件" },
-        { "flag": "-c", "desc": "只显示真正发生变化的文件" },
-        { "flag": "--reference", "desc": "参照另一个文件的权限来设置" }
+        {
+          "flag": "-R",
+          "desc": "递归修改目录及其全部内容"
+        },
+        {
+          "flag": "-v",
+          "desc": "显示处理过的每个文件"
+        },
+        {
+          "flag": "-c",
+          "desc": "只显示真正发生变化的文件"
+        },
+        {
+          "flag": "--reference",
+          "desc": "参照另一个文件的权限来设置"
+        }
       ],
       "examples": [
-        { "desc": "给部署脚本加执行权限", "code": "chmod +x deploy.sh" },
-        { "desc": "应用目录设为属主可写、其他人只读", "code": "chmod 755 /opt/app" },
-        { "desc": "递归修正网站目录权限", "code": "chmod -R 755 /var/www/html" }
+        {
+          "desc": "给部署脚本加执行权限",
+          "code": "chmod +x deploy.sh"
+        },
+        {
+          "desc": "应用目录设为属主可写、其他人只读",
+          "code": "chmod 755 /opt/app"
+        },
+        {
+          "desc": "递归修正网站目录权限",
+          "code": "chmod -R 755 /var/www/html"
+        }
       ],
       "pitfalls": [
         "chmod 777 让任何人都能改文件，线上目录这样设等于开门",
         "chmod -R 777 会把子目录和文件权限全放开，事后很难逐项恢复",
         "目录需要 x 权限才能进入，所以目录用 755、普通文件用 644"
       ],
-      "related": ["linux-chown","linux-umask","linux-ls"],
-      "docs": [
-        { "label": "man7: chmod(1)", "url": "https://man7.org/linux/man-pages/man1/chmod.1.html" }
+      "related": [
+        "linux-chown",
+        "linux-umask",
+        "linux-ls"
       ],
-      "tags": ["权限","rwx","安全"]
+      "docs": [
+        {
+          "label": "man7: chmod(1)",
+          "url": "https://man7.org/linux/man-pages/man1/chmod.1.html"
+        }
+      ],
+      "tags": [
+        "权限",
+        "rwx",
+        "安全"
+      ]
     },
     {
       "id": "linux-chown",
@@ -827,27 +1574,62 @@
         "普通用户只能改自己文件的属组，改属主通常需要 root"
       ],
       "options": [
-        { "flag": "-R", "desc": "递归修改目录下所有内容" },
-        { "flag": "-v", "desc": "显示处理过的每个文件" },
-        { "flag": "-c", "desc": "只显示真正发生变化的文件" },
-        { "flag": "--reference", "desc": "照另一个文件的属主和属组设置" },
-        { "flag": "-h", "desc": "修改符号链接本身而不是它指向的文件" }
+        {
+          "flag": "-R",
+          "desc": "递归修改目录下所有内容"
+        },
+        {
+          "flag": "-v",
+          "desc": "显示处理过的每个文件"
+        },
+        {
+          "flag": "-c",
+          "desc": "只显示真正发生变化的文件"
+        },
+        {
+          "flag": "--reference",
+          "desc": "照另一个文件的属主和属组设置"
+        },
+        {
+          "flag": "-h",
+          "desc": "修改符号链接本身而不是它指向的文件"
+        }
       ],
       "examples": [
-        { "desc": "把应用目录交给 deploy 用户", "code": "chown -R deploy:deploy /opt/app" },
-        { "desc": "只改属组", "code": "chown :www-data /var/www/html/index.html" },
-        { "desc": "照另一个文件的属主设置", "code": "chown --reference=/opt/app/config.yml /opt/app/app.yml" }
+        {
+          "desc": "把应用目录交给 deploy 用户",
+          "code": "chown -R deploy:deploy /opt/app"
+        },
+        {
+          "desc": "只改属组",
+          "code": "chown :www-data /var/www/html/index.html"
+        },
+        {
+          "desc": "照另一个文件的属主设置",
+          "code": "chown --reference=/opt/app/config.yml /opt/app/app.yml"
+        }
       ],
       "pitfalls": [
         "chown -R 会把整个目录树的属主都换掉，执行前确认路径",
         "对系统目录乱改属主可能让服务起不来，如 /var/lib/mysql",
         "符号链接默认改的是它指向的文件，要改链接本身加 -h"
       ],
-      "related": ["linux-chmod","linux-su","linux-sudo"],
-      "docs": [
-        { "label": "man7: chown(1)", "url": "https://man7.org/linux/man-pages/man1/chown.1.html" }
+      "related": [
+        "linux-chmod",
+        "linux-su",
+        "linux-sudo"
       ],
-      "tags": ["属主","属组","权限"]
+      "docs": [
+        {
+          "label": "man7: chown(1)",
+          "url": "https://man7.org/linux/man-pages/man1/chown.1.html"
+        }
+      ],
+      "tags": [
+        "属主",
+        "属组",
+        "权限"
+      ]
     },
     {
       "id": "linux-umask",
@@ -865,24 +1647,53 @@
         "只影响当前 shell 及子进程，写进 /etc/profile 或 ~/.bashrc 才能持久"
       ],
       "options": [
-        { "flag": "-S", "desc": "用符号形式显示掩码，如 u=rwx,g=rx,o=rx" },
-        { "flag": "-p", "desc": "输出可直接复用为输入的命令形式" }
+        {
+          "flag": "-S",
+          "desc": "用符号形式显示掩码，如 u=rwx,g=rx,o=rx"
+        },
+        {
+          "flag": "-p",
+          "desc": "输出可直接复用为输入的命令形式"
+        }
       ],
       "examples": [
-        { "desc": "查看当前掩码", "code": "umask" },
-        { "desc": "用符号形式查看", "code": "umask -S" },
-        { "desc": "输出可复用的命令形式", "code": "umask -p" },
-        { "desc": "新建文件默认不给组和其他人写权限", "code": "umask 022" }
+        {
+          "desc": "查看当前掩码",
+          "code": "umask"
+        },
+        {
+          "desc": "用符号形式查看",
+          "code": "umask -S"
+        },
+        {
+          "desc": "输出可复用的命令形式",
+          "code": "umask -p"
+        },
+        {
+          "desc": "新建文件默认不给组和其他人写权限",
+          "code": "umask 022"
+        }
       ],
       "pitfalls": [
         "只影响当前 shell 及子进程；sudo 默认沿用你的 umask，除非 sudoers 里收紧",
         "把 umask 设成 000 会让新文件对所有人可读写，别这么干"
       ],
-      "related": ["linux-chmod","linux-chown","linux-useradd"],
-      "docs": [
-        { "label": "man7: bash(1) 内置命令 umask", "url": "https://man7.org/linux/man-pages/man1/bash.1.html" }
+      "related": [
+        "linux-chmod",
+        "linux-chown",
+        "linux-useradd"
       ],
-      "tags": ["权限","掩码","默认值"]
+      "docs": [
+        {
+          "label": "man7: bash(1) 内置命令 umask",
+          "url": "https://man7.org/linux/man-pages/man1/bash.1.html"
+        }
+      ],
+      "tags": [
+        "权限",
+        "掩码",
+        "默认值"
+      ]
     },
     {
       "id": "linux-sudo",
@@ -901,28 +1712,66 @@
         "能执行什么由 /etc/sudoers 决定，改它要用 visudo"
       ],
       "options": [
-        { "flag": "-u", "desc": "指定以哪个用户身份执行" },
-        { "flag": "-i", "desc": "启动目标用户的登录 shell" },
-        { "flag": "-s", "desc": "启动 shell 但保留当前环境变量" },
-        { "flag": "-k", "desc": "立即让 sudo 凭证失效，下次重新输密码" },
-        { "flag": "-l", "desc": "列出当前用户可以执行的 sudo 命令" }
+        {
+          "flag": "-u",
+          "desc": "指定以哪个用户身份执行"
+        },
+        {
+          "flag": "-i",
+          "desc": "启动目标用户的登录 shell"
+        },
+        {
+          "flag": "-s",
+          "desc": "启动 shell 但保留当前环境变量"
+        },
+        {
+          "flag": "-k",
+          "desc": "立即让 sudo 凭证失效，下次重新输密码"
+        },
+        {
+          "flag": "-l",
+          "desc": "列出当前用户可以执行的 sudo 命令"
+        }
       ],
       "examples": [
-        { "desc": "用 root 权限查看受限日志", "code": "sudo less /var/log/syslog" },
-        { "desc": "以 deploy 用户身份执行脚本", "code": "sudo -u deploy /opt/app/start.sh" },
-        { "desc": "查看自己能执行哪些 sudo 命令", "code": "sudo -l" }
+        {
+          "desc": "用 root 权限查看受限日志",
+          "code": "sudo less /var/log/syslog"
+        },
+        {
+          "desc": "以 deploy 用户身份执行脚本",
+          "code": "sudo -u deploy /opt/app/start.sh"
+        },
+        {
+          "desc": "查看自己能执行哪些 sudo 命令",
+          "code": "sudo -l"
+        }
       ],
       "pitfalls": [
         "sudo cd 不会切换目录，cd 是 shell 内置命令，sudo 只认外部程序",
         "在 sudoers 里给 NOPASSWD ALL 等于直接给 root 权限",
         "sudo 要输的是当前用户自己的密码，不是 root 密码"
       ],
-      "related": ["linux-su","linux-chown","linux-chmod"],
-      "docs": [
-        { "label": "man7: sudo(8)", "url": "https://man7.org/linux/man-pages/man8/sudo.8.html" },
-        { "label": "man7: sudoers(5)", "url": "https://man7.org/linux/man-pages/man5/sudoers.5.html" }
+      "related": [
+        "linux-su",
+        "linux-chown",
+        "linux-chmod"
       ],
-      "tags": ["提权","root","权限"]
+      "docs": [
+        {
+          "label": "man7: sudo(8)",
+          "url": "https://man7.org/linux/man-pages/man8/sudo.8.html"
+        },
+        {
+          "label": "man7: sudoers(5)",
+          "url": "https://man7.org/linux/man-pages/man5/sudoers.5.html"
+        }
+      ],
+      "tags": [
+        "提权",
+        "root",
+        "权限"
+      ]
     },
     {
       "id": "linux-su",
@@ -940,26 +1789,58 @@
         "exit 或 Ctrl+D 退回原来的用户"
       ],
       "options": [
-        { "flag": "-l", "desc": "登录式切换，等同 su -，加载目标用户环境" },
-        { "flag": "-c", "desc": "以目标用户执行一条命令后返回" },
-        { "flag": "-s", "desc": "指定切换后使用的 shell" },
-        { "flag": "-m", "desc": "保留当前环境变量，等同 -p" },
-        { "flag": "-g", "desc": "指定切换后的主组" }
+        {
+          "flag": "-l",
+          "desc": "登录式切换，等同 su -，加载目标用户环境"
+        },
+        {
+          "flag": "-c",
+          "desc": "以目标用户执行一条命令后返回"
+        },
+        {
+          "flag": "-s",
+          "desc": "指定切换后使用的 shell"
+        },
+        {
+          "flag": "-m",
+          "desc": "保留当前环境变量，等同 -p"
+        },
+        {
+          "flag": "-g",
+          "desc": "指定切换后的主组"
+        }
       ],
       "examples": [
-        { "desc": "切到 root 并加载其环境", "code": "su -" },
-        { "desc": "以 deploy 身份执行一条命令", "code": "su - deploy -c 'whoami'" }
+        {
+          "desc": "切到 root 并加载其环境",
+          "code": "su -"
+        },
+        {
+          "desc": "以 deploy 身份执行一条命令",
+          "code": "su - deploy -c 'whoami'"
+        }
       ],
       "pitfalls": [
         "很多发行版默认锁住 root 密码，su 会切不过去，可改用 sudo -i",
         "切到 root 后忘了 exit，后续命令都以 root 执行，风险高",
         "su 只验证密码，不像 sudo 那样细粒度记录每条命令"
       ],
-      "related": ["linux-sudo","linux-useradd","linux-chown"],
-      "docs": [
-        { "label": "man7: su(1)", "url": "https://man7.org/linux/man-pages/man1/su.1.html" }
+      "related": [
+        "linux-sudo",
+        "linux-useradd",
+        "linux-chown"
       ],
-      "tags": ["切换用户","root","身份"]
+      "docs": [
+        {
+          "label": "man7: su(1)",
+          "url": "https://man7.org/linux/man-pages/man1/su.1.html"
+        }
+      ],
+      "tags": [
+        "切换用户",
+        "root",
+        "身份"
+      ]
     },
     {
       "id": "linux-useradd",
@@ -978,29 +1859,70 @@
         "-d 可指定家目录路径，-u 可指定 UID"
       ],
       "options": [
-        { "flag": "-m", "desc": "创建用户家目录" },
-        { "flag": "-s", "desc": "指定登录 shell，如 /bin/bash" },
-        { "flag": "-G", "desc": "加入附加组，多个组用逗号分隔" },
-        { "flag": "-g", "desc": "指定用户的主组" },
-        { "flag": "-d", "desc": "指定家目录路径" },
-        { "flag": "-r", "desc": "创建系统账号" },
-        { "flag": "-u", "desc": "指定用户 UID" }
+        {
+          "flag": "-m",
+          "desc": "创建用户家目录"
+        },
+        {
+          "flag": "-s",
+          "desc": "指定登录 shell，如 /bin/bash"
+        },
+        {
+          "flag": "-G",
+          "desc": "加入附加组，多个组用逗号分隔"
+        },
+        {
+          "flag": "-g",
+          "desc": "指定用户的主组"
+        },
+        {
+          "flag": "-d",
+          "desc": "指定家目录路径"
+        },
+        {
+          "flag": "-r",
+          "desc": "创建系统账号"
+        },
+        {
+          "flag": "-u",
+          "desc": "指定用户 UID"
+        }
       ],
       "examples": [
-        { "desc": "建一个可登录的普通用户", "code": "useradd -m -s /bin/bash tom" },
-        { "desc": "建一个禁止登录的服务账号", "code": "useradd -r -s /usr/sbin/nologin appsvc" },
-        { "desc": "建用户并加入 docker 和 developers 组", "code": "useradd -m -G docker,developers alice" }
+        {
+          "desc": "建一个可登录的普通用户",
+          "code": "useradd -m -s /bin/bash tom"
+        },
+        {
+          "desc": "建一个禁止登录的服务账号",
+          "code": "useradd -r -s /usr/sbin/nologin appsvc"
+        },
+        {
+          "desc": "建用户并加入 docker 和 developers 组",
+          "code": "useradd -m -G docker,developers alice"
+        }
       ],
       "pitfalls": [
         "useradd 不会自动设密码，建完要再跑 passwd 用户名",
         "不加 -m 时不会创建家目录，登录后可能没有可写目录",
         "删用户要用 userdel，直接删 /etc/passwd 里的行会留下残留文件"
       ],
-      "related": ["linux-su","linux-chown","linux-umask"],
-      "docs": [
-        { "label": "man7: useradd(8)", "url": "https://man7.org/linux/man-pages/man8/useradd.8.html" }
+      "related": [
+        "linux-su",
+        "linux-chown",
+        "linux-umask"
       ],
-      "tags": ["用户","账号","系统管理"]
+      "docs": [
+        {
+          "label": "man7: useradd(8)",
+          "url": "https://man7.org/linux/man-pages/man8/useradd.8.html"
+        }
+      ],
+      "tags": [
+        "用户",
+        "账号",
+        "系统管理"
+      ]
     }
   ]
 }

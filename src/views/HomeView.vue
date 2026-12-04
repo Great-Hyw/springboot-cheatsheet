@@ -1,333 +1,152 @@
 <script setup>
-/**
- * 首页 v4：7 个视觉层级完全不同的区块（DESIGN-V4 §5）。
- * Z1 Hero 分栏 / Z2 Spring 知识主线 / Z3 Java 核心 / Z4 工程实战 / Z5 面试冲刺 /
- * Z6 速查工具 / Z7 信任条。
- * 所有篇数一律从 topics.js 的数据动态计算，禁止在模板里写死数字。
- */
-import { computed } from 'vue'
 import { stats } from '../data'
 import { commandStats } from '../data/commands'
-import { TOPICS, getTopicArticles, topicCounts, topicStats } from '../data/topics'
+import { getTopicArticle, TOPICS, topicCounts, topicStats } from '../data/topics'
 import { methodsStats } from '../data/methods'
 import { sqlStats } from '../data/sql'
+import { useSearch } from '../composables/useSearch'
 
-// 小地图里每个模块的一字中文定位（只做视觉标签，不是计数）
-const SPRING_CN = {
-  'spring-core': '容器',
-  'spring-boot': '启动',
-  'spring-mvc': '请求',
-  'spring-cloud': '协作',
-  'spring-security': '安全',
-  'spring-data': '数据',
+const { openSearch, query } = useSearch()
+const examples = ['@Transactional', 'Redis', 'curl POST']
+const springTopics = TOPICS.filter((topic) => topic.group === 'spring').map((topic, index) => ({
+  ...topic,
+  number: String(index + 1).padStart(2, '0'),
+  count: topicCounts.get(topic.id) || 0,
+}))
+const springCount = springTopics.reduce((total, topic) => total + topic.count, 0)
+const practiceTopics = TOPICS.filter((topic) => topic.group === 'practice').map((topic, index) => ({
+  ...topic,
+  number: String(index + 1).padStart(2, '0'),
+  count: topicCounts.get(topic.id) || 0,
+}))
+const careerTopics = TOPICS.filter((topic) => topic.group === 'career').map((topic) => ({
+  ...topic,
+  count: topicCounts.get(topic.id) || 0,
+}))
+
+function searchFor(term) {
+  query.value = term
+  openSearch()
 }
 
-const countOf = (id) => topicCounts.get(id) || 0
-
-/** Z1 右侧 + Z2：Spring 六模块，顺序沿用 TOPICS 里的声明顺序 */
-const springModules = computed(() =>
-  TOPICS.filter((t) => t.group === 'spring').map((t, i) => ({
-    ...t,
-    order: String(i + 1).padStart(2, '0'),
-    cn: SPRING_CN[t.id] || t.short,
-    count: countOf(t.id),
-    preview: getTopicArticles(t.id).slice(0, 2),
-  })),
-)
-const springTotal = computed(() => springModules.value.reduce((n, m) => n + m.count, 0))
-
-/** Z3 Java 核心：按阅读顺序排 11 篇文章（md 的 glob 顺序是文件名序，这里显式排阅读序） */
-const JAVA_ORDER = [
-  'java-basics',
-  'java-collections',
-  'java-generics',
-  'java-stream',
-  'java-exception',
-  'java-datetime',
-  'java-io-nio',
-  'java-concurrency',
-  'java-reflection',
-  'java-jvm',
-  'java-new-features',
+const references = [
+  { mark: '@', to: '/annotations', title: '注解速查', summary: '查用途、参数与代码示例', count: stats.annotations, unit: '条', category: 'SPRING', kind: 'annotation' },
+  { mark: 'SQL', to: '/sql', title: 'SQL 速查', summary: '从常用语句到查询场景', count: sqlStats.total, unit: '条', category: 'DATABASE', kind: 'sql' },
+  { mark: '>_', to: '/commands', title: '命令速查', summary: 'Linux、Git 与 cURL 随手查', count: commandStats.total, unit: '条', category: 'TERMINAL', kind: 'command' },
+  { mark: '{}', to: '/methods', title: '常用类与方法', summary: 'Java 与 Spring API 用法', count: methodsStats.total, unit: '组', category: 'JAVA API', kind: 'method' },
 ]
-const javaArticles = computed(() => {
-  const list = getTopicArticles('java-core')
-  const order = new Map(JAVA_ORDER.map((id, i) => [id, i]))
-  return list
-    .slice()
-    .sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99))
-    .map((a, i) => ({ ...a, order: String(i + 1).padStart(2, '0') }))
+
+const picks = [
+  ['spring-core', 'spring-bean-lifecycle', 'Spring 容器'],
+  ['spring-data', 'spring-data-redis', '缓存'],
+  ['project', 'project-lifecycle', '工程实战'],
+].flatMap(([topic, id, label]) => {
+  const article = getTopicArticle(topic, id)
+  return article ? [{ ...article, label, to: `/topics/${topic}/${id}` }] : []
 })
-const javaTopic = computed(() => TOPICS.find((t) => t.id === 'java-core') || null)
-const javaTotal = computed(() => countOf('java-core'))
-
-/** Z4 工程实战 01–06：规范 → 项目结构 → 分层 → 依赖 → 项目实例 → Docker 容器化，项目实例同时在下方的 spotlight 里展开 */
-const practiceTopics = computed(() => TOPICS.filter((t) => t.group === 'practice'))
-const practiceSteps = computed(() =>
-  practiceTopics.value.map((t, i) => ({
-    ...t,
-    order: String(i + 1).padStart(2, '0'),
-    count: countOf(t.id),
-  })),
-)
-const projectCount = computed(() => countOf('project'))
-// 项目 spotlight 直达生命周期篇（内容同学负责该篇，存在时用真实标题）
-const lifecycle = computed(
-  () => getTopicArticles('project').find((a) => a.id === 'project-lifecycle') || null,
-)
-
-/** Z5 面试：两条线紧凑两列 */
-const careerRows = computed(() =>
-  TOPICS.filter((t) => t.group === 'career').map((t) => ({
-    ...t,
-    count: countOf(t.id),
-    articles: getTopicArticles(t.id).slice(0, 2),
-  })),
-)
-const careerTotal = computed(() => careerRows.value.reduce((n, r) => n + r.count, 0))
-
-/** Z6 速查工具：条数全部动态 */
-const utilities = computed(() => [
-  { to: '/annotations', icon: '注', title: '注解速查', count: stats.annotations, unit: '条', desc: '解决什么问题、什么时候用' },
-  { to: '/sql', icon: 'SQ', title: 'SQL 速查', count: sqlStats.total, unit: '条', desc: '按场景查增删改查' },
-  { to: '/methods', icon: 'API', title: '常用 API', count: methodsStats.total, unit: '组', desc: '天天要 import 的签名' },
-  { to: '/commands', icon: '命', title: '命令速查', count: commandStats.total, unit: '条', desc: 'Linux 与 Git 两本小抄' },
-])
-
-/** Z1 左侧动态统计 */
-const heroStats = computed(() => [
-  { num: springTotal.value, label: '篇 Spring 原理' },
-  { num: projectCount.value, label: '篇项目实战' },
-  { num: topicStats.total, label: '篇专题文章' },
-  { num: stats.knowledge, label: '篇知识库' },
-])
 </script>
 
 <template>
-  <div class="main-inner main-inner--wide">
-    <!-- ============ Z1 Hero：左侧定位 + 右侧 Spring 六模块小地图 ============ -->
-    <section class="home-hero v4-zone" aria-labelledby="home-title">
-      <div class="home-hero__left">
-        <span class="eyebrow">Spring Boot 3.5 · 有顺序的速查手册</span>
-        <h1 id="home-title" class="home-title">
-          先学主线，<br />再按需要<em>查细节</em>。
-        </h1>
-        <p class="home-lead">
-          Spring 不是六块互不相干的知识：容器 → 自动配置 → Web → 微服务 → 安全 → 数据，有明确的依赖顺序。先把这条主线走通，再拿工程实战的项目串起来，最后用面试题和速查表补齐边角。
-        </p>
-        <div class="home-cta">
-          <RouterLink class="btn btn-primary" to="/topics">从 Spring 知识主线开始 →</RouterLink>
-          <RouterLink class="btn" to="/topics/project">看完整项目实例</RouterLink>
-        </div>
-        <dl class="home-stats">
-          <div v-for="s in heroStats" :key="s.label" class="home-stat">
-            <dt class="home-stat__num">{{ s.num }}</dt>
-            <dd class="home-stat__label">{{ s.label }}</dd>
-          </div>
-        </dl>
-      </div>
-
-      <div class="home-hero__right">
-        <div class="smap">
-          <div class="smap__head">
-            <span class="smap__title">Spring 六模块 · 学习顺序</span>
-            <span class="smap__note">{{ springModules.length }} 个模块 · {{ springTotal }} 篇</span>
-          </div>
-          <div class="smap__list">
-            <template v-for="(m, i) in springModules" :key="m.id">
-              <RouterLink class="smap__node" :to="`/topics/${m.id}`">
-                <span class="smap__step">{{ m.order }}</span>
-                <span class="smap__name">{{ m.short }}<span class="smap__cn">{{ m.cn }}</span></span>
-                <span class="smap__count">{{ m.count }} 篇</span>
-              </RouterLink>
-              <span v-if="i < springModules.length - 1" class="smap__arrow" aria-hidden="true">↓</span>
-            </template>
+  <div class="page home-page">
+    <div class="wrap">
+      <header class="home-hero">
+        <div class="home-hero__content">
+          <p class="home-hero__edition mono"><span class="home-status-dot" aria-hidden="true"></span> SPRING BOOT 3.5 · 知识与实战速查</p>
+          <h1 class="home-hero__title glass-title">先学主线，<br /><span>再按需要查细节。</span></h1>
+          <p class="home-hero__description">从 Spring 核心概念走到完整项目；写代码时，再按需查注解、SQL、API 和 Linux / Git / cURL 命令。</p>
+          <button type="button" class="home-search" @click="openSearch">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.6-3.6" stroke-linecap="round" /></svg>
+            <span>搜索注解、专题、命令…</span>
+            <kbd aria-hidden="true">/</kbd>
+          </button>
+          <div class="home-examples" aria-label="搜索示例">
+            <span class="mono">TRY /</span>
+            <button v-for="term in examples" :key="term" type="button" :aria-label="`搜索 ${term}`" @click="searchFor(term)">{{ term }} <span aria-hidden="true">↗</span></button>
           </div>
         </div>
-      </div>
-    </section>
-
-    <!-- ============ Z2 Spring 知识主线：第一主区块，整列浅绿面板 ============ -->
-    <section class="v4-zone v4-panel v4-panel--spring zone--spring type-spring" aria-labelledby="zone-spring-title">
-      <header class="zone-head">
-        <span class="zone-eyebrow">主线 · 按依赖顺序</span>
-        <h2 id="zone-spring-title" class="zone-title">Spring 知识主线</h2>
-        <p class="zone-desc">
-          容器 → 自动配置 → Web → 微服务 → 安全 → 数据。每个模块先讲机制，再落配置与边界；模块之间用「关联知识」互链，但不合并。
-        </p>
-        <RouterLink class="zone-more" to="/topics">查看全部专题 →</RouterLink>
+        <section class="home-start home-map" aria-labelledby="home-start-title">
+          <div class="home-start__bar mono"><span><i aria-hidden="true"></i> SPRING 知识地图</span><span>{{ springTopics.length }} 个模块</span></div>
+          <div class="home-start__content">
+            <h2 id="home-start-title">沿着一条主线，读懂 Spring</h2>
+            <p>从容器与代理出发，逐步连接 Web、微服务、安全与数据。</p>
+            <ol class="home-map__steps">
+              <li v-for="topic in springTopics" :key="topic.id">
+                <RouterLink :to="`/topics/${topic.id}`">
+                  <span class="home-map__index mono">{{ topic.number }}</span>
+                  <span class="home-map__name">{{ topic.label }}</span>
+                  <span class="home-map__count mono">{{ topic.count }} 篇</span>
+                  <span aria-hidden="true">↗</span>
+                </RouterLink>
+              </li>
+            </ol>
+            <RouterLink class="home-start__link" to="/topics">查看完整知识地图 <span aria-hidden="true">↗</span></RouterLink>
+          </div>
+          <div class="home-start__foot mono"><span>{{ springCount }} 篇 Spring 文章</span><span>CORE → DATA</span></div>
+        </section>
+        <div class="home-hero__index mono" aria-label="内容概览">
+          <span>从主线学习到随手速查</span>
+          <span>{{ stats.annotations }} 条注解 · {{ topicStats.total }} 篇专题 · {{ commandStats.total }} 条命令</span>
+          <span>继续向下 ↓</span>
+        </div>
       </header>
 
-      <div class="spring-grid">
-        <RouterLink
-          v-for="m in springModules"
-          :key="m.id"
-          class="spring-card"
-          :to="`/topics/${m.id}`"
-          :aria-label="`${m.label}：${m.count} 篇，进入模块`"
-        >
-          <div class="spring-card__top">
-            <span class="spring-card__icon" aria-hidden="true">{{ m.icon }}</span>
-            <div class="spring-card__heading">
-              <h3 class="spring-card__title">{{ m.label }}</h3>
-              <span class="spring-card__order">第 {{ m.order }} 站 · {{ m.cn }}</span>
-            </div>
-            <span class="spring-card__count">{{ m.count }} 篇</span>
-          </div>
-          <p class="spring-card__desc">{{ m.desc }}</p>
-          <ul class="spring-card__preview">
-            <li v-for="a in m.preview" :key="a.id" class="spring-card__article">{{ a.title }}</li>
-          </ul>
-          <span class="spring-card__foot">进入模块 →</span>
-        </RouterLink>
-      </div>
-
-      <div class="spring-start">
-        <p><strong>不知道从哪开始？</strong>先看 Core 把容器讲透，再按小地图顺序往后走。</p>
-        <div class="spring-start__links">
-          <RouterLink class="spring-start__link" to="/topics/spring-core">从 Spring Core 开始 →</RouterLink>
-          <RouterLink class="spring-start__link spring-start__link--muted" to="/knowledge">概念串讲看知识库</RouterLink>
+      <section class="home-section home-spring" aria-labelledby="home-spring-title">
+        <header class="home-section__head">
+          <div><p class="eyebrow">01 / SPRING 全家桶</p><h2 class="glass-title" id="home-spring-title">Spring 知识主线<span class="home-section__period" aria-hidden="true">.</span></h2><p class="home-section__intro">六个模块，从基础概念走向工程应用；每一块都能单独进入。</p></div>
+          <RouterLink class="home-text-link" to="/knowledge">先读概念知识库 <span aria-hidden="true">↗</span></RouterLink>
+        </header>
+        <div class="home-spring__grid">
+          <RouterLink v-for="topic in springTopics" :key="topic.id" :to="`/topics/${topic.id}`" class="home-spring__card">
+            <span class="home-spring__top mono"><span>{{ topic.number }} / SPRING</span><span>{{ topic.count }} 篇</span></span>
+            <h3>{{ topic.label }}</h3>
+            <p>{{ topic.entry }}</p>
+            <span class="home-spring__arrow" aria-hidden="true">进入专题 ↗</span>
+          </RouterLink>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- ============ Z3 Java 核心：11 篇文章 3 列小卡（青系） ============ -->
-    <section
-      class="v4-zone v4-panel v4-panel--java zone--java type-java"
-      aria-labelledby="zone-java-title"
-    >
-      <header class="zone-head">
-        <span class="zone-eyebrow">Java 核心 · 语言与运行时</span>
-        <h2 id="zone-java-title" class="zone-title">{{ javaTopic ? javaTopic.label : 'Java 核心' }}</h2>
-        <p class="zone-desc">
-          从类型与字符串、集合、泛型、Stream 讲起，一路到异常、时间金额、IO/NIO、并发、反射、JVM 与 8–21 新特性。每篇都是配置清单 + 带详细注释的示例，只讲「怎么写、怎么选、怎么配、怎么躲坑」；机制细节一句带过，需要深挖时链到 Java 面经。
-        </p>
-        <RouterLink class="zone-more" to="/topics/java-core">进入 Java 核心 →</RouterLink>
-      </header>
+      <section class="home-section home-java" aria-labelledby="home-java-title">
+        <header class="home-section__head"><div><p class="eyebrow">02 / JAVA CORE</p><h2 class="glass-title" id="home-java-title">Java 核心<span class="home-section__period" aria-hidden="true">.</span></h2><p class="home-section__intro">基础知识不是附录：集合、并发、IO、JVM 分门别类。</p></div></header>
+        <RouterLink class="home-java__link" to="/topics/java-core"><span class="home-java__symbol mono" aria-hidden="true">J</span><span><strong>从语言与运行时打好基础</strong><small>{{ topicCounts.get('java-core') || 0 }} 篇知识文章 · 类型 / 集合 / 并发 / JVM</small></span><span aria-hidden="true">↗</span></RouterLink>
+      </section>
 
-      <div class="java-grid">
-        <RouterLink
-          v-for="a in javaArticles"
-          :key="a.id"
-          class="java-card"
-          :to="`/topics/java-core/${a.id}`"
-        >
-          <span class="java-card__top">
-            <span class="java-card__no">{{ a.order }}</span>
-            <span class="java-card__level">{{ a.level }}</span>
-          </span>
-          <h3 class="java-card__title">{{ a.title }}</h3>
-          <span class="java-card__summary">{{ a.summary }}</span>
-        </RouterLink>
-      </div>
+      <section class="home-section home-practice" aria-labelledby="home-practice-title">
+        <header class="home-section__head"><div><p class="eyebrow">03 / BUILD & SHIP</p><h2 class="glass-title" id="home-practice-title">工程实战<span class="home-section__period" aria-hidden="true">.</span></h2><p class="home-section__intro">从团队规范与项目结构，到依赖、容器和完整项目。</p></div><RouterLink class="home-text-link" to="/topics/project">进入项目实例 <span aria-hidden="true">↗</span></RouterLink></header>
+        <ol class="home-practice__grid">
+          <li v-for="topic in practiceTopics" :key="topic.id"><RouterLink :to="`/topics/${topic.id}`"><span class="home-practice__index mono">{{ topic.number }}</span><span><strong>{{ topic.label }}</strong><small>{{ topic.entry }}</small></span><span class="home-practice__count mono">{{ topic.count }} 篇 ↗</span></RouterLink></li>
+        </ol>
+      </section>
 
-      <div class="spring-start">
-        <p><strong>{{ javaTotal }} 篇 Java 核心文章。</strong>按顺序读一遍，API 选型和参数配置先有谱，再回头看面经里的机制细节。</p>
-        <div class="spring-start__links">
-          <RouterLink class="spring-start__link" to="/topics/java-core/java-basics">从类型与字符串开始 →</RouterLink>
-          <RouterLink class="spring-start__link spring-start__link--muted" to="/topics/java">Java 面经（机制细节）</RouterLink>
-        </div>
-      </div>
-    </section>
+      <section class="home-section home-career" aria-labelledby="home-career-title">
+        <header class="home-section__head"><div><p class="eyebrow">04 / INTERVIEW</p><h2 class="glass-title" id="home-career-title">面试冲刺<span class="home-section__period" aria-hidden="true">.</span></h2><p class="home-section__intro">先说结论，再说明机制与边界。</p></div></header>
+        <div class="home-career__grid"><RouterLink v-for="topic in careerTopics" :key="topic.id" :to="`/topics/${topic.id}`"><strong>{{ topic.label }}</strong><span>{{ topic.entry }}</span><small>{{ topic.count }} 篇 · 进入 →</small></RouterLink></div>
+      </section>
 
-    <!-- ============ Z4 工程实战：01–06 编号步骤 + 项目 spotlight 宽卡 ============ -->
-    <section class="v4-zone zone--practice type-practice" aria-labelledby="zone-practice-title">
-      <header class="zone-head">
-        <span class="zone-eyebrow">工程实战 · 从约定到上线</span>
-        <h2 id="zone-practice-title" class="zone-title">工程实战</h2>
-        <p class="zone-desc">
-          先定规范，再把目录与包分清楚，然后分层、引对依赖，落到一个能跑起来的完整项目，最后用 Docker 把应用打包上线。按 01 → 06 的顺序走一遍，比零散看十篇更有用。
-        </p>
-        <RouterLink class="zone-more" to="/topics/project">项目实例入口 →</RouterLink>
-      </header>
-
-      <div class="practice-steps practice-steps--six">
-        <RouterLink
-          v-for="s in practiceSteps"
-          :key="s.id"
-          class="practice-step"
-          :class="{ 'practice-step--final': s.id === 'docker' }"
-          :to="`/topics/${s.id}`"
-        >
-          <span class="practice-step__no" aria-hidden="true">{{ s.order }}</span>
-          <h3 class="practice-step__title">{{ s.label }}</h3>
-          <p class="practice-step__desc">{{ s.entry }}</p>
-          <span class="practice-step__meta">{{ s.count }} 篇 · 进入 →</span>
-        </RouterLink>
-      </div>
-
-      <div class="practice-spotlight">
-        <div class="spotlight__main">
-          <span class="spotlight__eyebrow">05 · 项目实例 · {{ projectCount }} 篇</span>
-          <h3 class="spotlight__title">{{ projectTopic ? projectTopic.label : '完整项目实例' }}</h3>
-          <p class="spotlight__desc">
-            {{ projectTopic ? projectTopic.desc : '一个能直接跑起来的全栈完整项目。' }}
-          </p>
-          <ul class="spotlight__points">
-            <li>启动 → Bean → 请求三层生命周期，全部落到 task-board 真实文件</li>
-            <li>后端 + Vue 3 + JWT + Flyway + Docker Compose，一条命令跑起来</li>
-            <li>每篇都带关键代码、验证命令与常见坑，不只是贴片段</li>
-          </ul>
-          <div class="spotlight__actions">
-            <RouterLink class="btn btn-primary" to="/topics/project">进入项目实例 →</RouterLink>
-            <RouterLink class="spotlight__lifecycle" to="/topics/project/project-lifecycle">
-              {{ lifecycle ? lifecycle.title : 'Spring 生命周期全景' }} →
+      <section class="home-section" aria-labelledby="home-ref-title">
+        <header class="home-section__head">
+          <div><p class="eyebrow">05 / THE TOOLKIT</p><h2 class="glass-title" id="home-ref-title">快速查阅<span class="home-section__period" aria-hidden="true">.</span></h2><p class="home-section__intro">需要答案的时候，直接打开对应的工具。</p></div>
+          <RouterLink class="home-text-link" to="/knowledge">浏览知识库 <span aria-hidden="true">↗</span></RouterLink>
+        </header>
+        <ul class="home-references">
+          <li v-for="(item, index) in references" :key="item.to">
+            <RouterLink :to="item.to" class="home-reference" :class="`home-reference--${item.kind}`">
+              <span class="home-reference__top mono"><span>0{{ index + 1 }} / {{ item.category }}</span><span aria-hidden="true">↗</span></span>
+              <span class="home-reference__mark mono" aria-hidden="true">{{ item.mark }}</span>
+              <h3>{{ item.title }}</h3>
+              <p>{{ item.summary }}</p>
+              <span class="home-reference__count mono">{{ item.count }} {{ item.unit }} <span aria-hidden="true">→</span></span>
             </RouterLink>
-          </div>
-        </div>
-        <div class="spotlight__aside">
-          <span class="spotlight__big">{{ projectCount }}</span>
-          <span class="spotlight__big-label">篇文章 · 含 Spring 生命周期专题</span>
-          <span class="spotlight__badge">全栈 Task Board</span>
-        </div>
-      </div>
-    </section>
+          </li>
+        </ul>
+      </section>
 
-    <!-- ============ Z5 面试冲刺：紧凑两列，紫色系、弱化 ============ -->
-    <section class="v4-zone v4-zone--tight zone--career type-career" aria-labelledby="zone-career-title">
-      <header class="zone-head zone-head--compact">
-        <span class="zone-eyebrow">面试 · 先答结论再讲机制</span>
-        <h2 id="zone-career-title" class="zone-title">面试冲刺</h2>
-        <p class="zone-desc">{{ careerTotal }} 篇面试口径答案，只在一页里扫，不跟工程内容混排。</p>
-        <RouterLink class="zone-more" to="/topics">全部面试题 →</RouterLink>
-      </header>
-      <div class="career-strip">
-        <RouterLink v-for="c in careerRows" :key="c.id" class="career-item" :to="`/topics/${c.id}`">
-          <span class="career-item__title">{{ c.label }}</span>
-          <span class="career-item__desc">{{ c.entry }}</span>
-          <span class="career-item__count">{{ c.count }} 篇</span>
-          <span class="career-item__arrow" aria-hidden="true">→</span>
-        </RouterLink>
-      </div>
-    </section>
-
-    <!-- ============ Z6 速查工具：灰底 4 列小卡，蓝色系、小字号 ============ -->
-    <section class="v4-zone v4-panel v4-panel--utility zone--utility type-utility" aria-labelledby="zone-utility-title">
-      <header class="zone-head zone-head--compact">
-        <span class="zone-eyebrow">速查 · 写代码时随手查</span>
-        <h2 id="zone-utility-title" class="zone-title">速查工具</h2>
-        <p class="zone-desc">不占主视线：知道去哪查就行。</p>
-      </header>
-      <div class="util-grid">
-        <RouterLink v-for="u in utilities" :key="u.to" class="util-card" :to="u.to">
-          <span class="util-card__icon" aria-hidden="true">{{ u.icon }}</span>
-          <span class="util-card__title">{{ u.title }}</span>
-          <span class="util-card__count">{{ u.count }} {{ u.unit }}</span>
-          <span class="util-card__desc">{{ u.desc }}</span>
-        </RouterLink>
-      </div>
-    </section>
-
-    <!-- ============ Z7 信任条（数字动态） ============ -->
-    <section class="v4-zone home-trust">
-      <div class="trust-banner">
-        <strong>不瞎写，是本站的第一原则</strong>
-        <p>
-          包名、属性、默认值用 Spring Boot 3.5.16 真实依赖核对；每条观点附官方文档；成稿后由独立核查员全量审计。当前收录
-          {{ springTotal }} 篇 Spring 原理、{{ projectCount }} 篇项目实战、{{ topicStats.total }} 篇专题文章、{{ stats.knowledge }} 篇知识库。
-        </p>
-        <RouterLink to="/about">看核查方法 →</RouterLink>
-      </div>
-    </section>
+      <section v-if="picks.length" class="home-featured home-section" aria-labelledby="home-picks-title">
+        <div><p class="eyebrow">06 / READING LIST</p><h2 class="glass-title" id="home-picks-title">继续阅读<span class="home-section__period" aria-hidden="true">.</span></h2><p class="home-featured__intro">从经典文章开始，逐步形成自己的知识脉络。</p></div>
+        <ul>
+          <li v-for="(pick, index) in picks" :key="pick.to"><RouterLink :to="pick.to"><span class="home-featured__label mono">0{{ index + 1 }} / {{ pick.label }} · {{ pick.readingMinutes }} 分钟</span><span class="home-featured__title">{{ pick.title }} <span aria-hidden="true">↗</span></span></RouterLink></li>
+        </ul>
+        <RouterLink class="home-featured__all mono" to="/topics">探索全部专题 <span aria-hidden="true">→</span></RouterLink>
+      </section>
+    </div>
   </div>
 </template>

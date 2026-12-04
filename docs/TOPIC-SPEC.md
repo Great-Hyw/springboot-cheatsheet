@@ -1,5 +1,7 @@
 # 实战专题内容规范（TOPIC-SPEC）
 
+> 发布前同时遵守[全站内容发布门槛（§1.1）](./CONTENT-SPEC.md#publication-gate)；本文规定本模块的数据格式、示例结构和专项校验。
+
 > 本文件是七个专题分块（规范 / 项目结构 / Spring 面经 / Java 面经 / 分层 / 坐标 / 项目实例）的内容契约。项目实例分块「Spring Boot Web 项目实例」（`project`，全栈完整项目）的契约见 `docs/PROJECT-SPEC.md`；「Java 面经」（`java`，Java SE 核心面试题）的契约见本文 §3.3；「项目结构」（`structure`）的契约见本文 §3.6；七个分块统一由 `scripts/validate-topics.mjs` 校验。专题页按两条线展示：工程实战（规范 / 项目结构 / 分层 / 坐标 / 项目实例）与求职面试（Spring 面经 / Java 面经），数据仍按分块独立存储、独立检索。写之前先读完；与本站原有 `CONTENT-SPEC.md`、`COMMAND-SPEC.md` 同级，互不覆盖。
 > 目标：各分块独立、互不混淆；每条内容都能溯源到官方文档或 Maven Central；不允许编造 API、坐标、版本和「面试真题」。
 

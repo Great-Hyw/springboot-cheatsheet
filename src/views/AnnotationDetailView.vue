@@ -1,18 +1,20 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { copyText } from '../utils/clipboard'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import CodeBlock from '../components/CodeBlock.vue'
 import { annotationCategory, annotations, getAnnotation, getAnnotationByName } from '../data'
 import { useFavorites } from '../composables/useFavorites'
 import BackButton from '../components/BackButton.vue'
 
 const route = useRoute()
+const router = useRouter()
 const { isFav, toggleFav } = useFavorites()
 
 const item = computed(() => getAnnotation(String(route.params.id)))
 const category = computed(() => (item.value ? annotationCategory(item.value.category) : null))
 const fav = computed(() => (item.value ? isFav('annotation', item.value.id) : false))
+
 const copied = ref(false)
 const failed = ref(false)
 
@@ -27,8 +29,32 @@ const next = computed(() =>
 
 const related = computed(() => {
   if (!item.value) return []
-  return item.value.related.map((name) => ({ name, target: getAnnotationByName(name) }))
+  return (item.value.related || []).map((name) => ({ name, target: getAnnotationByName(name) }))
 })
+
+const copyLabel = computed(() => (copied.value ? '已复制' : failed.value ? '复制失败' : '复制'))
+
+// 与实际渲染的章节保持一致；缺失的数据字段不生成空目录项。
+const sections = computed(() => {
+  const entry = item.value
+  if (!entry) return []
+  return [
+    { id: 'ann-plain', label: '它解决什么问题', show: true },
+    { id: 'ann-mainstream', label: '主流用法', show: !!entry.mainstream },
+    { id: 'ann-points', label: '关键点', show: !!entry.keyPoints?.length },
+    { id: 'ann-attrs', label: '常用属性', show: !!entry.attributes?.length },
+    { id: 'ann-example', label: '示例', show: !!entry.example },
+    { id: 'ann-notes', label: '使用说明', show: !!entry.notes?.length },
+    { id: 'ann-version', label: '版本注意', show: !!entry.versionNote },
+    { id: 'ann-related', label: '相关注解', show: !!related.value.length },
+    { id: 'ann-docs', label: '官方文档', show: !!entry.docs?.length },
+  ].filter((section) => section.show)
+})
+
+async function goToSection(id) {
+  if (!document.getElementById(id)) return
+  await router.push({ path: route.path, query: route.query, hash: `#${id}` })
+}
 
 function host(url) {
   try {
@@ -42,7 +68,10 @@ async function copyPackage() {
   const ok = await copyText(item.value.package)
   copied.value = ok
   failed.value = !ok
-  setTimeout(() => { copied.value = false; failed.value = false }, 1600)
+  setTimeout(() => {
+    copied.value = false
+    failed.value = false
+  }, 1600)
 }
 
 function toggleFavorite() {
@@ -51,148 +80,234 @@ function toggleFavorite() {
 </script>
 
 <template>
-  <div v-if="item" class="main-inner">
-    <BackButton fallback="/annotations" />
-    <nav class="breadcrumb" aria-label="面包屑">
-      <RouterLink to="/annotations">注解速查</RouterLink>
-      <span class="sep">/</span>
-      <RouterLink :to="{ path: '/annotations', query: { category: item.category } }">{{ category.label }}</RouterLink>
-      <span class="sep">/</span>
-      <span class="current">{{ item.name }}</span>
-    </nav>
+  <div v-if="item" class="page">
+    <div class="wrap">
+      <div class="annotation-layout">
+      <article class="ref-detail">
+        <BackButton fallback="/annotations" />
+        <nav class="breadcrumb" aria-label="面包屑">
+          <RouterLink to="/annotations">注解速查</RouterLink>
+          <span class="sep" aria-hidden="true">/</span>
+          <RouterLink :to="{ path: '/annotations', query: { category: item.category } }">
+            {{ category.label }}
+          </RouterLink>
+          <span class="sep" aria-hidden="true">/</span>
+          <span aria-current="page">{{ item.name }}</span>
+        </nav>
 
-    <header class="detail-head">
-      <div class="detail-title-row">
-        <h1 class="detail-title">{{ item.name }}</h1>
-        <button class="fav-btn" :class="{ 'is-on': fav }" type="button" @click="toggleFavorite">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9Z" />
-          </svg>
-          {{ fav ? '已收藏' : '收藏' }}
-        </button>
+        <header class="detail-head">
+          <div class="ref-head__row">
+            <h1 class="ref-title">{{ item.name }}</h1>
+            <div class="ref-head__actions">
+              <button
+                class="btn btn--sm ref-fav"
+                type="button"
+                :aria-pressed="fav"
+                @click="toggleFavorite"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  :fill="fav ? 'currentColor' : 'none'"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9Z" />
+                </svg>
+                {{ fav ? '已收藏' : '收藏' }}
+              </button>
+            </div>
+          </div>
+          <p class="ref-summary">{{ item.tagline }}</p>
+          <div class="ref-meta">
+            <span class="tag">{{ item.level }}</span>
+            <span class="ref-meta__item">
+              <span class="ref-kicker__dot" aria-hidden="true"></span>
+              {{ category.label }}<template v-if="item.subcategory"> · {{ item.subcategory }}</template>
+            </span>
+            <span v-if="item.since" class="ref-meta__item">
+              since <strong>{{ item.since }}</strong>
+            </span>
+            <span v-if="item.package" class="ref-package">
+              <span>{{ item.package }}</span>
+              <button class="ref-copy" type="button" :title="item.package" @click="copyPackage">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="1.5" />
+                  <path d="M5 15V5a1 1 0 0 1 1-1h9" />
+                </svg>
+                {{ copyLabel }}
+              </button>
+            </span>
+          </div>
+        </header>
+
+        <section class="ref-section" aria-labelledby="ann-plain">
+          <div class="ref-section__head">
+            <h2 id="ann-plain" class="ref-section__title">它解决什么问题</h2>
+          </div>
+          <p class="ref-lede">{{ item.plain }}</p>
+        </section>
+
+        <section v-if="item.mainstream" class="ref-section" aria-labelledby="ann-mainstream">
+          <div class="ref-section__head">
+            <h2 id="ann-mainstream" class="ref-section__title">主流用法</h2>
+          </div>
+          <p class="ref-lede">{{ item.mainstream }}</p>
+        </section>
+
+        <section v-if="item.keyPoints?.length" class="ref-section" aria-labelledby="ann-points">
+          <div class="ref-section__head">
+            <h2 id="ann-points" class="ref-section__title">关键点</h2>
+            <span class="ref-section__num">{{ item.keyPoints.length }} 条</span>
+          </div>
+          <ol class="ref-points">
+            <li v-for="(point, i) in item.keyPoints" :key="i">
+              <span class="ref-points__num">{{ String(i + 1).padStart(2, '0') }}</span>
+              <span>{{ point }}</span>
+            </li>
+          </ol>
+        </section>
+
+        <section v-if="item.attributes?.length" class="ref-section" aria-labelledby="ann-attrs">
+          <div class="ref-section__head">
+            <h2 id="ann-attrs" class="ref-section__title">常用属性</h2>
+            <span class="ref-section__num">{{ item.attributes.length }} 个</span>
+          </div>
+          <div class="ref-table-wrap">
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th scope="col">属性</th>
+                  <th scope="col">类型</th>
+                  <th scope="col">默认值</th>
+                  <th scope="col">说明</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="attr in item.attributes" :key="attr.name">
+                  <td><code>{{ attr.name }}</code></td>
+                  <td><code>{{ attr.type }}</code></td>
+                  <td><code>{{ attr.default }}</code></td>
+                  <td class="ref-table__desc">{{ attr.desc }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section v-if="item.example" class="ref-section" aria-labelledby="ann-example">
+          <div class="ref-section__head">
+            <h2 id="ann-example" class="ref-section__title">示例</h2>
+          </div>
+          <div class="ref-example">
+            <p v-if="item.exampleTitle" class="ref-example__desc">{{ item.exampleTitle }}</p>
+            <CodeBlock :code="item.example" :title="item.exampleTitle || '示例'" />
+          </div>
+        </section>
+
+        <section v-if="item.notes?.length" class="ref-section" aria-labelledby="ann-notes">
+          <div class="ref-section__head">
+            <h2 id="ann-notes" class="ref-section__title">使用说明</h2>
+          </div>
+          <ul class="ref-points">
+            <li v-for="(note, i) in item.notes" :key="i">
+              <span class="ref-points__num">{{ String(i + 1).padStart(2, '0') }}</span>
+              <span>{{ note }}</span>
+            </li>
+          </ul>
+        </section>
+
+        <section v-if="item.versionNote" class="ref-section" aria-labelledby="ann-version">
+          <div class="ref-section__head">
+            <h2 id="ann-version" class="ref-section__title">版本注意</h2>
+          </div>
+          <p class="ref-callout">
+            <span class="ref-callout__label">Note</span>
+            <span>{{ item.versionNote }}</span>
+          </p>
+        </section>
+
+        <section v-if="related.length" class="ref-section" aria-labelledby="ann-related">
+          <div class="ref-section__head">
+            <h2 id="ann-related" class="ref-section__title">相关注解</h2>
+          </div>
+          <div class="ref-related">
+            <template v-for="r in related" :key="r.name">
+              <RouterLink v-if="r.target" class="chip" :to="`/annotations/${r.target.id}`">
+                {{ r.target.name }}
+              </RouterLink>
+              <span v-else class="tag">{{ r.name }}</span>
+            </template>
+          </div>
+        </section>
+
+        <section v-if="item.docs?.length" class="ref-section" aria-labelledby="ann-docs">
+          <div class="ref-section__head">
+            <h2 id="ann-docs" class="ref-section__title">官方文档</h2>
+          </div>
+          <ul class="ref-links">
+            <li v-for="doc in item.docs" :key="doc.url">
+              <a :href="doc.url" target="_blank" rel="noopener noreferrer">{{ doc.label }}</a>
+              <span class="ref-links__host">{{ host(doc.url) }}</span>
+            </li>
+          </ul>
+        </section>
+
+        <div class="ref-foot">
+          <RouterLink class="btn" :to="{ path: '/annotations', query: { category: item.category } }">
+            返回「{{ category.label }}」清单
+          </RouterLink>
+        </div>
+
+        <nav v-if="prev || next" class="doc-adjacent" aria-label="相邻注解">
+          <RouterLink v-if="prev" :to="`/annotations/${prev.id}`">
+            <span class="doc-adjacent__label">← 上一篇</span>
+            <span class="doc-adjacent__title">{{ prev.name }}</span>
+          </RouterLink>
+          <span v-else></span>
+          <RouterLink v-if="next" class="is-next" :to="`/annotations/${next.id}`">
+            <span class="doc-adjacent__label">下一篇 →</span>
+            <span class="doc-adjacent__title">{{ next.name }}</span>
+          </RouterLink>
+        </nav>
+      </article>
+      <aside class="annotation-rail" aria-label="注解详情导航">
+        <nav class="annotation-rail__nav" aria-label="本页导航">
+          <p class="annotation-rail__eyebrow">ON THIS PAGE</p>
+          <ol class="annotation-rail__list">
+            <li v-for="(section, i) in sections" :key="section.id">
+              <a
+                class="annotation-rail__link"
+                :href="router.resolve({ path: route.path, query: route.query, hash: `#${section.id}` }).href"
+                :aria-current="route.hash === `#${section.id}` ? 'location' : undefined"
+                @click.prevent="goToSection(section.id)"
+              >
+                <span aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</span>
+                {{ section.label }}
+              </a>
+            </li>
+          </ol>
+          <div class="annotation-rail__meta">
+            <span>注解速览</span>
+            <dl>
+              <div><dt>分类</dt><dd>{{ category.label }}</dd></div>
+              <div><dt>级别</dt><dd>{{ item.level }}</dd></div>
+              <div v-if="item.since"><dt>版本</dt><dd>{{ item.since }}</dd></div>
+            </dl>
+          </div>
+        </nav>
+      </aside>
       </div>
-      <p class="detail-tagline">{{ item.tagline }}</p>
-      <div class="detail-meta">
-        <span class="pill" :class="item.level === '进阶' ? 'pill--advanced' : 'pill--beginner'">{{ item.level }}</span>
-        <span class="meta-item">
-          <span class="cat-dot" :style="{ background: category.color }"></span>
-          {{ category.label }}
-          <template v-if="item.subcategory"> · {{ item.subcategory }}</template>
-        </span>
-        <span v-if="item.since" class="meta-item">自 {{ item.since }}</span>
-        <span class="meta-item meta-package">
-          <code>{{ item.package }}</code>
-          <button class="copy-inline" type="button" :title="copied ? '已复制' : '复制包名'" @click="copyPackage">
-            {{ copied ? '✓' : '复制' }}
-          </button>
-        </span>
-      </div>
-    </header>
-
-    <section class="detail-section">
-      <h2>一句话讲清</h2>
-      <div class="plain-box">{{ item.plain }}</div>
-    </section>
-
-    <section v-if="item.keyPoints.length" class="detail-section">
-      <h2>关键点</h2>
-      <ul class="point-list">
-        <li v-for="point in item.keyPoints" :key="point">{{ point }}</li>
-      </ul>
-    </section>
-
-    <section class="detail-section">
-      <h2>可用属性 <small v-if="item.attributes.length">共 {{ item.attributes.length }} 个</small></h2>
-      <div v-if="item.attributes.length" class="table-wrap">
-        <table class="attr-table">
-          <thead>
-            <tr>
-              <th>属性</th>
-              <th>类型</th>
-              <th>默认值</th>
-              <th>说明</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="attr in item.attributes" :key="attr.name">
-              <td><code>{{ attr.name }}</code></td>
-              <td><code class="attr-type">{{ attr.type }}</code></td>
-              <td><code class="attr-default">{{ attr.default === '' ? '（空）' : attr.default }}</code></td>
-              <td>{{ attr.desc }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p v-else class="page-desc">这个注解本身没有可配置属性，作用完全由它标注的位置决定。</p>
-    </section>
-
-    <section class="detail-section">
-      <h2>代码示例</h2>
-      <CodeBlock :code="item.example" :title="item.exampleTitle" />
-      <p class="source-note" style="margin-top: 10px">示例只演示这个注解的用法，依赖的其它类（如 Service、User）是示意，不是 Spring 自带类。</p>
-    </section>
-
-    <section v-if="item.notes.length" class="detail-section">
-      <h2>容易踩的坑</h2>
-      <ul class="note-list">
-        <li v-for="note in item.notes" :key="note">{{ note }}</li>
-      </ul>
-    </section>
-
-    <section v-if="item.versionNote" class="detail-section">
-      <h2>版本提示</h2>
-      <div class="callout callout--warn">
-        <strong>版本差异</strong>
-        <p>{{ item.versionNote }}</p>
-      </div>
-    </section>
-
-    <section v-if="related.length" class="detail-section">
-      <h2>相关注解</h2>
-      <div class="chips">
-        <template v-for="r in related" :key="r.name">
-          <RouterLink v-if="r.target" class="chip" :to="`/annotations/${r.target.id}`">{{ r.name }}</RouterLink>
-          <span v-else class="chip chip--muted">{{ r.name }}</span>
-        </template>
-      </div>
-    </section>
-
-    <section class="detail-section">
-      <h2>官方文档</h2>
-      <div class="doc-links">
-        <a v-for="doc in item.docs" :key="doc.url" class="doc-link" :href="doc.url" target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M14 3h7v7m0-7L10 14" />
-            <path d="M21 14v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h6" />
-          </svg>
-          <span>{{ doc.label }}</span>
-          <small>{{ host(doc.url) }}</small>
-        </a>
-      </div>
-      <p class="source-note">
-        属性与默认值另经 Spring Boot 3.5.16 依赖索引（反射扫描）核对。若页面内容与官方文档冲突，以官方文档为准。
-      </p>
-    </section>
-
-    <nav class="detail-nav" aria-label="同分类上下篇">
-      <RouterLink v-if="prev" class="detail-nav__item" :to="`/annotations/${prev.id}`">
-        <span>← 上一个</span>
-        <strong>{{ prev.name }}</strong>
-      </RouterLink>
-      <span v-else class="detail-nav__item is-empty"></span>
-      <RouterLink v-if="next" class="detail-nav__item detail-nav__item--next" :to="`/annotations/${next.id}`">
-        <span>下一个 →</span>
-        <strong>{{ next.name }}</strong>
-      </RouterLink>
-    </nav>
+    </div>
   </div>
 
-  <div v-else class="main-inner">
-    <div class="empty-state">
-      <span class="empty-icon">🧭</span>
-      <h3>没有找到这个注解</h3>
-      <p>链接可能拼错了，或者这条注解还没收录。可以去速查页看看，或用 ⌘K 搜索。</p>
-      <RouterLink class="btn btn-sm" to="/annotations">返回注解速查</RouterLink>
+  <div v-else class="page">
+    <div class="wrap">
+      <div class="empty">
+        <strong>没有找到这条注解</strong>
+        <p>链接可能已失效，回到索引重新找一条。</p>
+        <RouterLink class="btn btn--sm" to="/annotations">返回注解速查</RouterLink>
+      </div>
     </div>
   </div>
 </template>

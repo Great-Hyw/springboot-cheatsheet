@@ -18,7 +18,7 @@ related:
 
 ## 一句话答案
 
-`refresh()` 是 ApplicationContext 启动的主流程，内部按固定顺序走十二步：准备上下文、获取 BeanFactory、准备 BeanFactory、注册 BeanFactoryPostProcessor、注册 BeanPostProcessor、初始化消息源、初始化事件广播器、注册监听器、初始化其余单例、完成刷新并发布刷新事件、最后销毁旧 BeanFactory。核心记忆点是「先改定义、再改实例」：BeanFactoryPostProcessor 改 BeanDefinition，BeanPostProcessor 改 Bean 实例，单例预实例化放在最后。Boot 的自动配置就是在 BeanFactoryPostProcessor 阶段把自动配置类注册进容器。
+`refresh()` 是 ApplicationContext 启动的主流程，内部按固定顺序调用十二个模板方法：prepareRefresh、obtainFreshBeanFactory、prepareBeanFactory、postProcessBeanFactory、invokeBeanFactoryPostProcessors、registerBeanPostProcessors、initMessageSource、initApplicationEventMulticaster、onRefresh、registerListeners、finishBeanFactoryInitialization、finishRefresh，最后收尾清理公共缓存。核心记忆点是「先改定义、再改实例」：BeanFactoryPostProcessor 改 BeanDefinition，BeanPostProcessor 改 Bean 实例，单例预实例化放在最后。Boot 的自动配置就是在 BeanFactoryPostProcessor 阶段把自动配置类注册进容器；只有刷新中途失败时，异常分支才会销毁已创建的单例，并不存在「销毁旧 BeanFactory」这一步。
 
 ## 配置清单
 
@@ -144,7 +144,7 @@ spring:
 
 ## 底层它是干嘛的
 
-refresh 的主线是先把上下文状态准备好，再拿到底层 BeanFactory 并设置类加载器、属性源、后置处理器这些基础组件。随后执行 BeanFactoryPostProcessor，让自动配置和自定义处理器有机会改 BeanDefinition；注册 BeanPostProcessor，为后面的 Bean 实例增强做准备。接着初始化国际化消息源、事件广播器并注册监听器，再预实例化所有非延迟单例，最后完成刷新并发布 ContextRefreshedEvent，同时清理旧的 BeanFactory。职责可以概括成三件事：装配元数据、创建实例、发布事件；业务逻辑不该塞进这个流程，只该挂在它提供的扩展点上。
+refresh 的主线是先把上下文状态准备好，再拿到底层 BeanFactory 并设置类加载器、属性源、后置处理器这些基础组件。随后执行 BeanFactoryPostProcessor，让自动配置和自定义处理器有机会改 BeanDefinition；注册 BeanPostProcessor，为后面的 Bean 实例增强做准备。接着初始化国际化消息源、事件广播器并注册监听器，onRefresh 留给子类做容器相关初始化（Servlet 容器在这里创建内嵌 Web 服务器），再预实例化所有非延迟单例，最后 finishRefresh 发布 ContextRefreshedEvent 并清理公共缓存。职责可以概括成三件事：装配元数据、创建实例、发布事件；业务逻辑不该塞进这个流程，只该挂在它提供的扩展点上。异常分支里 destroyBeans 会销毁本轮已创建的单例再抛出异常，正常路径没有「销毁旧 BeanFactory」这回事。
 
 ## 追问与加分点
 
@@ -161,3 +161,4 @@ refresh 的主线是先把上下文状态准备好，再拿到底层 BeanFactory
 - **在 BeanFactoryPostProcessor 里 getBean**：现象是提前实例化导致 BeanPostProcessor 没生效。原因是在定义期就把 Bean 创建出来，跳过了后续的增强步骤；修法是只改 BeanDefinition，需要实例的地方改用 BeanPostProcessor 或 Runner。
 - **启动任务重复执行**：现象是多实例部署时预热跑了好几遍。原因是 ApplicationRunner 在每个实例上都会执行；修法是改用分布式锁或一次性的初始化表，不要假设单实例。
 - **关掉 shutdown hook 后资源不释放**：现象是停机后连接池、临时文件没清理。原因是 `spring.main.register-shutdown-hook=false` 让容器收不到关闭信号；修法是保持默认 true，容器化环境确保 SIGTERM 正常传递。
+- **同名 Bean 注册失败**：现象是启动失败，顶层 `BeanDefinitionOverrideException`，消息以 `Invalid bean definition with name 'x' defined in ...` 开头，根因是 `Cannot register bean definition ... There is already [...] bound`。原因是 Boot 2.1 起同名 Bean 默认不允许覆盖；修法是先排查重复定义（自动配置排除、扫描范围），迁移期才临时打开 `spring.main.allow-bean-definition-overriding`。

@@ -10,6 +10,7 @@
       "level": "入门",
       "tagline": "返回 JSON 的控制器",
       "plain": "在类上写 @RestController，这个类的每个处理方法都默认把返回值直接写进响应体，而不是去找页面模板。它等于 @Controller 加 @ResponseBody，是写前后端分离接口最常用的组合。以前要两个注解叠着用，现在一个就够；如果你还在返回 JSP/Thymeleaf 视图名，就别用它。",
+      "mainstream": "接口层现在统一在类上标 @RestController，替代 @Controller 与 @ResponseBody 叠加；只有需要返回视图名或 ModelAndView 的页面控制器才保留 @Controller。",
       "keyPoints": [
         "是 @Controller 与 @ResponseBody 的组合注解，类上写一次，所有方法都按数据而不是视图处理。",
         "返回值交给 HttpMessageConverter 序列化，classpath 有 Jackson 时默认输出 JSON。",
@@ -62,6 +63,7 @@
       "level": "入门",
       "tagline": "一个注解搞定路由",
       "plain": "@RequestMapping 把 URL、HTTP 方法、请求参数、请求头等条件映射到处理方法上，是 Spring MVC 所有路由的底座，@GetMapping 这些只是它的快捷写法。类上写公共前缀，方法上写具体路径。注意不写 method 就等于接受所有请求方法，容易把写操作暴露成 GET，实际项目里建议明确限制。",
+      "mainstream": "方法级映射现在基本都用 @GetMapping/@PostMapping/@PutMapping/@DeleteMapping/@PatchMapping，语义明确还能按 HTTP 方法收窄匹配；@RequestMapping 多留在类级别拼公共前缀，或需要同时映射多个方法时使用。",
       "keyPoints": [
         "value 和 path 互为别名，支持 /users/**、{id} 占位符和 ${api.prefix} 属性占位符。",
         "method 留空表示不限制 HTTP 方法；只想接 GET 就写 @GetMapping，别靠不带 method 的它。",
@@ -122,7 +124,7 @@
       "example": "import org.springframework.web.bind.annotation.RequestMapping;\nimport org.springframework.web.bind.annotation.RequestMethod;\nimport org.springframework.web.bind.annotation.RestController;\n\n@RestController\n@RequestMapping(\"/api/orders\")            // 类级公共前缀\npublic class OrderController {\n\n    // 只接受 GET /api/orders\n    @RequestMapping(method = RequestMethod.GET)\n    public String list() {\n        return \"order-list\";\n    }\n\n    // 只接受 POST /api/orders/create，且必须带 X-Tenant 头\n    @RequestMapping(path = \"/create\",\n                    method = RequestMethod.POST,\n                    headers = \"X-Tenant\")\n    public String create() {\n        return \"created\";\n    }\n}",
       "notes": [
         "只写 @RequestMapping 不写 method，等于所有 HTTP 方法都接，写接口时容易埋下越权隐患。",
-        "value 与 path 是别名，同时写两个会冲突报错。",
+        "value 与 path 是别名，同时写两个且值不同会冲突报错，写一个即可。",
         "params 只做匹配条件，不绑定参数；取值请用 @RequestParam。"
       ],
       "related": [
@@ -157,6 +159,7 @@
       "level": "入门",
       "tagline": "GET 请求的快捷映射",
       "plain": "@GetMapping 是 @RequestMapping(method = GET) 的简写，只处理查询类请求：列表、详情、搜索都不改变服务端数据，用它最合适。同一个 URL 如果还写 POST 处理提交，两者可以共存，Spring 按 HTTP 方法区分。但别让 GET 产生副作用，否则用户刷新页面就可能重复提交。列表页如果做缓存，GET 也是最容易接 CDN 的一类接口。",
+      "mainstream": "查询接口默认用它：列表、详情、搜索都走 GET，保持幂等；它等价于 @RequestMapping(method = RequestMethod.GET)，新代码不再手写这种长形式。",
       "keyPoints": [
         "等价于 @RequestMapping(method = RequestMethod.GET)，只匹配 GET（HEAD 也会命中）。",
         "value 与 path 是同一个属性；方法级路径会拼在类级 @RequestMapping 后面。",
@@ -246,6 +249,7 @@
       "level": "入门",
       "tagline": "POST 提交的快捷映射",
       "plain": "@PostMapping 是 @RequestMapping(method = POST) 的简写，用来处理创建资源、提交表单这类会改变服务端状态的请求。请求体通常配合 @RequestBody 解析 JSON。它本身不校验数据，记得再加 @Valid 和约束注解，否则脏数据会直接写进数据库。表单重复提交很常见，靠令牌或幂等键在服务端拦住。",
+      "mainstream": "新增、提交动作统一用 @PostMapping；创建成功通常返回 201，配 @ResponseStatus(HttpStatus.CREATED) 或 ResponseEntity.created(uri) 表达资源位置。",
       "keyPoints": [
         "等价于 @RequestMapping(method = RequestMethod.POST)，只匹配 POST。",
         "表单和 JSON 都能收，但接收方式不同：表单用对象参数或 @ModelAttribute，JSON 用 @RequestBody。",
@@ -335,6 +339,7 @@
       "level": "入门",
       "tagline": "整体更新用 PUT 映射",
       "plain": "@PutMapping 对应 HTTP PUT，语义是整体替换一个资源：客户端要把完整对象传上来，服务端按 id 覆盖。它适合编辑表单的提交。相比 PATCH，PUT 要求字段全量，缺失字段会被当成要清空，所以只想改一两个字段时别硬套 PUT。编辑表单回填时，先把详情查出来再整体提交即可。",
+      "mainstream": "整体替换语义的更新用 @PutMapping，保持幂等；只改部分字段的主流改用 @PatchMapping，不要用 PUT 传不完整对象，否则缺省字段会被覆盖成 null。",
       "keyPoints": [
         "等价于 @RequestMapping(method = RequestMethod.PUT)，只匹配 PUT。",
         "PUT 按规范是幂等的：同一个请求重复发送，结果应保持一致。",
@@ -424,6 +429,7 @@
       "level": "入门",
       "tagline": "删除资源用 DELETE",
       "plain": "@DeleteMapping 对应 HTTP DELETE，标准语义是删除路径指定的资源。实际项目里很多团队改成逻辑删除（置 deleted 标记）后再用它。删除成功通常返回 204，不返回内容；批量删除时不要把大量 id 拼进查询串，超过长度限制会直接失败。删除接口要做好鉴权，别让普通用户删掉别人的数据。",
+      "mainstream": "删除用 @DeleteMapping，成功一般返回 204 No Content；资源 id 放路径（/orders/{id}）是主流，不用请求体传 id。",
       "keyPoints": [
         "等价于 @RequestMapping(method = RequestMethod.DELETE)，只匹配 DELETE。",
         "成功且无响应体时返回 204 No Content，用 ResponseEntity.noContent() 最直接。",
@@ -513,6 +519,7 @@
       "level": "入门",
       "tagline": "局部更新的 PATCH 映射",
       "plain": "@PatchMapping 对应 HTTP PATCH，用来只更新部分字段，比如只改昵称。它不像 PUT 要求全量提交，所以服务端要自己判断哪些字段传了、哪些没传。实现上常见两种：用 Map 判断字段是否存在，或者定义专门的 Patch DTO 再把 null 当成不修改。补丁字段很多时，用专门的 DTO 加字段存在标记更清晰。",
+      "mainstream": "局部更新主流用 @PatchMapping，只传要改的字段；它不保证幂等，要与 PUT 的全量替换语义区分，并明确「字段缺省」与「字段置空」的约定。",
       "keyPoints": [
         "等价于 @RequestMapping(method = RequestMethod.PATCH)，只匹配 PATCH。",
         "PATCH 不要求幂等（规范允许非幂等），重复提交要小心。",
@@ -600,7 +607,8 @@
       "package": "org.springframework.web.bind.annotation.RequestParam",
       "level": "入门",
       "tagline": "绑定查询参数和表单字段",
-      "plain": "@RequestParam 把 URL 查询串（?page=2）或表单字段绑到方法参数上。查询参数是可选的，所以要么给 defaultValue，要么把 required 设成 false，否则参数一缺就返回 400。它不负责 JSON 请求体，JSON 请用 @RequestBody。名字对不上时用 name 或 value 指定。分页、排序、筛选这类查询条件都放在查询串里，不要塞进请求体。",
+      "plain": "@RequestParam 把 URL 查询串（?page=2）或表单字段绑到方法参数上。查询参数经常是可选的，所以要么给 defaultValue，要么把 required 设成 false，否则参数一缺就返回 400。它不负责 JSON 请求体，JSON 请用 @RequestBody。名字对不上时用 name 或 value 指定。分页、排序、筛选这类查询条件都放在查询串里，不要塞进请求体。",
+      "mainstream": "可选参数主流两种写法：包装类型/ Optional 配 required=false，或给 defaultValue 兜底；必填参数保持默认 required=true，缺参直接 400，比在方法里判空更早失败。",
       "keyPoints": [
         "name 和 value 互为别名；不写时按编译期参数名推断，需 -parameters 或显式指定。",
         "required 默认 true，缺参数抛 MissingServletRequestParameterException 变成 400；设了 defaultValue 会自动变成 false。",
@@ -670,7 +678,8 @@
       "package": "org.springframework.web.bind.annotation.PathVariable",
       "level": "入门",
       "tagline": "取 URL 路径里的占位值",
-      "plain": "@PathVariable 把 /users/{id} 这种 URL 模板中的值取出来。和查询参数不同，它是路径的一部分，默认不能省略，也没有 defaultValue，只能通过 required=false 变成可选（Spring 6.2 支持）。RESTful 风格的资源 id 几乎都用它，配合 @GetMapping 的路径占位符使用。资源 id 放路径更符合 REST 习惯，也方便网关按路径做限流。",
+      "plain": "@PathVariable 把 /users/{id} 这种 URL 模板中的值取出来。和查询参数不同，它是路径的一部分，默认不能省略，也没有 defaultValue，只能通过 required=false 变成可选（Spring 4.3.3 起支持）。RESTful 风格的资源 id 几乎都用它，配合 @GetMapping 的路径占位符使用。资源 id 放路径更符合 REST 习惯，也方便网关按路径做限流。",
+      "mainstream": "REST 资源定位的主流写法（/orders/{id}）；变量名与占位符一致时可省略 value，需要限制路径段格式时可在占位符里加正则（如 id 只允许数字），路径变量不适合传可选查询条件。",
       "keyPoints": [
         "name/value 指定占位符名称；Spring 4.3.3 起支持 required=false，可选时建议显式写 name。",
         "占位符名和方法参数名一致时可以不写注解值，但仍建议显式写。",
@@ -735,6 +744,7 @@
       "level": "进阶",
       "tagline": "把 JSON 请求体变成对象",
       "plain": "@RequestBody 告诉 Spring：把整个请求体按 Content-Type（通常是 application/json）反序列化成方法参数对象。它和 @RequestParam 绑定的查询串互不影响，一个请求里两者可以同时用。不带该注解时，对象参数会被当成表单模型走 @ModelAttribute，JSON 内容不会生效。签名、加密这类需要原始报文的逻辑，要在读请求体之前完成。",
+      "mainstream": "JSON 请求体统一用 @RequestBody 接收，配合 @Valid 做校验；表单或文件上传不用它，改用 @ModelAttribute 或 MultipartFile，一个处理方法只应有一个 @RequestBody。",
       "keyPoints": [
         "一个方法只能有一个 @RequestBody 参数，请求体流只能读一次。",
         "依赖 HttpMessageConverter，JSON 需要 Jackson，Boot 默认已带。",
@@ -788,6 +798,7 @@
       "level": "入门",
       "tagline": "直接把返回值写进响应体",
       "plain": "@ResponseBody 放在方法或类上，表示返回值不再当视图名，而是由 HttpMessageConverter 序列化后写进 HTTP 响应体。@RestController 就是 @Controller 加类级 @ResponseBody。返回对象默认变 JSON；返回 String 时直接是文本，不会去找 JSP/Thymeleaf 模板。接口同时提供页面和 JSON 时，按方法分别控制返回值格式即可。",
+      "mainstream": "接口方法现在基本不再逐个标 @ResponseBody，统一在类上用 @RestController；只有混用视图与数据的 @Controller 里，才对返回数据的单个方法补它。",
       "keyPoints": [
         "方法级优先，类级对该类所有方法生效。",
         "序列化格式由 produces 和消息转换器决定，默认 JSON（有 Jackson 时）。",
@@ -833,6 +844,7 @@
       "level": "入门",
       "tagline": "读取请求头里的值",
       "plain": "@RequestHeader 把 HTTP 请求头（比如 Authorization、User-Agent）绑到方法参数。请求头并不都是必传的，默认 required=true 时缺失会 400，所以通常要配 defaultValue 或 required=false。做鉴权、幂等键、多租户标识时经常用它。网关转发的头可能被改写，关键信息最好在服务端重新获取。自定义头忘了配网关，线上就会被悄悄丢掉。",
+      "mainstream": "读取客户端自定义头（追踪 id、租户、版本）主流用 @RequestHeader；认证头一般由安全过滤器处理，不在业务方法里取，必填头保持默认，可选头用 required=false。",
       "keyPoints": [
         "name/value 指定请求头名；required 默认 true；设了 defaultValue 会自动变成 false。",
         "请求头名大小写不敏感（HTTP 规范），代码里建议统一写法。",
@@ -903,6 +915,7 @@
       "level": "入门",
       "tagline": "读取 Cookie 的值",
       "plain": "@CookieValue 从请求的 Cookie 里取出指定名字的值。会话 id、记住我 token 这类信息常用它读。Cookie 缺失时默认 400，所以一般要设 required=false 或 defaultValue。注意 Cookie 保存在用户浏览器里、可被篡改，别把它当可信凭证直接用。Cookie 有大小和数量限制，别把大对象塞进去。",
+      "mainstream": "读取跟踪或会话 cookie 用 @CookieValue，通常配 required=false 和默认值；浏览器会话之外，现代接口认证主流走 Authorization 头，而不是把 token 放 cookie 里手工解析。",
       "keyPoints": [
         "name/value 指定 Cookie 名；required 默认 true；设了 defaultValue 会自动变成 false。",
         "中文/特殊字符由容器按 Cookie 规范解码，复杂值建议自己编码后再存。",
@@ -973,6 +986,7 @@
       "level": "进阶",
       "tagline": "绑定表单数据到对象",
       "plain": "@ModelAttribute 把请求参数（表单、查询串）按名字填进一个对象，是 Spring MVC 表单绑定的核心。写在参数上时从模型里取对象，没有就新建；写在方法上则是往模型里预放公共数据。它不处理 JSON 请求体，JSON 请用 @RequestBody。表单校验失败时，用它把用户输入原样回显到页面。",
+      "mainstream": "表单提交、查询条件对象的主流绑定方式，复杂查询参数直接用一个 DTO 接收；它还会把对象放进 Model 供视图使用，纯 JSON 接口一般不再用它。",
       "keyPoints": [
         "参数位置上用它时，对象从模型里取，没有就 new 一个再按参数名绑定字段。",
         "方法级 @ModelAttribute 会在每个请求处理方法之前执行，适合准备下拉选项等公共数据。",
@@ -1038,6 +1052,7 @@
       "level": "进阶",
       "tagline": "取 request 域里的属性",
       "plain": "@RequestAttribute 把 request.setAttribute 放进去的值注入到方法参数。它常用于拦截器或过滤器里解析完用户身份后，把结果挂到 request 域，再在 Controller 里取出来。注意它读的是 request 属性，不是请求参数，也不是请求头。跨线程异步处理时，属性不会自动传递，需要显式拷贝。",
+      "mainstream": "读取过滤器/拦截器写入的请求属性（traceId、当前用户、租户）用 @RequestAttribute；它来自服务端而非客户端，所以不能用它接收用户输入。",
       "keyPoints": [
         "name/value 指属性名；required 默认 true，缺失抛 ServletRequestBindingException 变成 400。",
         "它不是 @RequestParam：参数在查询串里，属性在 request 域里。",
@@ -1102,6 +1117,7 @@
       "level": "进阶",
       "tagline": "取 session 域里的属性",
       "plain": "@SessionAttribute 从 HttpSession 里取指定名字的属性注入方法参数，适合登录用户这类跨请求保存的数据。它只读不写：往 session 里放数据要在登录逻辑里手动 setAttribute，或者用 @SessionAttributes 把模型属性同步进 session。用户退出登录时要清掉对应属性，否则旧会话还能读到。",
+      "mainstream": "读取已存在的会话属性用 @SessionAttribute（访问属性而不创建新会话），典型是登录用户；需要写入会话时用 HttpSession 或 @SessionAttributes，无状态接口不推荐依赖会话。",
       "keyPoints": [
         "name/value 指 session 属性名；required 默认 true，缺失返回 400。",
         "只负责读取，不会创建 session 属性。",
@@ -1166,6 +1182,7 @@
       "level": "进阶",
       "tagline": "把模型属性暂存到 session",
       "plain": "@SessionAttributes 写在类上，列出若干模型属性名，Spring 会在请求之间把它们存进 HttpSession，下次请求再放回模型。典型用途是多步表单、购物车这种会话级对象。它不是 @SessionAttribute 的复数版：一个管模型属性，一个读原生 session。向导流程通常三步一组，每步只把草稿放进模型即可。",
+      "mainstream": "把模型属性暂存到会话的主流场景是多步表单；前后端分离、微服务接口通常不用它，改把状态放 token 或外部存储，避免会话粘滞和水平扩展问题。",
       "keyPoints": [
         "value 与 names 互为别名，填模型属性名；types 按类型匹配模型属性。",
         "配合 @ModelAttribute 方法初始化会话对象，请求结束时同步到 session。",
@@ -1230,6 +1247,7 @@
       "level": "进阶",
       "tagline": "定制参数绑定规则",
       "plain": "@InitBinder 标注的方法会在该 Controller 每次绑定请求参数之前执行，让你拿到 WebDataBinder，用来注册类型转换器、自定义编辑器、限制可绑定字段（防批量赋值漏洞）。它只作用于当前 Controller；要全局生效，就把它放进 @ControllerAdvice 里。它和参数解析顺序有关，配置错了会表现为绑定失败。",
+      "mainstream": "控制器局部注册属性编辑器、校验器或自定义转换时用 @InitBinder；通用的类型转换（日期、枚举）主流改用全局 Converter 或 @DateTimeFormat，只有控制器特有规则才留在这里。",
       "keyPoints": [
         "方法参数通常是 WebDataBinder，返回值 void，每次参数绑定前执行。",
         "setDisallowedFields 能挡住前端偷偷提交 id、role 这类不该绑的字段。",
@@ -1282,6 +1300,7 @@
       "level": "进阶",
       "tagline": "全局增强所有控制器",
       "plain": "@ControllerAdvice 标在类上，让这个类里的 @ExceptionHandler、@ModelAttribute、@InitBinder 方法对多个控制器生效，避免每个 Controller 重复写异常处理和公共数据。默认作用于所有控制器，也能按包、类型或注解缩小范围。它本身不返回数据。多个增强类同时存在时，用 @Order 明确谁先处理。",
+      "mainstream": "当前主流是直接用 @RestControllerAdvice：它等于 @ControllerAdvice + @ResponseBody，异常方法返回对象自动转 JSON，不必逐个方法加 @ResponseBody。只有返回视图或 ModelAndView 的传统 MVC 场景才单独用 @ControllerAdvice。",
       "keyPoints": [
         "默认对所有控制器生效；用 basePackages、basePackageClasses、assignableTypes、annotations 精确限定范围。",
         "name 是 Bean 名称别名（Spring 6.1+），value 是 basePackages 的别名，一般不用写。",
@@ -1364,6 +1383,7 @@
       "level": "进阶",
       "tagline": "返回 JSON 的全局异常处理",
       "plain": "@RestControllerAdvice 等于 @ControllerAdvice 加 @ResponseBody，用它里面的 @ExceptionHandler 返回的对象会被序列化成 JSON，是前后端分离项目统一错误响应的标准写法。比起每个接口 try/catch，它能把异常处理集中到一处，客户端拿到的错误结构也统一。错误码和提示语集中管理，前端就不用为每个接口写一套。",
+      "mainstream": "它是 Spring 4.0 引入的组合注解，等价于 @ControllerAdvice + @ResponseBody，也是当前前后端分离项目里全局异常处理的主流写法：异常方法直接返回错误对象或 ResponseEntity，由框架完成 JSON 序列化与内容协商。",
       "keyPoints": [
         "是 @ControllerAdvice 与 @ResponseBody 的组合，方法返回值直接写响应体。",
         "异常处理方法可以返回 ResponseEntity，精确控制状态码和响应体。",
@@ -1446,6 +1466,7 @@
       "level": "进阶",
       "tagline": "把异常转成友好响应",
       "plain": "@ExceptionHandler 标在方法上，声明这个方法负责处理某类异常，可以写在 Controller 里只处理本控制器，也可以写在 @ControllerAdvice 里全局处理。它把异常从堆栈变成你设计的响应结构，避免客户端看到默认错误页。value 可以一次列多个异常类型，但一个方法只处理一种更清晰。",
+      "mainstream": "异常处理主流收敛到 @RestControllerAdvice 集中声明 @ExceptionHandler，按异常类型分方法、返回统一错误体或 ProblemDetail，而不是每个 Controller 各写一份。",
       "keyPoints": [
         "value 与 exception 互为别名（exception 为 Spring 6.2 新增），列出要处理的异常类型。",
         "方法参数可注入异常对象、WebRequest、HttpServletRequest 等，返回值走正常的消息转换。",
@@ -1510,6 +1531,7 @@
       "level": "入门",
       "tagline": "声明响应状态码",
       "plain": "@ResponseStatus 用来固定一个方法或异常的 HTTP 状态码：方法上用它指定成功状态（比如创建资源返回 201），异常类上用它指定抛错时的状态（比如自定义 NotFoundException 返回 404）。code 和 value 互为别名，reason 会变成错误原因，但一旦写了 reason，返回值就不再被序列化。",
+      "mainstream": "需要固定状态码时用 @ResponseStatus（如 201/204）；更灵活的场景主流直接返回 ResponseEntity，或抛带状态的自定义异常交给全局处理器，避免注解与业务逻辑耦合。",
       "keyPoints": [
         "标在方法上：成功时用该状态码；标在异常类上：该异常抛出时用该状态码。",
         "value 与 code 互为别名，默认 INTERNAL_SERVER_ERROR。",
@@ -1574,6 +1596,7 @@
       "level": "进阶",
       "tagline": "声明允许哪些跨域来源",
       "plain": "浏览器同源策略会拦下不同域名的 AJAX 请求。@CrossOrigin 让 Spring 在响应里补上 Access-Control-Allow-* 头，告诉浏览器这次跨域被放行。可以标在类上对所有方法生效，也可以标在方法上单独覆盖。默认放行全部来源、全部请求头，生产环境必须收紧成具体域名。",
+      "mainstream": "前后端分离的主流是在网关或全局 WebMvcConfigurer/过滤器统一配 CORS；@CrossOrigin 只用于个别接口临时放开，逐类分散标注容易漏配预检和凭证规则。",
       "keyPoints": [
         "不写 origins 时默认允许所有来源（*）；带 Cookie 的请求不能用 *，必须写具体域名。",
         "allowCredentials 是 String 类型（可为空），写 \"true\" 才开启，不是布尔值。",
@@ -1670,6 +1693,7 @@
       "level": "入门",
       "tagline": "触发级联校验的标记",
       "plain": "@Valid 来自 Bean Validation 标准，本身不是约束注解，作用是告诉校验器：这个对象要级联校验，把里面字段上的 @NotNull、@Email 等约束一起检查。Controller 方法参数加了它，Spring MVC 才会在进方法前校验并抛出参数异常。嵌套对象上也必须加，否则内层规则不生效。",
+      "mainstream": "请求体校验主流用 @Valid 触发，约束注解写在 DTO 字段上并级联到嵌套对象；需要分组的方法级校验才换成 @Validated，不要两者混着用在同一参数上。",
       "keyPoints": [
         "它是级联标记，不是约束；单独写它不会校验任何东西。",
         "可标在参数、字段、方法、构造器和类型使用处；集合元素上写 @Valid 可逐个校验。",
@@ -1716,6 +1740,7 @@
       "level": "进阶",
       "tagline": "Spring 的分组校验注解",
       "plain": "@Validated 是 Spring 对 @Valid 的增强：它多了 value 属性，可以指定校验分组，从而让同一个 DTO 在不同场景下校验不同规则。标在类上时，Spring 会对这个类的方法参数和返回值做校验。它属于 org.springframework.validation.annotation 包，别和 jakarta 的 @Valid 搞混。分组接口通常定义成空接口，只作为标记使用。",
+      "mainstream": "需要分组校验、方法级参数校验时用 @Validated（类上标注开启方法校验），配合分组接口；普通请求体校验仍以 @Valid 为主，二者职责不同。",
       "keyPoints": [
         "value 声明校验分组，如 @Validated(CreateGroup.class)；不写就是默认组。",
         "类级 @Validated 会启用方法校验（基于 AOP 代理），方法参数上加约束注解才会被检查。",
@@ -1768,6 +1793,7 @@
       "level": "入门",
       "tagline": "值不能是 null",
       "plain": "@NotNull 只检查对象引用不为 null，不检查空字符串、空集合或零。它常用于必填的外键 id、日期、包装类型字段。注意 String 字段想同时拒绝空串，得再叠加 @NotBlank，否则传一个空字符串它照样通过。null 通过校验时说明注解根本没生效，先查 @Valid 有没有加。",
+      "mainstream": "必填字段的基础约束是 @NotNull；字符串和集合还要叠 @NotBlank/@NotEmpty，只写 @NotNull 挡不住空串和空集合。",
       "keyPoints": [
         "校验的是 null，不是空串：\"\" 对 @NotNull 来说是完全合法的。",
         "基本类型 int/long 永远不为 null，写在上面没有意义，要用包装类型。",
@@ -1832,6 +1858,7 @@
       "level": "入门",
       "tagline": "字符串不能是空白",
       "plain": "@NotBlank 要求字符串去掉首尾空白后长度大于零：null、空串、只含空格的串都会被拒绝。表单里的用户名、标题这类文本字段用它最合适，比 @NotNull 更贴近实际需求。它只能用在字符序列上，标在数字或集合上会抛校验异常。",
+      "mainstream": "字符串必填主流用 @NotBlank（null、空串、纯空白都拦）；确实允许空白字符的场景才退回 @NotNull 或 @NotEmpty。",
       "keyPoints": [
         "null、\"\" 和 \"   \" 都不通过，会先 trim 再判断是否为空。",
         "只能用于 CharSequence 类型（String、StringBuilder 等），用错类型会抛 UnexpectedTypeException。",
@@ -1860,7 +1887,7 @@
       "exampleTitle": "评论内容不能为空或全空格",
       "example": "import jakarta.validation.Valid;\nimport jakarta.validation.constraints.NotBlank;\nimport jakarta.validation.constraints.Size;\n\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RestController;\n\n@RestController\npublic class CommentController {\n\n    @PostMapping(\"/comments\")\n    public String add(@Valid @RequestBody CommentForm form) {\n        return \"comment: \" + form.content().trim();\n    }\n\n    public record CommentForm(\n            @NotBlank(message = \"评论内容不能为空\")\n            @Size(max = 200, message = \"最多 200 个字符\")\n            String content) {\n    }\n}",
       "notes": [
-        "@NotBlank 只对字符串有效，用在 Integer 上会直接报校验配置错误。",
+        "@NotBlank 只对字符串有效，用在 Integer 上会抛 UnexpectedTypeException 校验异常。",
         "它不负责长度上限，配合 @Size 才能拦住超长文本。",
         "前端只拦一次不够，服务端必须再校验，接口可以被直接调用。"
       ],
@@ -1896,6 +1923,7 @@
       "level": "入门",
       "tagline": "集合/字符串不能为空",
       "plain": "@NotEmpty 要求字符串、集合、Map 或数组的 size 大于零：null 和空集合都会被拒。它和 @NotBlank 的区别是：@NotEmpty 只看长度，纯空格的字符串长度不为零依然通过；@NotBlank 会去空白再判断。想同时拒绝空白要两个一起用，或者对文本直接用 @NotBlank。批量接口尤其要防住空集合直接进循环。",
+      "mainstream": "集合、数组、Map、字符串的「非空」用 @NotEmpty；它放行纯空白字符串，字符串场景主流仍配 @NotBlank。",
       "keyPoints": [
         "适用于 CharSequence、Collection、Map 和数组，其他类型会抛 UnexpectedTypeException。",
         "空集合不通过，但只含空白字符的字符串能通过（长度不为零）。",
@@ -1960,6 +1988,7 @@
       "level": "入门",
       "tagline": "限制长度或数量范围",
       "plain": "@Size 同时限制最小值与最大值，适用于字符串长度、集合元素个数、Map 大小和数组长度。默认 min 是 0、max 是整数最大值，等于只写一个方向也合法。最常见的用法是卡标题 1 到 100 个字符、批量操作最多 500 条。注意它数的是长度，不是去空白后的字符数。",
+      "mainstream": "长度和数量范围用 @Size(min, max)，字符串、集合、数组通用；数值大小范围要用 @Min/@Max，别拿 @Size 当数值校验。",
       "keyPoints": [
         "min 默认 0，max 默认 Integer.MAX_VALUE，可以只限制一端。",
         "对 String 数的是字符数（按 String.length()），对集合数的是元素个数。",
@@ -2036,6 +2065,7 @@
       "level": "入门",
       "tagline": "数值不能小于下限",
       "plain": "@Min 规定数值必须大于等于给定下限，value 是 long 类型的必填参数，没写 value 会编译不过。它支持整数、BigDecimal、BigInteger 以及 CharSequence（会按数值解析）。做年龄、库存、数量的下限校验很常用；null 时不校验，必填要配 @NotNull。库存、年龄这类下限值最好做成常量，别散落在各处。",
+      "mainstream": "数值下界用 @Min（含边界）；数量、金额、年龄等简单下限直接标在 DTO 上，跨字段或依赖业务状态的规则放 Service。",
       "keyPoints": [
         "value 必填且为 long：@Min(18)。不写 value 编译报错。",
         "支持 byte/short/int/long 及其包装类、BigDecimal、BigInteger，以及可解析为数字的 CharSequence。",
@@ -2106,6 +2136,7 @@
       "level": "入门",
       "tagline": "数值不能超过上限",
       "plain": "@Max 规定数值必须小于等于给定上限，value 是必填的 long 参数。和 @Min 搭配可以锁死一个区间，比如分页 size 限定 1 到 100。它同样放行 null，所以包装类型字段记得加 @NotNull。传进来的值超出上限时抛校验异常，由统一异常处理转成 400。上限值写死前先和产品确认，改起来要发版。",
+      "mainstream": "数值上界用 @Max（含边界）；与 @Min 组合即闭区间，注意边界值可通过校验，若要求严格小于需改用 DecimalMin(inclusive = false) 等写法。",
       "keyPoints": [
         "value 必填且为 long：@Max(100)，不写无法通过编译。",
         "支持整型、BigDecimal、BigInteger 和可解析为数字的 CharSequence。",
@@ -2176,6 +2207,7 @@
       "level": "进阶",
       "tagline": "用正则约束字符串格式",
       "plain": "@Pattern 用正则表达式限制字符串格式，比如手机号、邮编、编码规则。regexp 是必填项，flags 可以加不区分大小写等选项。它只判断能否匹配，不负责长度和去空白；null 会直接放行。写正则时注意 Java 字符串要把反斜杠转义成两个，不然编译期就报错。",
+      "mainstream": "手机号、编码等格式校验主流用 @Pattern 配正则；跨字段一致性（两次密码、起止时间）用类级别自定义约束或 Service 校验，不要把复杂逻辑塞进一条正则。",
       "keyPoints": [
         "regexp 必填；flags 可加 CASE_INSENSITIVE、MULTILINE 等 Pattern.Flag 选项。",
         "只对 CharSequence 有效；null 不校验，必填要配 @NotBlank。",
@@ -2252,6 +2284,7 @@
       "level": "入门",
       "tagline": "邮箱格式的基础校验",
       "plain": "@Email 用内置的宽松正则检查字符串是否像邮箱：必须有本地部分、@ 和域名。regexp 默认是 .* 表示不额外限制，也可以换成更严格的正则。它不验证邮箱是否存在、域名能不能收信，真要确认还得发验证邮件。null 会放行，必填要加 @NotBlank。",
+      "mainstream": "@Email 只做基本格式检查，null 视为通过（常用实现也放行空串），必填邮箱要再叠 @NotBlank；它不验证域名是否存在、邮箱是否真实可达。",
       "keyPoints": [
         "默认正则宽松（.*），只做基本结构判断，不校验真实可达性。",
         "regexp 可覆盖默认规则；flags 可调整匹配选项。",
@@ -2328,6 +2361,7 @@
       "level": "入门",
       "tagline": "时间必须在过去",
       "plain": "@Past 要求日期或时间严格早于当前时刻，常用于生日、入职日期这类历史时间。它支持 java.util.Date、Calendar、java.time 里的 LocalDate、LocalDateTime、Instant 等类型。null 会直接放行，必填要配 @NotNull；今天当天是否算过去取决于具体类型和时区比较，边界要自己测。生日这类字段还要校验合理范围，别让 1800 年也通过。",
+      "mainstream": "生日、历史时间用 @Past（严格早于当前时刻）；允许「今天/现在」时改用 @PastOrPresent，两者不要只凭语义猜。",
       "keyPoints": [
         "支持 Date、Calendar、LocalDate、LocalDateTime、Instant 等时间类型。",
         "较新版本支持以 ClockProvider 注入的时钟为基准判断，便于测试。",
@@ -2392,6 +2426,7 @@
       "level": "入门",
       "tagline": "时间必须在未来",
       "plain": "@Future 要求日期或时间严格晚于当前时刻，用到货时间、预约时间、活动开始时间这类场景。它支持 java.util.Date、Calendar 和 java.time 系列类型，null 会放行。和 @Past 一样，比较基准受服务器时区影响，测试时最好用固定时钟，避免跨天跑出不稳定用例。",
+      "mainstream": "预约时间、到期时间等未来时刻用 @Future；允许当前时刻通过时用 @FutureOrPresent，注意校验发生在参数绑定阶段，与时区设置有关。",
       "keyPoints": [
         "支持 Date、Calendar、LocalDate、LocalDateTime、Instant 等时间类型。",
         "判断基准来自 ClockProvider，可注入固定时钟做单元测试。",
@@ -2456,6 +2491,7 @@
       "level": "入门",
       "tagline": "数值必须大于零",
       "plain": "@Positive 要求数值严格大于零，注意零不算：转账金额、购买数量这类必须为正的业务字段用它，能顺手挡掉 0 和负数。它适用于整数、BigDecimal、BigInteger，null 会放行。如果业务允许 0 但要拒绝负数，应该用 @PositiveOrZero 而不是它。退款金额为负的场景要单独建模，别复用同一个字段。",
+      "mainstream": "金额、数量等必须为正的数值用 @Positive（严格大于 0）；允许 0 用 @PositiveOrZero，允许负值用 @Negative/@NegativeOrZero。",
       "keyPoints": [
         "严格大于 0：0 也不通过；允许 0 请用 @PositiveOrZero。",
         "支持整型、BigDecimal、BigInteger，以及可解析为数字的 CharSequence。",

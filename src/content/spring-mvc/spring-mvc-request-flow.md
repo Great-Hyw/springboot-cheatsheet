@@ -176,3 +176,4 @@ spring.mvc.publish-request-handled-events=true
 - **拦截器里改响应头但前端没收到**：现象是 `afterCompletion` 里 `setHeader` 不生效。原因是 `@ResponseBody` 的响应在 `HandlerAdapter` 内就已提交，`postHandle` 之后再改头太晚。修法是改用 `ResponseBodyAdvice` 或 Filter，在响应提交前改。
 - **配了静态资源目录后老资源全 404**：现象是新加的目录能访问，原来 `static/` 下的文件却没了。原因是 `spring.web.resources.static-locations` 一旦显式指定就替换默认四个位置。修法是把默认四个目录一起写进列表，或只改 `static-path-pattern` 不动目录。
 - **本地正常、首个请求才 500**：现象是启动日志干净，上线后第一次访问才报映射或依赖问题。原因是 `spring.mvc.servlet.load-on-startup` 默认 `-1`，Servlet 懒初始化。修法是把它设成 `1`，让初始化失败发生在启动阶段。
+- **handler 抛异常后 `postHandle` 没执行**：现象是拦截器里 `postHandle` 的逻辑时有时无，`afterCompletion` 却总会跑。原因是处理器抛异常时请求直接进入异常解析，跳过了 `postHandle`；`afterCompletion` 才是统一清理点。修法是把资源释放、MDC 清理等收尾逻辑放在 `afterCompletion`，不要在 `postHandle` 里做必须执行的事。

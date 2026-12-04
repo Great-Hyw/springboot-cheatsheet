@@ -162,7 +162,7 @@ spring:
 
 ## 底层它是干嘛的
 
-容器创建单例 A 时，先反射实例化得到原始对象，在属性填充之前把它的 ObjectFactory 放进三级缓存（singletonFactories），同时把半成品放进二级缓存（earlySingletonObjects）作为提前引用。接着填充属性发现需要 B，转去创建 B；B 填充属性又需要 A，此时从缓存拿到 A 的提前引用（必要时经 ObjectFactory 生成代理），B 顺利完成创建。回到 A，把 B 注入后走完初始化，最后把成品放进一级缓存 singletonObjects。三级缓存的意义在于「延迟决定是否要代理」：只有真的发生循环引用时才调用工厂生成代理对象，避免所有单例都提前代理。构造器注入没有实例化后的窗口，所以解不了；prototype 不缓存提前引用，也解不了。
+容器创建单例 A 时，先反射实例化得到原始对象，在属性填充之前把能生成 A 的 ObjectFactory 放进三级缓存 singletonFactories，此时 A 还没有进入二级缓存。接着填充属性发现需要 B，转去创建 B；B 填充属性又需要 A，容器按一级、二级、三级的顺序查找，在一级和二级都没命中后从三级缓存取出工厂、调用它拿到 A 的提前引用（必要时在这里生成代理），并把这个引用提升进二级缓存 earlySingletonObjects，B 顺利完成创建。回到 A，把 B 注入后走完初始化，最后把成品放进一级缓存 singletonObjects，同时清掉二、三级缓存里的临时记录。三级缓存的意义在于「延迟决定是否要代理」：只有真的发生循环引用时才调用工厂生成代理对象，避免所有单例都提前代理。构造器注入没有实例化后的窗口，所以解不了；prototype 不缓存提前引用，也解不了。
 
 ## 追问与加分点
 
@@ -174,7 +174,7 @@ spring:
 
 ## 别踩的坑
 
-- **setter 环启动报 BeanCurrentlyInCreationException**：现象是两个 Service 互相注入后应用起不来。原因是 Boot 2.6 起 `spring.main.allow-circular-references` 默认 false；修法是优先拆依赖或用 `@Lazy` 打断一边，确认必须兼容旧代码时才打开开关。
+- **setter 环启动报 BeanCurrentlyInCreationException**：现象是应用起不来，异常消息形如 `Error creating bean with name 'a': Requested bean is currently in creation: Is there an unresolvable circular reference?`。原因是 Boot 2.6 起 `spring.main.allow-circular-references` 默认 false；修法是优先拆依赖或用 `@Lazy` 打断一边，确认必须兼容旧代码时才打开开关。
 - **构造器环里加 @Lazy 位置写错**：现象是仍然启动失败。原因是 `@Lazy` 加在了字段或类上，而构造器参数注入需要标在参数上；修法是把 `@Lazy` 放到构造器参数前，或改为 setter 注入。
 - **全局延迟初始化后问题延后爆发**：现象是启动很快、第一次调用才报空指针或栈溢出。原因是 `spring.main.lazy-initialization=true` 把创建推迟，环在运行期才显形；修法是排障时关掉全局延迟初始化，只对确需的 Bean 用 `@Lazy`。
 - **以为打开开关就安全**：现象是本地能起、线上换个调用顺序就出问题。原因是开关只容忍特定的环形态，prototype 和构造器环依旧失败；修法是把环当成设计信号，拆成单向依赖。

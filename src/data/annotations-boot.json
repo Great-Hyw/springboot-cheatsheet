@@ -11,6 +11,7 @@
       "since": "Spring Boot 1.2.0",
       "tagline": "一个注解搞定启动类三件事",
       "plain": "Spring Boot 应用的入口注解，贴在带 main 方法的启动类上。它把三个注解合成一个：@SpringBootConfiguration 声明配置类，@EnableAutoConfiguration 打开自动配置，@ComponentScan 扫描当前包及子包。所以启动类必须放在最外层包，否则子包里的 Controller、Service 都扫不到。",
+      "mainstream": "@SpringBootApplication 就是 @SpringBootConfiguration + @EnableAutoConfiguration + @ComponentScan 的组合注解，日常项目直接用它；要改扫描范围就用 scanBasePackages，或拆成三个注解手工组合，这样入口只有一个、语义最清楚。",
       "keyPoints": [
         "@SpringBootConfiguration + @EnableAutoConfiguration + @ComponentScan 三合一，正常项目只贴这一个",
         "启动类要放在项目最外层包，扫描范围默认就是它所在的包",
@@ -47,6 +48,12 @@
           "type": "boolean",
           "default": "true",
           "desc": "是否代理 @Bean 方法以保证单例语义"
+        },
+        {
+          "name": "nameGenerator",
+          "type": "Class<? extends BeanNameGenerator>",
+          "default": "BeanNameGenerator.class",
+          "desc": "自定义 @ComponentScan 的 Bean 名生成器"
         }
       ],
       "exampleTitle": "最小可运行启动类（排除数据源自动配置）",
@@ -89,6 +96,7 @@
       "since": "Spring Boot 1.4.0",
       "tagline": "标记应用主配置类",
       "plain": "专门用来标记「应用主配置类」的 @Configuration，语义比普通 @Configuration 更明确。@SpringBootApplication 里已经包含了它，所以平时不会单独写。只有你想手拼启动类、或不想用自动配置时，才需要它配合 @EnableAutoConfiguration、@ComponentScan 自己组一个入口。",
+      "mainstream": "平时不会单独写，@SpringBootApplication 已经包含它；只有手拼启动类、想用三个注解精确控制扫描和排除时才组合使用，因此现有项目里几乎见不到它单独出现。",
       "keyPoints": [
         "@Configuration 的 Boot 专用版本，表示这是应用主配置类",
         "测试时 @SpringBootTest 不指定 classes 会向上查找带它的类",
@@ -141,6 +149,7 @@
       "since": "Spring Boot 1.0.0",
       "tagline": "按依赖自动装配组件",
       "plain": "打开 Spring Boot 的自动配置开关：启动时读取所有 jar 里登记的自动配置类，根据 classpath 上有什么依赖、容器里已经有哪些 bean，决定装配哪些组件。它必须贴在 @Configuration 类上，而且一个应用只应该有一个入口开启它，通常就是 @SpringBootApplication。",
+      "mainstream": "@EnableAutoConfiguration 主流不直接写在业务代码里，而是由 @SpringBootApplication 合成；要排除某些自动配置时，更常见 @SpringBootApplication(exclude = ...) 或 spring.autoconfigure.exclude 属性，因为入口只有一个、排查时一眼能看到谁排除了哪些配置。",
       "keyPoints": [
         "按 classpath 依赖和已有 bean 条件装配，省去大量手工声明",
         "一个应用只放一个 @SpringBootApplication 或 @EnableAutoConfiguration",
@@ -164,7 +173,7 @@
       "example": "package com.example.demo;\n\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.SpringBootConfiguration;\nimport org.springframework.boot.autoconfigure.EnableAutoConfiguration;\nimport org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;\nimport org.springframework.context.annotation.ComponentScan;\n\n@SpringBootConfiguration\n// 只要自动配置、不要组件扫描时这样写\n@EnableAutoConfiguration(exclude = DataSourceAutoConfiguration.class)\n@ComponentScan\npublic class DemoApplication {\n\n    public static void main(String[] args) {\n        SpringApplication.run(DemoApplication.class, args);\n    }\n}",
       "notes": [
         "自动配置类清单登记在 META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports 里。",
-        "排除多个自动配置写成数组：exclude = {DataSourceAutoConfiguration.class, JpaAutoConfiguration.class}。",
+        "排除多个自动配置写成数组：exclude = {DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class}。",
         "@SpringBootApplication 已经包含它，两个同时加等于重复开启。"
       ],
       "related": [
@@ -199,6 +208,7 @@
       "since": "Spring Boot 1.0.0",
       "tagline": "按前缀把配置绑到对象",
       "plain": "把 application.yml、application.properties 里某个前缀下的配置，批量绑定到一个 Java 对象上，字段名自动对应配置名。相比一堆散落的 @Value，它类型安全、可嵌套、能校验，IDE 还能提示。需要配合 @EnableConfigurationProperties 或 @ConfigurationPropertiesScan 注册成 bean。",
+      "mainstream": "主流用 record 或构造器绑定，字段加校验注解并配合 @Validated；注册交给 @ConfigurationPropertiesScan 或 @EnableConfigurationProperties，因为构造器绑定要求由容器按配置属性方式创建，直接标 @Component 容易踩坑。",
       "keyPoints": [
         "prefix 指定前缀，字段名与配置名按 relaxed binding 自动匹配",
         "支持构造器绑定（record 天然不可变），也支持 setter 绑定",
@@ -270,6 +280,7 @@
       "since": "Spring Boot 1.0.0",
       "tagline": "显式注册配置属性类",
       "plain": "告诉 Spring：把列出来的这些 @ConfigurationProperties 类注册成 bean。用构造器绑定的配置类没法加 @Component，就必须靠它或扫描来注册。常见写法是贴在一个 @Configuration 类上，把项目里用到的配置类都列进 value。",
+      "mainstream": "配置类少时主流贴在启动类或某个 @Configuration 上逐个登记；配置类多时改用 @ConfigurationPropertiesScan 一次扫完，因为逐个列容易漏，新增配置类还要回来改注解。",
       "keyPoints": [
         "value 列出要注册的 @ConfigurationProperties 类",
         "构造器绑定 / record 配置类的标准注册方式",
@@ -322,6 +333,7 @@
       "since": "Spring Boot 2.2.0",
       "tagline": "自动扫描配置属性类",
       "plain": "在启动类上贴一次，就会扫描指定包（默认是注解所在类所在的包）下所有 @ConfigurationProperties 类并注册成 bean，省掉一个个写 @EnableConfigurationProperties。适合配置类很多的项目。注意它只认 @ConfigurationProperties，不扫标了 @Component 的普通类。",
+      "mainstream": "主流放在启动类上替代 @EnableConfigurationProperties；这样新增配置类不用回注解里登记，扫描范围也统一由包位置决定，适合配置类较多的项目。",
       "keyPoints": [
         "扫描 @ConfigurationProperties 类并批量注册",
         "不写包名时扫描注解所在类所在包及子包",
@@ -386,6 +398,7 @@
       "since": "Spring Boot 2.7.0",
       "tagline": "标注自动配置类的专用注解",
       "plain": "写 starter 或公司内部组件时，把自动配置类标上它，Boot 才知道这是个自动配置。它等价于 @Configuration(proxyBeanMethods = false)，并且支持 before/after 控制与其他自动配置的先后顺序。类名还要登记到 AutoConfiguration.imports 清单里。",
+      "mainstream": "主流是每个自动配置类标 @AutoConfiguration（等价 @Configuration(proxyBeanMethods = false)），配合 before/after 排序和 @ConditionalOnXxx 控制生效；类名仍然要登记进 AutoConfiguration.imports，因为 Boot 3 不再从 spring.factories 读取自动配置。",
       "keyPoints": [
         "替代 @Configuration 标注自动配置类，默认不代理 @Bean 方法",
         "before/after 指定必须早于或晚于哪些自动配置",
@@ -464,6 +477,7 @@
       "since": "Spring Boot 1.0.0",
       "tagline": "classpath 有类才生效",
       "plain": "条件注解：只有 classpath 上存在指定的类时，被标注的配置类或 @Bean 方法才生效。starter 常用它做「引入依赖才启用」的判断，比如检测到某个客户端类才装配相关组件。类不存在时整段配置静默跳过，不会报错。",
+      "mainstream": "主流只写在自动配置类或其中的 @Bean 方法上，业务代码几乎不用；典型组合是与 @ConditionalOnMissingBean 一起出现，做到依赖在才装配、用户自定义则自动让位。",
       "keyPoints": [
         "value / name 指定类，name 写全限定名更安全",
         "最典型的用法是标在自动配置类上",
@@ -522,6 +536,7 @@
       "since": "Spring Boot 1.0.0",
       "tagline": "没有这个 bean 才创建",
       "plain": "自动配置里最常见的兜底注解：容器中不存在指定类型的 bean 时，才注册当前 @Bean。用户自己定义了同类型 bean，自动配置就让位，实现「默认配置可被覆盖」。官方建议只在自动配置类里使用，别在普通业务配置上滥用。",
+      "mainstream": "自动配置里声明默认 bean 的标配写法：写在返回默认实现的 @Bean 方法上，用户定义同类型 bean 后自动让位；业务配置类不建议用，因为判断依赖 bean 注册顺序，容易判断错误。",
       "keyPoints": [
         "按类型、名称或注解判断容器里是否已有 bean",
         "search 控制搜索范围，默认 ALL",
@@ -605,6 +620,7 @@
       "since": "Spring Boot 1.1.0",
       "tagline": "按配置开关决定装配",
       "plain": "读取 Environment 里的配置项，满足条件才注册这段配置或 bean。最常用作功能开关：app.feature.sms=true 才启用短信模块。匹配不到配置时是否生效由 matchIfMissing 决定，期望值由 havingValue 决定，默认要求值等于 true。",
+      "mainstream": "主流用作功能开关：属性没配置时靠 matchIfMissing 决定默认开还是关；自动配置里也常与 @ConditionalOnClass 组合，控制可选集成是否启用，这样不引依赖也能安全启动。",
       "keyPoints": [
         "prefix + name 拼出配置键，value 是 name 的别名",
         "havingValue 指定期望值，matchIfMissing 控制配置缺失时是否生效",
@@ -647,7 +663,8 @@
       "notes": [
         "havingValue 留空时，只要属性存在且不是 false 就生效。",
         "matchIfMissing = true 表示配置没写也生效，适合默认开启的功能。",
-        "prefix + name 与直接写全键名 app.feature.sms 是等价的。"
+        "prefix + name 与直接写全键名 app.feature.sms 是等价的。",
+        "属性拼错或没配置且 matchIfMissing = false 时，自动配置会静默跳过，表现为功能没启用或注入时缺 bean；启动加 --debug 查看 CONDITIONS EVALUATION REPORT 定位。"
       ],
       "related": [
         "@ConditionalOnBean",
@@ -681,6 +698,7 @@
       "since": "Spring Boot 1.0.0",
       "tagline": "有指定 bean 才生效",
       "plain": "与 @ConditionalOnMissingBean 相反：容器中已经存在指定类型、名称或注解的 bean 时才注册当前 bean。适合「用户提供了某个组件，我再补上配套组件」的自动配置场景。官方同样建议只在自动配置类里使用。",
+      "mainstream": "主流只出现在自动配置里，用于「用户先提供了 X，再补配套的 Y」；这类自动配置必须排在提供该 bean 的配置之后，所以通常配合 @AutoConfiguration(after = ...) 使用。",
       "keyPoints": [
         "按类型、名称或注解匹配已有 bean",
         "search 默认 ALL，可限制只查当前上下文",
@@ -757,6 +775,7 @@
       "since": "Spring Boot 1.0.0",
       "tagline": "classpath 没类才生效",
       "plain": "classpath 上不存在指定类时才生效，和 @ConditionalOnClass 正好相反。典型用法是优先装配新实现，缺少新依赖时退回旧实现，让同一份自动配置同时兼容多个版本或可选依赖。",
+      "mainstream": "只在某类缺失时装配时，用 name/value 精确绑定单个属性，与 @ConditionalOnClass 组合成注解时用公开的 attributed API 传递参数，避免写死的类名字符串。",
       "keyPoints": [
         "value 写全限定类名数组",
         "与 @ConditionalOnClass 互斥使用",
@@ -809,6 +828,7 @@
       "since": "Spring Boot 1.0.0",
       "tagline": "只在 Web 应用里生效",
       "plain": "判断当前应用是不是 Web 应用，以及是 Servlet 还是 Reactive 类型。type 默认 ANY，两种都算。写 Web 相关自动配置时贴上它，非 Web 环境（比如跑批任务）就不会白白装配一堆 Web 组件。",
+      "mainstream": "做 Web 专用 starter 或自动配置时用 name/value 限定 Servlet 或 Reactive 环境，配合 @ConditionalOnClass 同时判断类是否存在，避免在非 Web 应用里误加载。",
       "keyPoints": [
         "type 可选 ANY / SERVLET / REACTIVE",
         "默认 ANY，只要求是个 Web 应用",
@@ -861,6 +881,7 @@
       "since": "Spring Boot 1.0.0",
       "tagline": "资源存在才装配",
       "plain": "检查某个资源是否存在，存在才让配置生效。资源用 Spring 的 Resource 写法，比如 classpath:app-feature.yml、file:/etc/app.conf。适合「有配置文件才启用」的场景，例如检测到某份配置才装配对应的加载器。",
+      "mainstream": "两个条件同时成立才生效：先判 spring.factories 里 Resource 是否存在，再用 resource 指定文件，适合只在特定第三方资源存在时才装配的扩展。",
       "keyPoints": [
         "resources 写 Spring Resource 位置（classpath: / file:）",
         "多个资源写成数组",
@@ -913,6 +934,7 @@
       "since": "Spring Boot 1.3.0",
       "tagline": "扫描 Servlet 三大组件",
       "plain": "扫描并注册 @WebServlet、@WebFilter、@WebListener 标注的类，让它们像在传统 Servlet 容器里一样工作。只在 Spring Boot 内嵌容器下有效；打成 war 部署到外部容器时这个注解不起作用，由外部容器自己扫描。",
+      "mainstream": "主流会用 FilterRegistrationBean、ServletRegistrationBean 手动注册过滤器和 Servlet，因为 url 映射与顺序都能显式控制；@ServletComponentScan 只在必须沿用原生注解时使用，外部容器部署时还会失效。",
       "keyPoints": [
         "识别 @WebServlet、@WebFilter、@WebListener",
         "仅内嵌 Tomcat / Jetty / Undertow 有效",
@@ -977,6 +999,7 @@
       "since": "Spring Framework 3.1",
       "tagline": "完全接管 Spring MVC 配置",
       "plain": "引入 Spring MVC 的默认配置，同时关掉 Spring Boot 对 MVC 的自动配置。也就是说 WebMvcConfigurer、消息转换器、静态资源这些都要你自己配。Boot 文档明确：它和 Boot 的 MVC 自动配置互斥，两者不能一起用。",
+      "mainstream": "日常项目不要加它，定制 MVC 时实现 WebMvcConfigurer 就够；只有要完全接管 MVC 配置时才用，因为加上它会关闭 Boot 的 MVC 自动配置，spring.mvc.* 大部分配置随即失效。",
       "keyPoints": [
         "一旦加上，Boot 的 WebMvcAutoConfiguration 就退出",
         "只想加拦截器 / 跨域时，实现 WebMvcConfigurer 即可，不要加它",
@@ -998,12 +1021,12 @@
       "versionNote": null,
       "docs": [
         {
-          "label": "Framework 参考：MVC Config Enable",
-          "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-config/enable.html"
+          "label": "Spring 6.2 API：@EnableWebMvc",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/web/servlet/config/annotation/EnableWebMvc.html"
         },
         {
-          "label": "Boot 参考：Servlet Web Applications",
-          "url": "https://docs.spring.io/spring-boot/3.5/reference/web/servlet.html"
+          "label": "Framework 参考：MVC Config Enable",
+          "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-config/enable.html"
         }
       ],
       "tags": [
@@ -1022,6 +1045,7 @@
       "since": "Spring Boot 1.3.0",
       "tagline": "只导入指定的自动配置",
       "plain": "手动导入若干个自动配置类，顺序规则和 @EnableAutoConfiguration 一样，但只装配你列出的那些，不会全量扫描。测试切片里特别有用：可以精确控制某个测试只加载需要的自动配置，既快又不会缺 bean。",
+      "mainstream": "主流只出现在测试切片和自定义 @TestConfiguration 里，用来精确加载需要的自动配置；普通应用靠 @SpringBootApplication 全量扫描，不该用它在业务代码里替代。",
       "keyPoints": [
         "value / classes 列出要导入的自动配置类",
         "exclude 排除其中一部分",
@@ -1086,6 +1110,7 @@
       "since": "Spring Boot 1.4.0",
       "tagline": "启动完整容器的集成测试",
       "plain": "把整个 Spring Boot 应用上下文启动起来做集成测试：真实装配所有 bean，可以注入任何组件。webEnvironment 决定要不要起 Web 服务器，默认 MOCK 不真起服务器，配合 MockMvc 最轻；要测真实 HTTP 就换成 RANDOM_PORT。",
+      "mainstream": "@SpringBootTest 主流用于端到端集成测试；单个 Controller 或 Repository 优先用 @WebMvcTest、@DataJpaTest，因为全量上下文启动慢。要发真实 HTTP 请求时用 webEnvironment = RANDOM_PORT 配合 @LocalServerPort，测试完容器会自动关闭。",
       "keyPoints": [
         "classes 指定配置类，不写则向上查找 @SpringBootConfiguration",
         "webEnvironment 控制 Web 环境：MOCK / RANDOM_PORT / DEFINED_PORT / NONE",
@@ -1168,6 +1193,7 @@
       "since": "Spring Boot 1.4.0",
       "tagline": "只测 MVC 层的切片测试",
       "plain": "只装配 MVC 相关组件：控制器、@ControllerAdvice、过滤器、消息转换器等，不加载 Service 和 Repository。默认还会配好 MockMvc 和 Spring Security，适合快速测接口路由、参数校验、状态码。依赖的协作对象用 @MockitoBean 提供。",
+      "mainstream": "控制器层测试首选它，默认带 MockMvc 和安全配置，依赖的 Service 用 @MockitoBean 替换；比 @SpringBootTest 轻得多，适合验证路由、参数校验和状态码。",
       "keyPoints": [
         "只扫 @Controller、@ControllerAdvice 等 MVC 组件",
         "默认装配 MockMvc 与 Spring Security",
@@ -1244,6 +1270,7 @@
       "since": "Spring Boot 1.4.0",
       "tagline": "只测 JPA 与仓储层",
       "plain": "只装配 JPA 相关组件：实体、Repository、DataSource、EntityManager，不加载 Service 和 MVC。默认用内嵌内存数据库替换真实数据源，每个测试方法跑在事务里、结束后回滚，测试之间互不影响。showSql 默认开着，方便看生成的 SQL。",
+      "mainstream": "@DataJpaTest 是 Repository 层测试的主流选择；它默认换成内存数据库，要与 MySQL 一致用 Testcontainers 加 @ServiceConnection（Boot 3.1+），或加 @AutoConfigureTestDatabase(replace = NONE) 指向真实库，这样 SQL、迁移和约束都能真实验证。",
       "keyPoints": [
         "默认内嵌数据库 + 事务回滚，测试间互不影响",
         "可注入 TestEntityManager 造数据",
@@ -1332,6 +1359,7 @@
       "since": "Spring Boot 1.4.0",
       "tagline": "只测 JSON 序列化",
       "plain": "只装配 JSON 序列化相关组件（Jackson、Gson 或 Jsonb），并自动往测试类里注入对应的 Tester 字段，比如 JacksonTester。适合验证字段名、日期格式、忽略字段这些序列化规则。启动快，不碰数据库和 Web 层。",
+      "mainstream": "主流用它做序列化规则回归：字段名、日期格式、忽略字段；测试快且不依赖数据库和 Web 层，需要 JsonComponent 参与时用 @Import 引入配置。",
       "keyPoints": [
         "自动配置 JacksonTester / GsonTester / JsonbTester 字段",
         "只加载 JSON 序列化相关 bean",
@@ -1408,6 +1436,7 @@
       "since": "Spring Boot 1.4.0",
       "tagline": "测外部 HTTP 调用",
       "plain": "专门测用 RestTemplate、RestClient 调外部服务的客户端：只装配你指定的客户端组件，并自动配好 MockRestServiceServer，不用真的发请求。让外部依赖在单元测试里完全可控，不会因为对方服务挂了导致测试失败。",
+      "mainstream": "@RestClientTest 是测 RestTemplate、RestClient 客户端的主流方式：自动配 MockRestServiceServer，请求不真发出去；客户端要用 RestTemplateBuilder 或 RestClient.Builder 构造才会被接管，测试里再断言 URL、方法和 JSON 请求体。",
       "keyPoints": [
         "只装配指定的客户端组件及其依赖",
         "自动配置 MockRestServiceServer 假扮远端服务",
@@ -1472,6 +1501,7 @@
       "since": "Spring Boot 1.4.0",
       "tagline": "只在测试里生效的配置类",
       "plain": "一种专供测试使用的 @Configuration：里面定义的 bean 只在当前测试类（或嵌套类）里生效，不会污染主应用上下文。它不会阻止 @SpringBootConfiguration 的自动查找，所以可以放心写成测试类的静态嵌套类，用 @Import 或嵌套方式引入。",
+      "mainstream": "主流写法是在测试类里定义静态嵌套类并配合 @Import（嵌套时自动识别），这样 bean 只影响当前测试；单独写在顶层的 @TestConfiguration 不会被自动组件扫描到。",
       "keyPoints": [
         "测试专属配置，不影响主应用上下文",
         "常写成测试类的静态嵌套类，自动被发现",
@@ -1530,6 +1560,7 @@
       "since": "Spring Boot 1.4.0",
       "tagline": "替换容器 bean 为 mock（已废弃）",
       "plain": "把容器里已有的 bean 替换成 Mockito mock，没有就新建一个，测试里用来模拟依赖。注意：Boot 3.4 起它已被废弃，计划在 4.0 移除，官方建议改用 @MockitoBean（普通 mock）或 @MockitoSpyBean（包真实对象）。老项目里还会见到它。",
+      "mainstream": "新代码已经不用它：Boot 3.4 起废弃、4.0 移除，官方推荐字段上用 @MockitoBean、需要包真实对象时用 @MockitoSpyBean；迁移时属于机械替换，注意两类注解不要混用。",
       "keyPoints": [
         "按类型或名称替换 / 新增 mock bean",
         "只影响当前测试类的上下文",
@@ -1579,8 +1610,8 @@
           "desc": "mock 额外实现的接口"
         }
       ],
-      "exampleTitle": "用 @MockBean 模拟服务依赖",
-      "example": "package com.example.demo;\nimport org.junit.jupiter.api.Test;\nimport org.springframework.beans.factory.annotation.Autowired;\nimport org.springframework.boot.test.context.SpringBootTest;\nimport org.springframework.boot.test.mock.mockito.MockBean;\nimport static org.assertj.core.api.Assertions.assertThat;\nimport static org.mockito.BDDMockito.given;\n@SpringBootTest\nclass GreetingTest {\n    // 老写法：把容器里的 bean 换成 mock（已废弃）\n    @MockBean\n    GreetingService greetingService;\n    @Autowired\n    GreetingFacade facade;\n    @Test\n    void greets() {\n        given(greetingService.greet(\"Sam\")).willReturn(\"Hi Sam\");\n        assertThat(facade.hello(\"Sam\")).isEqualTo(\"Hi Sam\");\n    }\n}\n@Component\nclass GreetingFacade {\n    private final GreetingService greetingService;\n    GreetingFacade(GreetingService greetingService) {\n        this.greetingService = greetingService;\n    }\n    String hello(String name) {\n        return greetingService.greet(name);\n    }\n}\ninterface GreetingService {\n    String greet(String name);\n}",
+      "exampleTitle": "用 @MockitoBean 替换服务依赖（Boot 3.4+ 写法）",
+      "example": "package com.example.demo;\nimport org.junit.jupiter.api.Test;\nimport org.springframework.beans.factory.annotation.Autowired;\nimport org.springframework.boot.test.context.SpringBootTest;\nimport org.springframework.test.context.bean.override.mockito.MockitoBean;\nimport static org.assertj.core.api.Assertions.assertThat;\nimport static org.mockito.BDDMockito.given;\n@SpringBootTest\nclass GreetingTest {\n    // Boot 3.4+ 统一用 @MockitoBean 覆盖容器里的 bean（旧注解自 Boot 3.4 起废弃、4.0 移除）\n    @MockitoBean\n    GreetingService greetingService;\n    @Autowired\n    GreetingFacade facade;\n    @Test\n    void greets() {\n        given(greetingService.greet(\"Sam\")).willReturn(\"Hi Sam\");\n        assertThat(facade.hello(\"Sam\")).isEqualTo(\"Hi Sam\");\n    }\n}\n@Component\nclass GreetingFacade {\n    private final GreetingService greetingService;\n    GreetingFacade(GreetingService greetingService) {\n        this.greetingService = greetingService;\n    }\n    String hello(String name) {\n        return greetingService.greet(name);\n    }\n}\ninterface GreetingService {\n    String greet(String name);\n}",
       "notes": [
         "Boot 3.4 起 @MockBean 标记为废弃，4.0 会移除，新代码不要再用。",
         "替代写法：字段上加 @MockitoBean；需要包真实逻辑时用 @MockitoSpyBean。",
@@ -1596,6 +1627,10 @@
         {
           "label": "API 文档：MockBean（已废弃）",
           "url": "https://docs.spring.io/spring-boot/3.5/api/java/org/springframework/boot/test/mock/mockito/MockBean.html"
+        },
+        {
+          "label": "Boot 参考：Mocking and Spying Beans",
+          "url": "https://docs.spring.io/spring-boot/3.5/reference/testing/spring-boot-applications.html"
         }
       ],
       "tags": [
@@ -1613,7 +1648,8 @@
       "level": "入门",
       "since": "Spring Framework 6.2",
       "tagline": "现代写法：把 bean 换成 mock",
-      "plain": "Spring Framework 6.2 引入的 bean 覆盖注解：测试时把容器里对应类型的 bean 替换成 Mockito mock，容器里没有就创建一个。它是 @MockBean 的正式替代品，支持字段、参数、类型级别，还能控制 reset、answers、序列化等行为。",
+      "plain": "Spring Framework 6.2 引入的 bean 覆盖注解：测试时把容器里对应类型的 bean 替换成 Mockito mock，容器里没有就创建一个。它是 @MockBean 的正式替代品，可标在字段或类型上，还能控制 reset、answers、序列化等行为。",
+      "mainstream": "@MockitoBean 是 Boot 3.4+（Framework 6.2+）项目的主流写法，用来替代已废弃的 @MockBean；标在字段或 @TestConfiguration 的 @Bean 方法上，能控制 reset、answers 等行为，迁移时整个测试类一起换。",
       "keyPoints": [
         "替换已有 bean，没有则新建 mock",
         "支持字段 / 类型级（含复合注解元注解），按 types 或 name 精确指定",
@@ -1684,6 +1720,7 @@
       "since": "Spring Framework 6.2",
       "tagline": "包一层 spy，保留真实逻辑",
       "plain": "把容器里的真实 bean 包成 Mockito spy：默认仍然执行真实方法，只在你打桩或 verify 的地方被拦下来。适合「大部分逻辑要真跑，只想验证某个方法有没有被调用」的场景，比全量 mock 更接近真实行为。",
+      "mainstream": "它是 @SpyBean 的正式替代品：需要真实逻辑、只想对个别方法打桩或 verify 时用；只想造桩不关心真实行为时，直接用 @MockitoBean 更简单。",
       "keyPoints": [
         "默认调用真实方法，可局部打桩",
         "用 verify 检查方法被调用次数和参数",
@@ -1760,6 +1797,7 @@
       "since": "Spring Boot 1.4.0",
       "tagline": "给测试自动配好 MockMvc",
       "plain": "@SpringBootTest 默认不配 MockMvc；加上它就会按当前应用上下文自动配置 MockMvc，注入后可直接发模拟请求。addFilters 控制过滤器链（含 Security）是否生效，print 控制每次请求后是否打印请求响应细节，排查 403、404 很方便。",
+      "mainstream": "@SpringBootTest 想用 MockMvc 的标准组合是它加 @AutoConfigureMockMvc，再配 @WithMockUser 测需认证的接口；只测 MVC 层时 @WebMvcTest 已经自带，不必重复加，需要关闭安全过滤器时用 addFilters = false。",
       "keyPoints": [
         "不用起真实服务器就能发请求",
         "addFilters = true 时 Security 过滤器链生效",
@@ -1836,10 +1874,11 @@
       "since": "Spring Framework 3.1",
       "tagline": "指定测试激活的 profile",
       "plain": "声明加载测试上下文时激活哪些 Spring profile，等价于设置 spring.profiles.active。常用来让测试读 application-test.yml、换测试数据源或关掉某些自动配置。写在测试类上只影响这个测试，不污染生产配置。",
+      "mainstream": "主流在测试类上写 @ActiveProfiles(\"test\") 并配套 application-test.yml，让测试用独立数据源或关闭外部集成；不同 profile 会分开缓存上下文，切换 profile 时速度会变慢。",
       "keyPoints": [
         "等价于 spring.profiles.active，但只作用在测试上下文",
         "profiles 是 value 的别名，可写多个",
-        "声明后 JVM 系统属性 spring.profiles.active 不再生效"
+        "声明后会覆盖 spring.profiles.active 系统属性"
       ],
       "attributes": [
         {
@@ -1860,7 +1899,7 @@
       "notes": [
         "只在测试类上生效，不影响生产运行。",
         "active profile 会参与测试上下文缓存 key，不同 profile 的上下文分开缓存。",
-        "声明后系统属性 spring.profiles.active 会被忽略，排查配置时留意。"
+        "声明后会覆盖系统属性 spring.profiles.active，排查配置时留意。"
       ],
       "related": [
         "@TestPropertySource",
@@ -1894,6 +1933,7 @@
       "since": "Spring Framework 4.1",
       "tagline": "测试专用配置项注入",
       "plain": "给当前测试的 Environment 添加额外属性：可以内联写在注解的 properties 里，也可以指向属性文件（locations）。它的优先级比系统属性、application.yml 都高，用来在测试里临时改配置最方便，而且不会影响其他测试。",
+      "mainstream": "简单覆盖优先用 @SpringBootTest(properties = ...) 或 @ActiveProfiles；需要独立属性文件、或非 Boot 测试上下文时才用它，因为注解里的属性优先级高、又不影响其他测试。",
       "keyPoints": [
         "properties 内联属性优先级高于 locations 文件",
         "locations 可指向测试专用配置文件",
@@ -1970,6 +2010,7 @@
       "since": "Spring Framework 2.0",
       "tagline": "弄脏上下文就强制重建",
       "plain": "告诉测试框架：这个测试改动了上下文里的状态（改了单例 bean、内嵌数据库数据等），跑完或跑之前请关闭并重建 ApplicationContext。它能保证测试互不影响，但重建上下文很慢，能不用就不用。",
+      "mainstream": "主流做法是尽量不用：靠 @Transactional 回滚、@Sql 重置数据、@MockitoBean 隔离依赖来避免污染上下文；确实改坏了单例状态时才用方法级 AFTER_METHOD，因为重建上下文很慢。",
       "keyPoints": [
         "标记上下文已脏，需要从缓存移除并重建",
         "methodMode / classMode 控制重建时机",
@@ -2034,6 +2075,7 @@
       "since": "Spring Security 3.2",
       "tagline": "打开 Spring Security 的 Web 支持",
       "plain": "加在 @Configuration 类上，开启 Spring Security 的 Web 安全支持：让安全过滤器链、登录登出、请求授权这些能力接入 MVC 请求。典型写法是再声明一个 SecurityFilterChain bean，用它定义哪些路径放行、哪些要登录，取代过去继承 WebSecurityConfigurerAdapter 的老写法。",
+      "mainstream": "引入 Security starter 后 Web 安全已自动生效，主流只在自定义 SecurityFilterChain 的配置类上保留它；只依赖 starter 的自动配置时可以不写，不用 starter 单独集成 Spring Security 时必须显式加。",
       "keyPoints": [
         "开启 Web 安全，注册 springSecurityFilterChain 过滤器",
         "配合 SecurityFilterChain bean 定义授权规则",
@@ -2075,6 +2117,7 @@
       "since": "Spring Security 5.6",
       "tagline": "开启方法级权限校验",
       "plain": "加在 @Configuration 类上，开启方法级安全：@PreAuthorize、@PostAuthorize、@PreFilter、@PostFilter 才会生效。prePostEnabled 默认就是 true。注意 Spring Boot 的 Security starter 默认并不开启方法级授权，想用这些注解必须显式加它。",
+      "mainstream": "需要方法级鉴权时主流在配置类加一次它，prePostEnabled 默认就是 true；要 @Secured 或 JSR-250 注解再显式打开对应开关，因此它已经取代废弃的 @EnableGlobalMethodSecurity。",
       "keyPoints": [
         "替代已废弃的 @EnableGlobalMethodSecurity",
         "prePostEnabled 默认 true，@PreAuthorize 系列开箱可用",
@@ -2125,7 +2168,7 @@
         "@Secured",
         "@RolesAllowed"
       ],
-      "versionNote": "官方文档：@EnableMethodSecurity 取代 @EnableGlobalMethodSecurity；且 Spring Boot Starter Security 默认不开启方法级授权，必须显式声明。",
+      "versionNote": "Spring Security 5.6 起新增 @EnableMethodSecurity，官方以其取代 @EnableGlobalMethodSecurity；Boot 3.x 仍默认不开启方法级授权，必须显式声明。",
       "docs": [
         {
           "label": "Spring Security 参考：Method Security",
@@ -2148,6 +2191,7 @@
       "since": "Spring Security 3.0",
       "tagline": "方法执行前先校验权限",
       "plain": "在方法（或类、接口）执行之前，用 SpEL 表达式判断当前用户有没有权限。表达式可以调用 hasRole、hasAuthority，也能直接引用方法参数（#参数名）和 authentication 对象。不满足就抛 AccessDeniedException，方法体根本不会执行。",
+      "mainstream": "@PreAuthorize 是方法级鉴权的主流选择：hasRole/hasAuthority 配合 #参数 引用入参，表达能力比 @Secured 强；URL 级放行仍用 authorizeHttpRequests，注意它作用在代理上，同类内部自调用不生效。",
       "keyPoints": [
         "调用前求值，不通过直接抛 AccessDeniedException",
         "value 是 SpEL：hasRole、hasAuthority、#参数名、authentication",
@@ -2196,6 +2240,7 @@
       "since": "Spring Security 3.0",
       "tagline": "拿到返回值后再校验",
       "plain": "等方法执行完、拿到返回值之后再校验权限，因此表达式里可以用 returnObject 检查「这条数据属不属于当前用户」。常用于只允许本人查看自己的订单、资料这类场景：查得到但没权限，一样返回 403。",
+      "mainstream": "主流用于「返回值是否属于当前用户」的场景，比如本人订单；它比 @PreAuthorize 少见，因为方法已经执行完才判断，有副作用的方法要谨慎，能用 @PreAuthorize 前置判断就优先前置。",
       "keyPoints": [
         "调用后求值，可引用 returnObject 检查返回值",
         "不通过抛 AccessDeniedException",
@@ -2243,6 +2288,7 @@
       "level": "进阶",
       "tagline": "老式角色校验注解",
       "plain": "较老的方法级校验注解：属性里列一组角色名，当前用户至少有其中一个才能调用。需要 @EnableMethodSecurity(securedEnabled = true) 才会生效。官方已把它标为 legacy，推荐改用表达能力更强的 @PreAuthorize。",
+      "mainstream": "已经是 legacy：官方推荐用 @PreAuthorize 取代，新项目基本不写它；老代码迁移时注意它要求完整角色名（如 ROLE_USER），并需 securedEnabled = true 才生效。",
       "keyPoints": [
         "value 写完整权限名，如 ROLE_ADMIN",
         "必须显式开启 securedEnabled = true",
@@ -2268,7 +2314,7 @@
         "@EnableMethodSecurity",
         "@RolesAllowed"
       ],
-      "versionNote": "Spring Security 官方文档已把 @Secured 标为 legacy 选项，并明确推荐改用 @PreAuthorize。",
+      "versionNote": "Spring Security 6.5 参考文档仍把 @Secured 明确标为 legacy option，并推荐用 @PreAuthorize 取代（后者自 Spring Security 3.0 起可用）。",
       "docs": [
         {
           "label": "Spring Security 参考：Method Security",
@@ -2290,6 +2336,7 @@
       "level": "进阶",
       "tagline": "JSR-250 标准角色注解",
       "plain": "JSR-250 标准注解，不属于 Spring 专有：列出允许调用方法的角色。需要 @EnableMethodSecurity(jsr250Enabled = true) 才会生效，而且默认会补 ROLE_ 前缀，所以写 ADMIN 实际比对 ROLE_ADMIN。同族的还有 @PermitAll 和 @DenyAll。",
+      "mainstream": "只有需要 JSR-250 标准注解、不想绑定 Spring 专有 API 时才用；Spring 项目主流仍是 @PreAuthorize，因为 SpEL 能写更细的规则，而它只支持角色名列表。",
       "keyPoints": [
         "标准 JSR-250 注解，不绑定 Spring 实现",
         "需要显式开启 jsr250Enabled = true",
@@ -2318,12 +2365,12 @@
       "versionNote": "JSR-250 标准注解；Boot 3 起 Jakarta EE 使用 jakarta 包（官方迁移指南：Jakarta EE now uses jakarta packages rather than javax），包名由 javax.annotation.security 变为 jakarta.annotation.security。",
       "docs": [
         {
-          "label": "Spring Security 参考：Method Security",
-          "url": "https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html"
+          "label": "Jakarta Annotations 2.1 API：@RolesAllowed",
+          "url": "https://jakarta.ee/specifications/annotations/2.1/apidocs/jakarta.annotation/jakarta/annotation/security/RolesAllowed.html"
         },
         {
-          "label": "Boot 3.0 迁移指南（jakarta 包）",
-          "url": "https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.0-Migration-Guide"
+          "label": "Spring Security 参考：Method Security",
+          "url": "https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html"
         }
       ],
       "tags": [
@@ -2342,6 +2389,7 @@
       "since": "Spring Security 4.0",
       "tagline": "把当前登录用户注入方法参数",
       "plain": "控制器方法里不用再手动从 SecurityContext 取用户：在参数上加它，Spring Security 会把 Authentication.getPrincipal() 解析成这个参数。默认注入完整 principal（比如 UserDetails），expression 可以只取某个属性，errorOnInvalidType 控制类型不匹配时的行为。",
+      "mainstream": "控制器取当前用户的主流写法，配合自定义 UserDetails 或 UserDetailsService；匿名可进的接口参数可能为 null，要用 Optional 兜底，比手动读 SecurityContext 更简洁。",
       "keyPoints": [
         "自动注入当前 Authentication 的 principal",
         "expression 可按属性名取局部值，如 username",
@@ -2400,6 +2448,7 @@
       "since": "Spring Security 4.0",
       "tagline": "测试里伪造一个登录用户",
       "plain": "测试方法或测试类上用它，框架会往 SecurityContext 里塞一个假的已登录用户，不用真的走登录流程。可以指定用户名、密码、角色或权限。配合 MockMvc 测需要认证的接口最常用，能直接验证 200 还是 403。",
+      "mainstream": "测需要登录的接口时主流用它，配合 @WebMvcTest、@AutoConfigureMockMvc 或 MockMvc 断言 200/403；默认身份是 username=user、ROLE_USER，可用 username、roles 参数覆盖，要真实数据库用户权限时改用 @WithUserDetails。",
       "keyPoints": [
         "为测试方法的 SecurityContext 伪造登录态",
         "roles 会自动补 ROLE_ 前缀，authorities 精确匹配",
@@ -2416,7 +2465,7 @@
           "name": "password",
           "type": "String",
           "default": "password",
-          "desc": "密码"
+          "desc": "密码，默认 password；与 username 一起构成测试登录凭据"
         },
         {
           "name": "roles",
@@ -2478,6 +2527,7 @@
       "since": "Spring Security 3.0",
       "tagline": "方法执行前过滤集合入参",
       "plain": "贴在方法或类上，方法执行前对集合、数组或 Map 类型入参逐个用 SpEL 求值，只保留表达式为 true 的元素；有多个集合参数时必须用 filterTarget 指明要过滤哪一个。它直接裁剪传入的集合，业务代码拿到的已经是过滤后的数据，适合批量接口按当前用户收窄范围。",
+      "mainstream": "批量读接口更常见的是把权限条件下推到查询里，因为 @PreFilter 只过滤内存集合、分页总数会对不上；确实要对入参集合裁剪时才用它，多集合参数必须写 filterTarget。",
       "keyPoints": [
         "在方法执行前过滤集合类入参，逐个元素求值",
         "filterTarget 指定参数名，多个集合参数时必须写",
@@ -2538,6 +2588,7 @@
       "since": "Spring Security 3.0",
       "tagline": "方法返回后过滤结果集合",
       "plain": "在方法执行完之后，对集合、数组或 Map 类型返回值逐个用 SpEL 求值，只把表达式为 true 的元素交给调用方。它作用于返回值、不改变方法内部逻辑，适合先查出全量再按当前用户裁剪的读接口；如果接口是分页的，直接过滤会破坏总数，应把条件写进查询。",
+      "mainstream": "主流也是把权限条件写进查询，尤其分页接口：过滤后 content 变少但 totalElements 仍是全量，前端分页会错乱；只有返回集合较小、条件无法下推时才用它。",
       "keyPoints": [
         "在方法返回后过滤集合类返回值，逐个元素求值",
         "只影响交给调用方的结果，不改变方法内部逻辑",
@@ -2592,6 +2643,7 @@
       "since": "Spring Security 5.2",
       "tagline": "把当前 SecurityContext 注入参数",
       "plain": "参数级注解，把当前 SecurityContext 里的 Authentication 或 principal 直接注入 Controller、Service 的方法参数。默认注入 Authentication，也可以用 expression 写 SpEL 从上下文里取具体值；errorOnInvalidType 为 true 时类型不匹配会抛异常。它比 @AuthenticationPrincipal 多一层上下文访问能力。",
+      "mainstream": "需要 authentication 对象或按 SpEL 从上下文取值时才用它，只读不写；只取 principal 时 @AuthenticationPrincipal 更直接，因此日常控制器里它的出场率低于后者，测试里也常用它断言当前登录人。",
       "keyPoints": [
         "参数注解：默认注入当前 Authentication 对象",
         "expression 用 SpEL 从 SecurityContext 中取指定值",
@@ -2647,6 +2699,7 @@
       "since": "Spring Security 4.0",
       "tagline": "按真实用户加载测试登录态",
       "plain": "测试注解，用 UserDetailsService 按用户名把真实用户加载进 SecurityContext，默认用户名 user，需要容器里存在该账号。它和 @WithMockUser 的区别是权限、密码来自数据库而不是注解里手写，适合验证「真实账号能做什么」；用 userDetailsServiceBeanName 可以指定要用的 Bean。",
+      "mainstream": "需要「真实数据库账号的权限」时用它，按用户名从 UserDetailsService 加载；简单角色集合用 @WithMockUser 更快，切片测试要额外导入 UserDetailsService 配置才能用。",
       "keyPoints": [
         "从 UserDetailsService 加载真实用户写入 SecurityContext",
         "默认用户名 user，可用 value 指定其他账号",
@@ -2710,9 +2763,10 @@
       "subcategory": "安全测试",
       "package": "org.springframework.security.test.context.support.WithAnonymousUser",
       "level": "入门",
-      "since": "Spring Security 4.0",
+      "since": "Spring Security 4.1",
       "tagline": "测试里模拟未登录匿名用户",
       "plain": "测试注解，给测试方法或测试类设置一个匿名用户（AnonymousAuthenticationToken），用来验证未登录访问受保护接口会被拒绝，或专门走匿名分支。它等价于没有登录，但 SecurityContext 里明确是 anonymousUser，方便对 401/403 做断言，也不会误用上一条用例残留的登录态。",
+      "mainstream": "验证未登录访问的用例主流用它，明确设置匿名身份后断言 401/403；同一测试类里和 @WithMockUser 混用时，最好按方法逐个声明，避免继承的登录态干扰。",
       "keyPoints": [
         "把 SecurityContext 设置为匿名用户 anonymousUser",
         "用于断言未登录访问 401 或 403",
@@ -2763,11 +2817,12 @@
       "subcategory": "方法安全",
       "package": "org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity",
       "level": "进阶",
-      "since": "Spring Security 3.0",
+      "since": "Spring Security 3.2",
       "tagline": "旧版开启方法级安全的开关",
-      "plain": "老版本开启方法级安全的配置注解，Spring Security 6 / Boot 3 已废弃，新项目应改用 @EnableMethodSecurity。它通过 prePostEnabled、securedEnabled、jsr250Enabled 三个开关分别启用 @PreAuthorize、@Secured、@RolesAllowed，并用 mode、order、proxyTargetClass 控制代理行为。",
+      "plain": "老版本开启方法级安全的配置注解，Spring Security 5.6 起标记废弃，新项目应改用 @EnableMethodSecurity。它用 prePostEnabled、securedEnabled、jsr250Enabled 分别启用 @PreAuthorize、@Secured、@RolesAllowed，并用 mode、order、proxyTargetClass 控制代理行为。",
+      "mainstream": "@EnableGlobalMethodSecurity 已废弃，主流和迁移写法都是 @EnableMethodSecurity，prePostEnabled 默认就为 true；升级时把它机械替换掉即可，老项目里仍能看到它配合 prePostEnabled = true 的写法。",
       "keyPoints": [
-        "Boot 3 / Spring Security 6 已废弃，推荐 @EnableMethodSecurity",
+        "Spring Security 5.6 起废弃，推荐 @EnableMethodSecurity",
         "prePostEnabled、securedEnabled、jsr250Enabled 分别启用三类注解",
         "三个开关默认都是 false，不写等于没开启",
         "只有被 Spring 代理的 Bean 方法才生效，同类自调用不触发"
@@ -2810,8 +2865,8 @@
           "desc": "是否使用 CGLIB 类代理"
         }
       ],
-      "exampleTitle": "老项目的写法与迁移后的写法",
-      "example": "package com.example.demo.security;\n\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;\nimport org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;\n\n// 旧写法：Boot 3 / Spring Security 6 已废弃，仅用于兼容老项目\n@Configuration\n@EnableGlobalMethodSecurity(prePostEnabled = true, securedEnabled = true)\nclass LegacyMethodSecurityConfig {\n}\n\n// 新写法：直接换成 @EnableMethodSecurity，默认就启用 @PreAuthorize\n@Configuration\n@EnableMethodSecurity\nclass MethodSecurityConfig {\n}",
+      "exampleTitle": "用 @EnableMethodSecurity 开启方法级鉴权（官方替代写法）",
+      "example": "package com.example.demo.security;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.security.access.prepost.PreAuthorize;\nimport org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;\nimport org.springframework.stereotype.Service;\n@Configuration\n@EnableMethodSecurity // Security 6 起默认启用 @PreAuthorize / @PostAuthorize\nclass MethodSecurityConfig {\n    // 需要 @Secured 或 JSR-250 时再显式打开 securedEnabled / jsr250Enabled\n}\n@Service\nclass OrderService {\n    // 方法级鉴权：只允许 ADMIN 调用\n    @PreAuthorize(\"hasRole('ADMIN')\")\n    void cancel(Long orderId) {\n        // 业务逻辑：取消订单\n    }\n}",
       "notes": [
         "升级到 Boot 3 时把 @EnableGlobalMethodSecurity(prePostEnabled = true) 换成 @EnableMethodSecurity 即可，后者默认启用 pre/post 注解。",
         "该注解在 Spring Security 6 中标记为 @Deprecated，仍能用但会告警，新代码不要再用。",
@@ -2823,7 +2878,7 @@
         "@Secured",
         "@RolesAllowed"
       ],
-      "versionNote": "Spring Security 6 / Boot 3 起废弃，改用 @EnableMethodSecurity",
+      "versionNote": "Spring Security 5.6 起标记 @Deprecated（推荐 @EnableMethodSecurity）；Security 6 中仍保留，Boot 3 新项目不应再用。",
       "docs": [
         {
           "label": "Spring Security 参考：Method Security",

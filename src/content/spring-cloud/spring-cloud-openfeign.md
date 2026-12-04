@@ -167,3 +167,4 @@ OpenFeign 的工作发生在启动期和调用期两段。启动期，`@EnableFe
 - **现象**：网络超时重发后，服务端出现两条重复订单。**原因**：给非幂等的写操作打开了重试。**修法**：只对查询开重试，写操作改用幂等键或业务去重。
 - **现象**：Feign 配置类一加 `@Configuration` 又被组件扫描到，所有客户端都带上了鉴权头。**原因**：配置类进了主容器，变成全局生效。**修法**：把它移出 `@SpringBootApplication` 的扫描路径，只通过 `configuration` 属性引用。
 - **现象**：调了 `loggerLevel: headers`，日志里却什么都没有。**原因**：Feign 的 logger 对应接口全限定名，其日志级别没调成 DEBUG。**修法**：同时设置 `logging.level.<接口全限定名>=DEBUG`，且只在排查时临时打开。
+- **现象**：下游返回 4xx/5xx 时调用方直接抛 `feign.FeignException$NotFound: [404] during [GET] to [http://...]` 这类异常，业务层拿到的是框架异常。**原因**：Feign 默认把非 2xx 包装成 `FeignException`，没有配置解码。**修法**：实现 `ErrorDecoder` 把状态码映射成业务异常，或对特定接口声明 `Response` 返回值自行判状态。

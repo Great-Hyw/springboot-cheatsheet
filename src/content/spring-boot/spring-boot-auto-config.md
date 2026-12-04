@@ -32,7 +32,7 @@ related:
 | `spring.main.allow-bean-definition-overriding` | false | 允许同名 Bean 定义覆盖 | 自动配置普遍带 `@ConditionalOnMissingBean`，一般不用开 |
 | `debug` | false | 打开调试日志并打印条件评估报告 | 等价于 `--debug` 启动参数；报告分 Positive / Negative matches |
 | `management.endpoints.web.exposure.include` | health | 通过 HTTP 暴露的 Actuator 端点 | 要在线看条件报告，先把 conditions 加进来 |
-| `management.endpoint.conditions.access` | unrestricted | conditions 端点的访问级别 | 设 none 时端点直接不注册，配合 Security 收紧 |
+| `management.endpoint.conditions.access` | 未显式设置（默认 unrestricted） | conditions 端点的访问级别 | 设 none 时端点直接不注册，read-only 只读，配合 Security 收紧 |
 | `@AutoConfiguration(after)` | 无 | 声明当前自动配置在指定类之后解析 | Boot 3 用它取代 `@Configuration` 加 `@AutoConfigureAfter` |
 | `@ConditionalOnClass` | 无 | classpath 存在指定类时才生效 | 类级条件，缺依赖时整块配置直接跳过 |
 | `@ConditionalOnMissingBean` | 无 | 容器里没有同类型 Bean 时才注册 | 给用户自定义让路，自动配置的默认实现全靠它 |
@@ -141,3 +141,4 @@ management.endpoint.conditions.access=read-only
 - **现象**：`spring.autoconfigure.exclude` 写了类名，启动却报找不到类。**原因**：属性值要求全限定类名，写成简单类名或带空格都会解析失败，而且属性方式绑定时不校验类是否存在。**修法**：改成 `org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration` 这种全名，或者改用启动类 `exclude = Xxx.class` 让编译器检查。
 - **现象**：自定义 starter 在 Boot 3 项目里完全不生效。**原因**：仍然沿用 Boot 2 的 `spring.factories` 注册方式，Boot 3 只读 imports 文件。**修法**：把文件挪到 `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`，并给类加 `@AutoConfiguration`。
 - **现象**：用户自己定义的 Bean 被覆盖，运行行为变得莫名其妙。**原因**：自动配置类的 `@Bean` 没写 `@ConditionalOnMissingBean`，或自动配置的排序让它在用户配置之后解析。**修法**：给默认实现的 `@Bean` 补上 `@ConditionalOnMissingBean`，并用 `@AutoConfiguration(after)` 明确先后。
+- **现象**：自动配置类加载时抛 `NoClassDefFoundError`，指向某个可选依赖的类。**原因**：依赖在编译期存在、运行期被 provided 作用域排除或被裁剪打包，类路径条件通过而真正实例化时类缺失。**修法**：把依赖声明为 runtime/compile，或把使用点收进条件内部；先用 `debug` 报告确认失败的是哪个自动配置类。

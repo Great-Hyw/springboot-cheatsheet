@@ -179,3 +179,4 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 - **现象**：`@Query` 写的 update 执行完数据没变。**原因**：忘了 `@Modifying`，或者方法不在事务里，语句被当成查询执行。**修法**：补 `@Modifying` 并在方法或调用方加 `@Transactional`，同时用 `clearAutomatically` 清理旧实体。
 - **现象**：事务外访问订单明细集合抛 `LazyInitializationException`。**原因**：`EntityManager` 已关闭，代理拿不到会话。**修法**：事务内取完数据转成 DTO 返回，或查询时用 `@EntityGraph`/`join fetch` 提前抓取，别直接把关联改成 `EAGER`。
 - **现象**：用派生查询传 null 想做「可选过滤」，结果一条都查不到。**原因**：null 被当成 `IS NULL` 条件而不是忽略条件。**修法**：改 `Specification` 动态拼条件，或在业务层按参数分支调用不同方法。
+- **现象**：重复用户名保存时接口 500，堆栈顶部是 `DataIntegrityViolationException`，根因是数据库唯一约束冲突。**原因**：唯一索引拦截了重复插入，Spring 把驱动异常统一包装成数据完整性异常。**修法**：在全局异常处理器里把它映射成 409 并给出业务文案；能预判的冲突先做存在性校验，但唯一索引仍是最后防线。

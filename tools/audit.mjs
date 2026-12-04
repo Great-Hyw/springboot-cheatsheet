@@ -70,7 +70,7 @@ const opts = {
 /* ------------------------------------------------------------------ */
 /* 常量                                                                */
 /* ------------------------------------------------------------------ */
-const ANNOTATION_CATEGORIES = new Set(['core', 'aop', 'web', 'validation', 'data', 'async', 'boot', 'test', 'security'])
+const ANNOTATION_CATEGORIES = new Set(['core', 'aop', 'web', 'validation', 'data', 'async', 'boot', 'test', 'security', 'json'])
 const KNOWLEDGE_CATEGORIES = new Set(['principle', 'web', 'data', 'boot', 'test', 'engineering', 'migration'])
 const LEVELS = new Set(['入门', '进阶'])
 const EXPECTED_FILES = {
@@ -78,6 +78,7 @@ const EXPECTED_FILES = {
   'annotations-web.json': 'content-web',
   'annotations-data.json': 'content-data',
   'annotations-boot.json': 'content-boot',
+  'annotations-json.json': 'content-json',
   'knowledge-a.json': 'knowledge-a',
   'knowledge-b.json': 'knowledge-b',
 }
@@ -98,6 +99,8 @@ const URL_ALLOWLIST = [
       // version-migration 文章需要引用 Boot 4.0 的官方 system requirements 作为版本差异依据
       '/spring-boot/4.0/',
       '/spring-security/reference/',
+      // Security 官方 API Javadoc（6.x 站点仍挂在 /site/docs/ 下，属官方文档域）
+      '/spring-security/site/docs/',
       // Spring Data / Batch / Integration 等都在 docs.spring.io 官方域下，且 task-3 明确要求引用 Spring Data 文档
       '/spring-data/',
       '/spring-batch/',
@@ -108,6 +111,8 @@ const URL_ALLOWLIST = [
   { host: 'mybatis.org', label: 'MyBatis', prefixes: ['/'] },
   { host: 'hibernate.org', label: 'Hibernate', prefixes: ['/'] },
   { host: 'github.com', label: 'Spring 项目仓库', prefixes: ['/spring-projects/'] },
+  { host: 'javadoc.io', label: 'javadoc.io 官方 API 文档', prefixes: ['/doc/com.fasterxml.jackson'] },
+  { host: 'fasterxml.github.io', label: 'Jackson 官方 Javadoc', prefixes: ['/'] },
 ]
 
 /** JDK 自带注解（不必在依赖索引里） */

@@ -1,8 +1,8 @@
 # 实战专题自动审计报告
 
-- 生成时间：2026-11-26T15:29:36.596Z（2026/11/26 23:29:36）
+- 生成时间：2026-12-03T11:05:43.735Z（2026/12/3 19:05:43）
 - 数据目录：`src/data`
-- 结论：**pass**（错误 0 / 存疑 0 / 建议 2）
+- 结论：**review-warnings**（错误 0 / 存疑 6 / 建议 1）
 - 条目：37（4/4 文件已落盘）
 
 ## 文件
@@ -18,8 +18,13 @@
 
 | 级别 | code | 位置 | 描述 |
 | --- | --- | --- | --- |
-| info | ANSWER_SENTENCE_COUNT | topics-interview.json / interview-mvc-request-flow | topics-interview.json items[5]: 「一句话答案」句数 1（规范 2–4 句左右，1 句=1 标点） |
 | info | ANSWER_SENTENCE_COUNT | topics-interview.json / interview-filter-interceptor | topics-interview.json items[9]: 「一句话答案」句数 1（规范 2–4 句左右，1 句=1 标点） |
+| warning | UNKNOWN_TOPIC_FILE | topics-java-a.json | 发现未在规范内的专题文件：topics-java-a.json |
+| warning | UNKNOWN_TOPIC_FILE | topics-java-b.json | 发现未在规范内的专题文件：topics-java-b.json |
+| warning | UNKNOWN_TOPIC_FILE | topics-project-a.json | 发现未在规范内的专题文件：topics-project-a.json |
+| warning | UNKNOWN_TOPIC_FILE | topics-project-b.json | 发现未在规范内的专题文件：topics-project-b.json |
+| warning | UNKNOWN_TOPIC_FILE | topics-structure-a.json | 发现未在规范内的专题文件：topics-structure-a.json |
+| warning | UNKNOWN_TOPIC_FILE | topics-structure-b.json | 发现未在规范内的专题文件：topics-structure-b.json |
 
 ## 人工抽查计划（40%，每块≥3 篇）
 

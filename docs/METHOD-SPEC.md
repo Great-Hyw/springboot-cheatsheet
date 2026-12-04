@@ -1,5 +1,7 @@
 # Spring 常用类与方法速查规范（METHOD-SPEC）
 
+> 发布前同时遵守[全站内容发布门槛（§1.1）](./CONTENT-SPEC.md#publication-gate)；本文规定本模块的数据格式、示例结构和专项校验。
+
 > 本文件是「常用 API」模块（站点导航名：**Spring 常用类与方法**，module id `methods`）的唯一内容契约。
 > 目标：把日常写 Spring Boot 时真正会调用到的类与方法整理成可查、可抄、可验证的速查表；签名一律以真实 Spring Boot 3.5.16 依赖里的 class 文件为准，不允许凭印象写方法名、参数或返回类型。
 > 与 `docs/TOPIC-SPEC.md`、`docs/PROJECT-SPEC.md`、`docs/SQL-SPEC.md` 同级，互不覆盖。
@@ -24,7 +26,7 @@
 | 3 | `http-status` | `org.springframework.http.HttpStatus` | web | 入门 | 常量 `OK` / `CREATED` / `NO_CONTENT` / `BAD_REQUEST` / `NOT_FOUND` / `CONFLICT`；`value` / `valueOf` / `is2xxSuccessful` / `is4xxClientError` / `is5xxServerError` |
 | 4 | `media-type` | `org.springframework.http.MediaType` | web | 入门 | 常量 `APPLICATION_JSON` / `APPLICATION_JSON_VALUE` / `TEXT_PLAIN` / `MULTIPART_FORM_DATA`；`parseMediaType` / `includes` / `isCompatibleWith` |
 | 5 | `problem-detail` | `org.springframework.http.ProblemDetail` | web | 入门 | `forStatus` / `forStatusAndDetail` / `setTitle` / `setDetail` / `setProperty` / `setInstance` / `getDetail` |
-| 6 | `response-entity-exception-handler` | `org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler` | web | 进阶 | `@ExceptionHandler` 覆写点、`handleExceptionInternal` / `createResponseEntity`（以 javap 为准）、`ErrorResponse` 的关系 |
+| 6 | `response-entity-exception-handler` | `org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler` | web | 进阶 | `handleExceptionInternal` / `createResponseEntity` / `handleHttpMessageNotReadable`（以 javap 为准）、`ErrorResponse` 的关系；`@ExceptionHandler` 用法只在 example 出现 |
 | 7 | `uri-components-builder` | `org.springframework.web.util.UriComponentsBuilder` | web | 入门 | `fromPath` / `fromUriString` / `path` / `queryParam` / `build` / `expand` / `encode` / `toUriString` |
 | 8 | `rest-client` | `org.springframework.web.client.RestClient` | client | 入门 | `create` / `builder` / `baseUrl` / `defaultHeader` / `get` / `post` / `retrieve` / `body` / `exchange` / `onStatus` |
 | 9 | `rest-template` | `org.springframework.web.client.RestTemplate` | client | 入门 | `getForObject` / `getForEntity` / `postForObject` / `postForEntity` / `put` / `delete` / `exchange` / `setErrorHandler` |
@@ -32,9 +34,9 @@
 | 11 | `jdbc-template` | `org.springframework.jdbc.core.JdbcTemplate` | data | 入门 | `queryForObject` / `query` / `queryForList` / `update` / `batchUpdate` / `execute` |
 | 12 | `jpa-repository` | `org.springframework.data.jpa.repository.JpaRepository` | data | 入门 | `save` / `saveAll` / `findById` / `findAll` / `existsById` / `count` / `deleteById` / `deleteAll` |
 | 13 | `pageable-page` | `org.springframework.data.domain.Pageable` | data | 入门 | `PageRequest.of`、`Page.getContent` / `getTotalElements` / `getTotalPages` / `getNumber` / `getSize`、`Sort.by` / `Sort.unsorted` |
-| 14 | `jpa-specification` | `org.springframework.data.jpa.domain.Specification` | data | 进阶 | `where` / `allOf` / `anyOf` / `and` / `or` / `not`；`JpaSpecificationExecutor.findAll(Specification, Pageable)` |
+| 14 | `jpa-specification` | `org.springframework.data.jpa.domain.Specification` | data | 进阶 | `allOf` / `anyOf` / `and` / `or` / `not`；`JpaSpecificationExecutor.findAll(Specification, Pageable)`（`where` 已 forRemoval，不收录） |
 | 15 | `transaction-template` | `org.springframework.transaction.support.TransactionTemplate` | data | 进阶 | `execute` / `executeWithoutResult` / `setPropagationBehavior` / `setTimeout` |
-| 16 | `application-event-publisher` | `org.springframework.context.ApplicationEventPublisher` | core | 入门 | `publishEvent(Object)` / `publishEvent(ApplicationEvent)`；`@EventListener` / `@TransactionalEventListener` 的 phase 值 |
+| 16 | `application-event-publisher` | `org.springframework.context.ApplicationEventPublisher` | core | 入门 | `publishEvent(Object)` / `publishEvent(ApplicationEvent)`（该类只有这两个公开方法，允许 2 条；`@EventListener` / `@TransactionalEventListener` 的 phase 值放 example） |
 | 17 | `environment` | `org.springframework.core.env.Environment` | core | 入门 | `getProperty` / `getRequiredProperty` / `getProperty(key, Class)` / `getActiveProfiles` / `matchesProfiles`（`acceptsProfiles(String...)` 自 5.1 废弃，不推荐） |
 | 18 | `object-provider` | `org.springframework.beans.factory.ObjectProvider` | core | 进阶 | `getIfAvailable` / `getIfUnique` / `getObject` / `orderedStream` / `stream` |
 | 19 | `binding-result` | `org.springframework.validation.BindingResult` | validation | 入门 | `hasErrors` / `getErrorCount` / `getFieldError` / `getFieldErrors` / `getGlobalErrors` / `getAllErrors` / `rejectValue`（Errors 接口） |
@@ -42,9 +44,9 @@
 | 21 | `mock-mvc` | `org.springframework.test.web.servlet.MockMvc` | test | 入门 | `perform` / `get` / `post` / `put` / `patch` / `delete` / `andExpect` / `andDo` / `andReturn` |
 | 22 | `test-rest-template` | `org.springframework.boot.test.web.client.TestRestTemplate` | test | 入门 | `getForEntity` / `postForObject` / `exchange` / `getRootUri` / `getRestTemplate` |
 | 23 | `assert` | `org.springframework.util.Assert` | util | 入门 | `notNull` / `hasText` / `hasLength` / `notEmpty` / `isTrue` / `state` |
-| 24 | `string-utils` | `org.springframework.util.StringUtils` | util | 入门 | `hasText` / `hasLength` / `collectionToDelimitedString` / `tokenizeToStringArray`（`trimWhitespace` 自 6.0 废弃，改用 `String#strip()`，仅可标注说明） |
+| 24 | `string-utils` | `org.springframework.util.StringUtils` | util | 入门 | `hasText` / `hasLength` / `collectionToDelimitedString` / `tokenizeToStringArray`（`trimWhitespace` 自 6.0 起废弃，改用 JDK `String#strip()`，不收录） |
 
-> 上表的行是**最小覆盖集**，可以多写，但不能少。每条 `methods` 数组 3–8 项，优先列「高频、易混、有返回值语义」的方法；不要为了凑数把 Object 继承来的方法写进来。
+> 上表的行是**最小覆盖集**，可以多写，但不能少。每条 `methods` 数组 2–10 项：只有两个公开方法的 API（如 `ApplicationEventPublisher`）允许 2 项，不要求凑数；同一条 `signature` 只写一个方法，不把两个方法合并成一行。优先列「高频、易混、有返回值语义」的方法；不要为了凑数把 Object 继承来的方法写进来。
 
 ## 3. JSON 结构（`src/data/methods.json`）
 
@@ -101,7 +103,7 @@
 - 签名必须来自真实 class 文件：`javap -classpath <jar> <fqcn>` 或官方 Javadoc，不得把接口方法记到实现类上、不得把 `WebClient` 的方法记到 `RestClient` 上。
 - `ResponseEntity`/`ProblemDetail`/`MockMvc` 这类「链式调用」类，示例要能顺着链写到 `build()`/`andExpect(...)` 收尾。
 - 不要写成注解大全：本模块讲「类与方法怎么调」，注解本身归 `annotations` 模块；两者不互相搬运。
-- 不要写已废弃 API（`WebSecurityConfigurerAdapter`、`RestTemplateBuilder` 中已移除的方法等）作主推；若必须提，标注 `@Deprecated` 与替代品。
+- 不收录取已废弃/已移除 API（`WebSecurityConfigurerAdapter`、`@Deprecated(forRemoval=true)` 的 `Specification.where`、`StringUtils.trimWhitespace` 等）；替代写法放 pitfalls / example，不写进 methods 签名。
 - 不写「某公司内部规范」「全网最全」这类不可证实话术。
 
 ## 4. 证据要求（写作者必须自己跑）
@@ -120,7 +122,7 @@
 ## 6. 验收清单（Lead / QA 用）
 
 - [ ] `src/data/methods.json` 24 条，id、顺序、分组与第 2 节一致
-- [ ] 每篇 methods 3–8 条，signature 能在 javap 输出里找到；example 编译过
+- [ ] 每篇 methods 2–10 条（2 条仅限只有两个公开方法的 API），signature 能在 javap 输出里找到；example 编译过
 - [ ] 每个 fqcn 真实存在，前缀 `org.springframework.`，`since` 有出处
 - [ ] sources 域名白名单、1–3 条、非首页
 - [ ] `node scripts/validate-methods.mjs` 0 错误

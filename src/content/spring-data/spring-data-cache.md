@@ -189,3 +189,4 @@ spring:
 - **现象**：不同业务的缓存互相覆盖，A 接口拿到了 B 的结果。**原因**：共用同一个 cache 名，key 只用了 id，不同实体撞在一起。**修法**：cache 名按业务拆开，key 里带上实体类型或业务前缀，必要时自定义 `KeyGenerator`。
 - **现象**：内存占用随运行时间一路上涨，最后频繁 Full GC。**原因**：用了 `ConcurrentMapCacheManager` 又没设容量和过期，进程内 Map 只增不减。**修法**：换 Caffeine 并配置 `maximumSize`、`expireAfterWrite`，或改用 Redis 集中缓存。
 - **现象**：多实例部署后热点接口还是把数据库打满，`sync = true` 看起来没起作用。**原因**：`sync` 只是 JVM 内的锁，实例之间不互斥。**修法**：改用 Redis 实现的分布式互斥重建，或逻辑过期加异步刷新。
+- **现象**：上线后部分读接口报 500，堆栈里有 `org.springframework.data.redis.serializer.SerializationException: Cannot deserialize`。**原因**：序列化器换了（如 JDK 改 JSON），但 Redis 里还留旧格式的 key。**修法**：发版前清理或迁移旧 key，过渡期双读兼容；序列化格式要在团队内约定后固定下来。

@@ -31,7 +31,7 @@ related:
 | `@Transactional(noRollbackFor)` | 空 | 指定异常不回滚 | 用于「失败也要留痕」的补偿逻辑 |
 | `@Transactional(propagation)` | REQUIRED | 事务传播行为 | REQUIRES_NEW 会挂起外层事务另开一个 |
 | `@Transactional(readOnly)` | false | 声明只读事务 | 给查询方法加，能提示数据库走只读优化 |
-| `@Transactional(timeout)` | -1（不超时） | 事务超时秒数 | 超时会抛异常并回滚 |
+| `@Transactional(timeout)` | -1（沿用底层默认超时） | 事务超时秒数 | 超时会抛异常并回滚 |
 | `@Transactional(isolation)` | DEFAULT | 隔离级别 | 一般交给数据库默认，特殊场景才覆盖 |
 | `spring.transaction.default-timeout` | 无（不设置） | 全局默认事务超时 | 只对没显式写 timeout 的注解生效 |
 | `spring.transaction.rollback-on-commit-failure` | 无（不设置） | 提交失败时是否回滚 | 少数数据库驱动需要打开 |
@@ -200,3 +200,4 @@ spring:
 - **自调用不生效**：现象是方法 A 调方法 B，B 的 `@Transactional` 没起作用。原因是同类 this 调用绕过了代理；修法是把 B 拆到独立 Bean，或通过注入的代理调用。
 - **private/final 方法注解无效**：现象是注解写了却没有任何事务。原因是代理无法重写 private 与 final 方法；修法是改成 public 非 final 方法，把事务边界放在能被代理的方法上。
 - **传播行为用错导致数据不一致**：现象是内层失败外层也回滚，或反过来该保留的记录丢了。原因是用 REQUIRED 处理需要独立提交的逻辑，或 REQUIRES_NEW 与连接池配合不当；修法是按业务边界选传播行为，日志类用 REQUIRES_NEW 并确认连接池余量。
+- **内层已标记回滚、外层提交时报 UnexpectedRollbackException**：现象是外层方法没抛异常却收到 `UnexpectedRollbackException: Transaction rolled back because it has been marked as rollback-only`。原因是内层 REQUIRED 加入同一事务并标记 rollback-only，外层捕获内层异常后继续走提交；修法是让内层用 REQUIRES_NEW 独立提交，或外层重新抛出异常、不做吞异常提交。

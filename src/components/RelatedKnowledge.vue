@@ -1,13 +1,13 @@
 <script setup>
 /**
- * 关联知识卡片区（「关联知识」/「相关专题」）。
+ * 关联知识（topic）/ 相关专题（knowledge）。
  *
- * 数据来源有两种调用方式：
- * 1) 文章详情页：传 article（专题文章对象，内部读 article.related，并排除自身）；
+ * 数据来源两种调用方式，props 与知识库页保持一致：
+ * 1) 文章详情页：传 article（内部读 article.related，并排除自身）；
  * 2) 知识库详情页 / 其它页面：传 refs（形如 ['spring-core/spring-ioc-di', ...]）。
  *
- * 解析统一交给 src/data/topics.js 的 resolveRelated（它负责丢弃不存在的引用），
- * 组件里不写死任何文章 id，数据在哪一层维护、这里就只负责渲染。
+ * 解析统一交给 src/data/topics.js 的 resolveRelated（负责丢弃不存在的引用），
+ * 组件里不写死任何文章 id；类型色只用于 6px 圆点，不做彩色底。
  */
 import { computed } from 'vue'
 import { getKnowledge, knowledgeCategory } from '../data'
@@ -38,7 +38,7 @@ const items = computed(() => {
     .slice(0, max)
     .map((card) => {
       if (card.kind !== 'knowledge') return card
-      // resolveRelated 对知识库引用只给到 id，这里补真实标题 / 摘要 / 分类，避免卡片显示裸 id
+      // resolveRelated 对知识库引用只给到 id，这里补真实标题 / 摘要 / 分类，避免显示裸 id
       const id = card.key.slice(card.key.indexOf('/') + 1)
       const item = getKnowledge(id)
       if (!item) return card
@@ -70,7 +70,7 @@ const copy = computed(() =>
       },
 )
 
-const accentColor = computed(() => props.accent || props.article?.color || '#3f7a1f')
+const accentColor = computed(() => props.accent || props.article?.color || 'var(--accent)')
 
 function cardLabel(card) {
   if (card.kind === 'knowledge') {
@@ -88,36 +88,37 @@ function cardLabel(card) {
     :style="{ '--rk-accent': accentColor }"
     aria-labelledby="rk-title"
   >
-    <header class="rk-head">
-      <div class="rk-head__text">
-        <p class="rk-eyebrow">{{ copy.eyebrow }}</p>
-        <h2 id="rk-title" class="rk-title">{{ copy.title }}</h2>
-        <p class="rk-desc">{{ copy.desc }}</p>
+    <header class="related-knowledge__head">
+      <div class="related-knowledge__head-text">
+        <p class="related-knowledge__eyebrow">{{ copy.eyebrow }}</p>
+        <h2 id="rk-title" class="related-knowledge__title">{{ copy.title }}</h2>
+        <p class="related-knowledge__desc">{{ copy.desc }}</p>
       </div>
-      <span class="rk-count">{{ items.length }} 条</span>
+      <span class="related-knowledge__count">{{ items.length }} 条</span>
     </header>
 
-    <div class="rk-grid">
-      <RouterLink
-        v-for="card in items"
-        :key="card.key"
-        class="rk-card"
-        :to="card.to"
-        :style="{ '--rk-card-accent': card.color }"
-      >
-        <span class="rk-card__bar" aria-hidden="true"></span>
-        <div class="rk-card__top">
-          <span class="rk-card__dot" aria-hidden="true"></span>
-          <span class="rk-card__label">{{ cardLabel(card) }}</span>
-          <span class="rk-card__arrow" aria-hidden="true">→</span>
-        </div>
-        <h3 class="rk-card__title">{{ card.title }}</h3>
-        <p v-if="card.summary" class="rk-card__summary">{{ card.summary }}</p>
-        <div class="rk-card__meta">
-          <span v-if="card.level" class="rk-card__meta-item">{{ card.level }}</span>
-          <span v-if="card.readingMinutes" class="rk-card__meta-item">{{ card.readingMinutes }} 分钟</span>
-        </div>
-      </RouterLink>
-    </div>
+    <ol class="related-knowledge__list">
+      <li v-for="card in items" :key="card.key" class="related-knowledge__item">
+        <RouterLink
+          class="related-knowledge__link"
+          :to="card.to"
+          :style="{ '--rk-dot': card.color || 'var(--rk-accent)' }"
+        >
+          <span class="related-knowledge__dot" aria-hidden="true"></span>
+          <span class="related-knowledge__body">
+            <span class="related-knowledge__label">{{ cardLabel(card) }}</span>
+            <span class="related-knowledge__name">{{ card.title }}</span>
+            <span v-if="card.summary" class="related-knowledge__summary">{{ card.summary }}</span>
+          </span>
+          <span class="related-knowledge__meta">
+            <span v-if="card.level" class="related-knowledge__meta-item">{{ card.level }}</span>
+            <span v-if="card.readingMinutes" class="related-knowledge__meta-item">
+              {{ card.readingMinutes }} 分钟
+            </span>
+            <span class="related-knowledge__arrow" aria-hidden="true">→</span>
+          </span>
+        </RouterLink>
+      </li>
+    </ol>
   </section>
 </template>

@@ -11,94 +11,124 @@ import {
 const tools = computed(() =>
   COMMAND_TOOLS.map((t) => ({
     ...t,
-    modules: getToolModules(t.id),
+    modules: getToolModules(t.id).map((m) => ({
+      ...m,
+      count: commandModuleCounts.get(m.id) || 0,
+    })),
     count: commandStats.byTool[t.id] || 0,
+    featured: (featuredCommands[t.id] || []).slice(0, 4),
   })),
 )
+
+function pad(n) {
+  return String(n).padStart(2, '0')
+}
 </script>
 
 <template>
-  <div class="main-inner main-inner--wide">
-    <section class="cmd-hero">
-      <span class="eyebrow">两个独立模块 · 分开收录、分开检索</span>
-      <h1>Linux 与 Git，<br />各有一本<em>小抄</em>。</h1>
-      <p class="hero-sub">
-        Linux 系统命令和 Git 版本控制是两件事，这里也给它们两个独立入口：各查各的，不混在一起。每条写清楚「什么时候用、真实选项、能直接敲的例子、容易踩的坑」，并附官方 man / git 文档出处。
-      </p>
-      <div class="hero-stats">
-        <div class="hero-stat">
-          <strong>{{ commandStats.total }}</strong>
-          <span>条命令卡片</span>
+  <div class="page">
+    <div class="wrap">
+      <header class="page-head">
+        <p class="eyebrow">Reference · Linux / Git / cURL</p>
+        <h1 class="page-title">命令速查</h1>
+        <p class="lede">
+          Linux、Git 与 cURL 分开收录，共 {{ commandStats.total }} 条高频命令。每条给出语法、常用选项、
+          真实示例，以及「看起来能用其实会出事」的坑。
+        </p>
+        <p class="page-meta">
+          <span class="mono">{{ commandStats.total }} 条命令</span>
+          <span aria-hidden="true">/</span>
+          <span class="mono">{{ commandStats.modules }} 个模块</span>
+          <span aria-hidden="true">/</span>
+          <span class="mono">{{ COMMAND_TOOLS.length }} 个工具</span>
+        </p>
+      </header>
+
+      <div class="ref-stats">
+        <div class="ref-stat">
+          <span class="ref-stat__num">{{ commandStats.total }}</span>
+          <span class="ref-stat__label">命令总数</span>
         </div>
-        <div class="hero-stat">
-          <strong>{{ tools.length }}</strong>
-          <span>个独立模块</span>
+        <div class="ref-stat">
+          <span class="ref-stat__num">{{ commandStats.byTool.linux || 0 }}</span>
+          <span class="ref-stat__label">Linux</span>
         </div>
-        <div class="hero-stat">
-          <strong>{{ commandStats.modules }}</strong>
-          <span>组使用场景</span>
+        <div class="ref-stat">
+          <span class="ref-stat__num">{{ commandStats.byTool.git || 0 }}</span>
+          <span class="ref-stat__label">Git</span>
         </div>
-        <div class="hero-stat">
-          <strong>{{ commandStats.byTool.linux || 0 }} / {{ commandStats.byTool.git || 0 }}</strong>
-          <span>Linux / Git 条数</span>
+        <div class="ref-stat">
+          <span class="ref-stat__num">{{ commandStats.byTool.curl || 0 }}</span>
+          <span class="ref-stat__label">cURL</span>
         </div>
       </div>
-    </section>
 
-    <section v-for="tool in tools" :key="tool.id" class="section cmd-tool-section">
-      <div class="cmd-tool-head">
-        <span class="cmd-tool-badge" :style="{ background: tool.color }">{{ tool.icon }}</span>
-        <div class="cmd-tool-head__text">
-          <h2 class="section-title">
-            {{ tool.label }}
-            <small>{{ tool.count }} 条 · {{ tool.modules.length }} 个模块</small>
-          </h2>
-          <p>{{ tool.desc }}</p>
-        </div>
-        <RouterLink class="btn btn-primary cmd-tool-enter" :to="`/commands/${tool.id}`">
-          进入 {{ tool.short }} 速查 →
-        </RouterLink>
-      </div>
-
-      <div class="cmd-mod-grid">
+      <div class="ref-toolswitch">
+        <span class="ref-toolswitch__label">按工具进入</span>
         <RouterLink
-          v-for="m in tool.modules"
-          :key="m.id"
-          class="cmd-mod-card"
-          :to="{ path: `/commands/${tool.id}`, query: { module: m.id } }"
+          v-for="t in tools"
+          :key="t.id"
+          class="chip"
+          :to="`/commands/${t.id}`"
         >
-          <div class="cmd-mod-card__top">
-            <strong>{{ m.label }}</strong>
-            <span>{{ commandModuleCounts.get(m.id) || 0 }} 条</span>
-          </div>
-          <p>{{ m.desc }}</p>
+          {{ t.label }}<span class="badge">{{ t.count }}</span>
         </RouterLink>
       </div>
 
-      <div v-if="featuredCommands[tool.id].length" class="cmd-feat">
-        <p class="cmd-feat__label">新手最常用</p>
-        <div class="cmd-feat__list">
-          <RouterLink
-            v-for="c in featuredCommands[tool.id]"
-            :key="c.id"
-            class="cmd-feat-card"
-            :to="`/commands/${tool.id}/${c.id}`"
-          >
-            <code>{{ c.name }}</code>
-            <span>{{ c.tagline }}</span>
+      <section
+        v-for="t in tools"
+        :key="t.id"
+        class="ref-tool"
+        :aria-labelledby="`cmd-tool-${t.id}`"
+      >
+        <header class="ref-tool__head">
+          <h2 :id="`cmd-tool-${t.id}`" class="ref-tool__title">
+            {{ t.label }}
+            <span class="ref-tool__mark">TOOL / {{ t.short.toUpperCase() }}</span>
+          </h2>
+          <span class="ref-tool__aside">{{ t.count }} 条 · {{ t.modules.length }} 个模块</span>
+        </header>
+        <p class="ref-lede">{{ t.desc }}</p>
+
+        <ol class="list list--cols ref-list-gap">
+          <li v-for="(m, i) in t.modules" :key="m.id" class="list__item cmd-mod-card">
+            <RouterLink class="list__link" :to="{ path: `/commands/${t.id}`, query: { module: m.id } }">
+              <span class="list__num">{{ pad(i + 1) }}</span>
+              <span class="list__body">
+                <span class="list__title">
+                  {{ m.label }}<span class="cmd-mod-card__mark"> · {{ m.short }}</span>
+                </span>
+                <span class="list__desc">{{ m.desc }}</span>
+              </span>
+              <span class="list__meta">{{ m.count }} 条</span>
+            </RouterLink>
+          </li>
+        </ol>
+
+        <ol v-if="t.featured.length" class="list list--tight ref-list-gap">
+          <li v-for="(c, i) in t.featured" :key="c.id" class="list__item">
+            <RouterLink class="list__link" :to="`/commands/${t.id}/${c.id}`">
+              <span class="list__num">{{ pad(i + 1) }}</span>
+              <span class="list__body">
+                <span class="list__title"><span class="cmd-card__name">{{ c.name }}</span></span>
+                <span class="list__desc">{{ c.tagline }}</span>
+              </span>
+              <span class="list__meta">{{ c.level }}</span>
+            </RouterLink>
+          </li>
+        </ol>
+
+        <div class="ref-more">
+          <RouterLink class="btn" :to="`/commands/${t.id}`">
+            全部 {{ t.count }} 条 {{ t.short }} 命令 →
           </RouterLink>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="section" style="margin-bottom: 0">
-      <div class="trust-banner trust-banner--cmd">
-        <strong>两个模块，边界写死</strong>
-        <p>
-          Linux 文件只收 Linux 系统命令，Git 文件只收 Git 命令；模块 id、条目 id、相关推荐都带各自前缀，页面也分成两个入口。参数和示例都对照官方文档写过，再由独立核查员复核，不把两边的写法混在一起。
-        </p>
-        <RouterLink to="/about">看核查方法 →</RouterLink>
-      </div>
-    </section>
+      <p class="ref-note">
+        示例默认在 bash 下执行；涉及权限、磁盘与强制推送的命令会额外标出风险。
+        拿不准影响范围时，先用 --dry-run、-n 或 man 翻一眼再加参数。
+      </p>
+    </div>
   </div>
 </template>

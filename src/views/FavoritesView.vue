@@ -8,80 +8,83 @@ const tab = ref('annotation')
 
 const anns = computed(() => favAnnotations.value.map((id) => getAnnotation(id)).filter(Boolean))
 const kns = computed(() => favKnowledge.value.map((id) => getKnowledge(id)).filter(Boolean))
-
-const tabCount = computed(() => (tab.value === 'annotation' ? anns.value.length : kns.value.length))
 const total = computed(() => anns.value.length + kns.value.length)
-
-function remove(type, id) {
-  toggleFav(type, id)
-}
+const list = computed(() => (tab.value === 'annotation' ? anns.value : kns.value))
 </script>
 
 <template>
-  <div class="main-inner">
-    <div class="page-head">
-      <span class="eyebrow">Favorites</span>
-      <h1 class="page-title">我的收藏</h1>
-      <p class="page-desc">收藏只保存在当前浏览器的 localStorage 里，不上传任何服务器。换设备或清缓存会丢失。</p>
-    </div>
+  <div class="page">
+    <div class="wrap">
+      <header class="page-head">
+        <p class="eyebrow">Favorites / 收藏</p>
+        <h1 class="page-title">留着以后再看。</h1>
+        <p class="deck">收藏只存在当前浏览器的 localStorage 里，不上传服务器。换设备或清缓存会丢失。</p>
+        <p class="page-meta mono">{{ total }} 条收藏</p>
+      </header>
 
-    <div v-if="total" class="fav-tabs" role="tablist">
-      <button
-        class="filter-chip"
-        :class="{ active: tab === 'annotation' }"
-        type="button"
-        role="tab"
-        :aria-selected="tab === 'annotation'"
-        @click="tab = 'annotation'"
-      >
-        注解 {{ anns.length }}
-      </button>
-      <button
-        class="filter-chip"
-        :class="{ active: tab === 'knowledge' }"
-        type="button"
-        role="tab"
-        :aria-selected="tab === 'knowledge'"
-        @click="tab = 'knowledge'"
-      >
-        知识 {{ kns.length }}
-      </button>
-    </div>
+      <template v-if="total">
+        <nav class="chip-row" role="tablist" aria-label="收藏类型">
+          <button class="chip" :class="{ 'is-active': tab === 'annotation' }" type="button" role="tab" :aria-selected="tab === 'annotation'" @click="tab = 'annotation'">
+            注解 <span class="mono">{{ anns.length }}</span>
+          </button>
+          <button class="chip" :class="{ 'is-active': tab === 'knowledge' }" type="button" role="tab" :aria-selected="tab === 'knowledge'" @click="tab = 'knowledge'">
+            知识 <span class="mono">{{ kns.length }}</span>
+          </button>
+        </nav>
 
-    <template v-if="total">
-      <div v-if="tab === 'annotation'" class="fav-list">
-        <div v-for="a in anns" :key="a.id" class="fav-row">
-          <RouterLink class="fav-row__main" :to="`/annotations/${a.id}`">
-            <strong>{{ a.name }}</strong>
-            <span>{{ a.tagline }}</span>
-          </RouterLink>
-          <button class="fav-remove" type="button" @click="remove('annotation', a.id)">移除</button>
+        <template v-if="tab === 'annotation'">
+          <ol v-if="anns.length" class="list list--index">
+            <li v-for="(a, i) in anns" :key="a.id" class="list__item fav-row">
+              <RouterLink class="list__link" :to="`/annotations/${a.id}`">
+                <span class="list__num mono">{{ String(i + 1).padStart(2, '0') }}</span>
+                <span class="list__body">
+                  <span class="list__title">{{ a.name }}</span>
+                  <span class="list__desc">{{ a.tagline }}</span>
+                </span>
+                <span class="list__arrow" aria-hidden="true">→</span>
+              </RouterLink>
+              <button class="fav-remove" type="button" aria-label="移除收藏" @click="toggleFav('annotation', a.id)">移除</button>
+            </li>
+          </ol>
+          <div v-else class="empty">
+            <h2>还没有收藏注解</h2>
+            <p>在注解详情页点右上角「收藏」即可。</p>
+            <RouterLink class="btn btn--primary" to="/annotations">去逛逛注解</RouterLink>
+          </div>
+        </template>
+
+        <template v-else>
+          <ol v-if="kns.length" class="list list--index">
+            <li v-for="(k, i) in kns" :key="k.id" class="list__item fav-row">
+              <RouterLink class="list__link" :to="`/knowledge/${k.id}`">
+                <span class="list__num mono">{{ String(i + 1).padStart(2, '0') }}</span>
+                <span class="list__body">
+                  <span class="list__title">{{ k.title }}</span>
+                  <span class="list__desc">{{ k.summary }}</span>
+                  <span class="list__meta mono">{{ knowledgeCategory(k.category).label }} · {{ k.readingMinutes }} 分钟 · {{ k.level }}</span>
+                </span>
+                <span class="list__arrow" aria-hidden="true">→</span>
+              </RouterLink>
+              <button class="fav-remove" type="button" aria-label="移除收藏" @click="toggleFav('knowledge', k.id)">移除</button>
+            </li>
+          </ol>
+          <div v-else class="empty">
+            <h2>还没有收藏文章</h2>
+            <p>在知识文章页点右上角「收藏」即可。</p>
+            <RouterLink class="btn btn--primary" to="/knowledge">去读知识库</RouterLink>
+          </div>
+        </template>
+      </template>
+
+      <div v-else class="empty">
+        <p class="mono">EMPTY</p>
+        <h2>收藏夹是空的</h2>
+        <p>在任意注解详情页或知识文章页点「收藏」，之后就能从这里快速找到。</p>
+        <div class="empty__actions">
+          <RouterLink class="btn btn--primary" to="/annotations">去逛逛注解</RouterLink>
+          <RouterLink class="btn btn--ghost" to="/knowledge">去读知识库</RouterLink>
         </div>
-        <div v-if="!anns.length" class="empty-mini">还没有收藏注解。在注解详情页点右上角「收藏」即可。</div>
-      </div>
-
-      <div v-else class="fav-list">
-        <div v-for="k in kns" :key="k.id" class="fav-row">
-          <RouterLink class="fav-row__main" :to="`/knowledge/${k.id}`">
-            <strong>{{ k.title }}</strong>
-            <span>{{ knowledgeCategory(k.category).label }} · {{ k.readingMinutes }} 分钟 · {{ k.summary }}</span>
-          </RouterLink>
-          <button class="fav-remove" type="button" @click="remove('knowledge', k.id)">移除</button>
-        </div>
-        <div v-if="!kns.length" class="empty-mini">还没有收藏文章。在知识文章页点右上角「收藏」即可。</div>
-      </div>
-    </template>
-
-    <div v-else class="empty-state">
-      <span class="empty-icon">⭐</span>
-      <h3>收藏夹是空的</h3>
-      <p>在任意注解详情页或知识文章页点「收藏」，之后就能从这里快速找到。数据只存在你自己的浏览器里。</p>
-      <div class="empty-actions">
-        <RouterLink class="btn btn-sm btn-primary" to="/annotations">去逛逛注解</RouterLink>
-        <RouterLink class="btn btn-sm" to="/knowledge">去读知识库</RouterLink>
       </div>
     </div>
-
-    <p v-if="total" class="source-note" style="margin-top: 22px">当前收藏 {{ total }} 条。清理浏览器数据会一并清除收藏。</p>
   </div>
 </template>

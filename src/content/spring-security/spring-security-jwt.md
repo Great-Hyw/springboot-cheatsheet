@@ -28,7 +28,7 @@ JWT 本身不是 Boot 的配置项，资源服务器的校验参数走 `spring.s
 | `spring.security.oauth2.resourceserver.jwt.public-key-location` | 无 | 使用本地公钥文件验签 | 完全不依赖网络，密钥轮换要自己管 |
 | `spring.security.oauth2.resourceserver.jwt.audiences` | 空（不校验） | 校验 aud 声明 | 为空时不会检查受众，多系统共用密钥时很危险 |
 | `spring.security.oauth2.resourceserver.jwt.jws-algorithms` | RS256 | 允许的签名算法 | 换算法时这里不改会一直验签失败 |
-| `spring.security.oauth2.resourceserver.jwt.principal-claim-name` | 无（取 sub） | principal 名字用哪个 claim | 想让 principal 变成自定义用户 ID 时改这里 |
+| `spring.security.oauth2.resourceserver.jwt.principal-claim-name` | sub | principal 名字用哪个 claim | 想让 principal 变成自定义用户 ID 时改这里 |
 | `jwt.secret` | 无（自定义前缀） | 业务配置：签名密钥 | 生产放密钥管理，不要写进仓库 |
 | `jwt.expiration` | 无（自定义前缀） | 业务配置：access token 有效秒数 | 短过期配合 refresh token 才能兜住撤销 |
 | `@EnableMethodSecurity` | 无 | 开启方法级校验 | 配合 SCOPE_ 权限点使用 |
@@ -110,6 +110,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -117,6 +118,9 @@ import java.io.IOException;
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtDecoder jwtDecoder;
+
+    // 角色映射交给转换器，默认按 scope 声明生成 SCOPE_ 前缀的权限
+    private final JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
 
     public JwtAuthFilter(JwtDecoder jwtDecoder) {
         this.jwtDecoder = jwtDecoder;
@@ -135,7 +139,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             // decode 内部会验签名、exp、nbf 和 iss，任何一项失败都会抛 JwtException
             Jwt jwt = jwtDecoder.decode(header.substring(7));
             SecurityContext context = SecurityContextHolder.createEmptyContext();
-            context.setAuthentication(new JwtAuthenticationToken(jwt, jwt.getAuthorities()));
+            // Jwt 本身不是 Authentication，要自己转出权限再装进上下文
+            context.setAuthentication(new JwtAuthenticationToken(jwt, authoritiesConverter.convert(jwt)));
             SecurityContextHolder.setContext(context);
         } catch (RuntimeException ex) {
             // 令牌非法要直接回 401，绝不能吞掉异常继续放行

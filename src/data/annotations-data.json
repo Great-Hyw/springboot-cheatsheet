@@ -10,10 +10,11 @@
       "level": "进阶",
       "tagline": "给一段数据库操作整体套上事务",
       "plain": "@Transactional 给方法或类套上一层事务边界：方法正常返回就提交，抛异常就按规则回滚。默认只对 RuntimeException 和 Error 回滚，碰到受检异常（比如 IOException）照样提交，所以常常要自己写 rollbackFor。它靠 Spring 代理生效，同一个类里 A 方法直接调 B 方法，B 上的注解不会起作用，必须从外部调用才会进事务。",
+      "mainstream": "主流是在 Service 的 public 方法上标注；受检异常默认不回滚，确实需要一起回滚时才显式写 rollbackFor = Exception.class，不需要就保持默认（只回滚 RuntimeException 与 Error）。Controller 和 Repository 上很少加，避免事务边界套错层。",
       "keyPoints": [
         "默认只对 RuntimeException 和 Error 回滚，受检异常默认提交。",
         "同类自调用不经过代理，@Transactional 会失效，需要拆到别的 Bean。",
-        "代理模式下只对 public 方法生效，protected 和 private 上的注解不生效。",
+        "Spring 6.0 起类代理（CGLIB）默认也能拦截 protected 和包可见方法；接口代理只拦截 public 方法，private 方法无法被代理拦截。",
         "传播行为默认 REQUIRED：已有事务就加入，没有就新建一个。",
         "只读查询加 readOnly = true，能跳过脏检查、提示数据库走只读优化。"
       ],
@@ -68,7 +69,7 @@
         }
       ],
       "exampleTitle": "下单服务：运行异常回滚，受检异常也回滚",
-      "example": "import org.springframework.stereotype.Service;\nimport org.springframework.transaction.annotation.Transactional;\n\n@Service\npublic class OrderService {\n\n    private final OrderRepository orderRepository;\n\n    public OrderService(OrderRepository orderRepository) {\n        this.orderRepository = orderRepository;\n    }\n\n    // 默认只回滚 RuntimeException；受检异常要显式声明\n    @Transactional(rollbackFor = Exception.class)\n    public void createOrder(Order order) throws Exception {\n        orderRepository.save(order);\n        deductStock(order);\n    }\n\n    private void deductStock(Order order) {\n        // 扣库存：这个方法不是 public，上面的注解对它无效\n    }\n}",
+      "example": "import org.springframework.stereotype.Service;\nimport org.springframework.transaction.annotation.Transactional;\n\n@Service\npublic class OrderService {\n\n    private final OrderRepository orderRepository;\n\n    public OrderService(OrderRepository orderRepository) {\n        this.orderRepository = orderRepository;\n    }\n\n    // 默认只回滚 RuntimeException；受检异常要显式声明\n    @Transactional(rollbackFor = Exception.class)\n    public void createOrder(Order order) throws Exception {\n        orderRepository.save(order);\n        deductStock(order);\n    }\n\n    private void deductStock(Order order) {\n        // 此处处于 createOrder 的事务内；private 方法无法独立被代理，内部调用也不经过代理\n    }\n}",
       "notes": [
         "事务生效需要容器里有一个 PlatformTransactionManager；Boot 的 jdbc/jpa starter 会自动配好。",
         "rollbackFor 写 Exception.class 会把受检异常也回滚，排查“抛异常但数据没回滚”时先看这个配置。",
@@ -79,7 +80,7 @@
         "@Modifying",
         "@Version"
       ],
-      "since": "Spring 2.0",
+      "since": "Spring 1.2",
       "versionNote": null,
       "docs": [
         {
@@ -106,6 +107,7 @@
       "level": "进阶",
       "tagline": "打开注解式事务的总开关",
       "plain": "在配置类上加它，Spring 才会解析 @Transactional 并给对应 Bean 织入事务代理。Spring Boot 的 jdbc / jpa starter 已经自动开启，一般不用手写；只有在纯 Spring、多个事务管理器或要改代理模式时才需要显式声明。它默认用 JDK 动态代理，proxyTargetClass = true 时改用 CGLIB。开启后每个带注解的 Bean 都会被包一层，但同类自调用仍然绕不过代理。",
+      "mainstream": "Spring Boot 引入数据源后会自动开启注解事务，通常不用手写；只有多数据源、自定义事务管理器或非 Boot 项目才显式声明 @EnableTransactionManagement。",
       "keyPoints": [
         "开启之后 @Transactional 才生效，Boot 的自动配置里已默认开启。",
         "多个事务管理器时，默认那个由 @Primary 决定，或者用 @Transactional 的属性指名道姓。",
@@ -143,7 +145,7 @@
       "notes": [
         "一个应用里有多个事务管理器时，@EnableTransactionManagement 使用由 @Primary 标记的那个。",
         "rollbackOn 是 Spring Framework 6.2 新增的属性，默认 RUNTIME_EXCEPTIONS 等价于“只回滚非受检异常”。",
-        "Boot 项目里重复写这个注解通常无害，但会覆盖自动配置里的 order 等设置。"
+        "Boot 的注解事务自动配置会检查是否已有 AbstractTransactionManagementConfiguration；显式开启后，相应自动配置会退让。不要依赖重复声明来叠加事务增强器。"
       ],
       "related": [
         "@Transactional",
@@ -158,8 +160,8 @@
           "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/transaction/annotation/EnableTransactionManagement.html"
         },
         {
-          "label": "Spring 官方：注解式事务的工作机制",
-          "url": "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html"
+          "label": "Boot 3.5：事务自动配置的生效与退让条件（源码）",
+          "url": "https://github.com/spring-projects/spring-boot/blob/v3.5.0/spring-boot-project/spring-boot-autoconfigure/src/main/java/org/springframework/boot/autoconfigure/transaction/TransactionAutoConfiguration.java"
         }
       ],
       "tags": [
@@ -177,6 +179,7 @@
       "level": "入门",
       "tagline": "把一个 Java 类标记成数据库表",
       "plain": "加上 @Entity，JPA 就认为这个类的实例对应表里的一行，类名默认当表名，字段默认当列。类必须有 public 或 protected 的无参构造器，不能是 final，也不能是内部类；主键字段还要单独用 @Id 标出来。想改表名就在旁边加 @Table，想改 JPQL 里用的实体名就用它的 name 属性。",
+      "mainstream": "主流只把 @Entity 用在持久化模型上，接口出入参使用 DTO/VO，避免实体直接序列化；实体还需无参构造器，字段用包装类型表达可空。",
       "keyPoints": [
         "必须有 public 或 protected 的无参构造器，实体类不能是 final，也不能是内部类。",
         "每个实体都要有一个 @Id 主键，否则启动时直接报错。",
@@ -197,7 +200,8 @@
       "notes": [
         "无参构造器可以是 protected，Hibernate 靠反射创建实例，日常代码照样用带参构造器。",
         "实体类别用 Lombok 的 @Data 生成 equals/hashCode，代理对象会出问题，要用就把 id 排除掉。",
-        "不能把实体写成 record：record 是 final 而且没有无参构造器。"
+        "不能把实体写成 record：record 是 final 而且没有无参构造器。",
+        "实体类不能是 final 或非 static 内部类，且 Hibernate 需要无参构造器；不满足时启动或加载实体报 InstantiationException / AnnotationException。"
       ],
       "related": [
         "@Table",
@@ -232,6 +236,7 @@
       "level": "入门",
       "tagline": "自定义表名、schema、索引和唯一约束",
       "plain": "不写 @Table 时表名就按类名来，写 @Table(name = \"t_user\") 可以换成真实表名。它还能声明 schema、catalog，以及建表时用的唯一约束和索引。注意这些约束只在 Hibernate 帮你建表时生效，生产库的表结构一般由 Flyway 或 Liquibase 管理，这里写了也不会去改已有的表。所以它更像给自动建表用的说明书，不是数据库变更工具。",
+      "mainstream": "多数项目只在与默认命名不一致时用 @Table，例如指定表名、schema 或唯一约束；表结构仍由迁移工具（Flyway/Liquibase）管理，不依赖 ddl-auto。",
       "keyPoints": [
         "name 不写默认用实体名；分库分 schema 时用 schema 属性指定。",
         "uniqueConstraints 定义联合唯一约束，indexes 定义普通索引。",
@@ -273,7 +278,7 @@
       "exampleTitle": "给用户表加表名和邮箱唯一约束",
       "example": "import jakarta.persistence.Column;\nimport jakarta.persistence.Entity;\nimport jakarta.persistence.Id;\nimport jakarta.persistence.Table;\nimport jakarta.persistence.UniqueConstraint;\n\n@Entity\n@Table(\n    name = \"sys_user\",\n    uniqueConstraints = @UniqueConstraint(name = \"uk_user_email\", columnNames = \"email\")\n)\npublic class SysUser {\n\n    @Id\n    private Long id;\n\n    @Column(name = \"email\", nullable = false, length = 128)\n    private String email;\n}",
       "notes": [
-        "MySQL 里 order、user 这类词是保留字，直接当表名会报错，最好统一加前缀。",
+        "MySQL 里 order 是保留字，user 在 PostgreSQL 等数据库里也是保留字，直接当表名容易报错，最好统一加前缀。（MySQL 中 user 本身不算保留字，但表名仍建议避开。）",
         "@Table 的 name 是表名，@Entity 的 name 是 JPQL 里的实体名，两个概念别混。"
       ],
       "related": [
@@ -308,6 +313,7 @@
       "level": "入门",
       "tagline": "声明实体的主键字段",
       "plain": "@Id 标在哪个字段上，哪个字段就是这张表的主键，JPA 靠它区分不同行。主键值可以自己赋值，比如业务单号；也可以交给 @GeneratedValue 让数据库或 JPA 生成。每个实体必须有且只有一个 @Id，复合主键要用 @IdClass 或 @EmbeddedId，而不是标两个 @Id。没有主键的实体在启动时就会直接报错。",
+      "mainstream": "实体主键统一用 @Id 标注，主流搭配 Long 类型和 @GeneratedValue；复合主键才引入 @IdClass 或 @EmbeddedId，业务键另建唯一索引。",
       "keyPoints": [
         "每个实体必须有主键，没有 @Id 启动就报错。",
         "可以标在字段上，也可以标在 getter 上，整个项目最好统一一种。",
@@ -353,6 +359,7 @@
       "level": "入门",
       "tagline": "让数据库或 JPA 自动生成主键",
       "plain": "配合 @Id 用，告诉 JPA 主键不用你赋值，交给数据库或 JPA 生成。strategy 决定生成方式：AUTO 交给厂商挑，IDENTITY 用数据库自增列，SEQUENCE 用序列，TABLE 用表模拟序列，UUID 直接生成 UUID。默认策略是 AUTO，不同数据库行为可能不一样。generator 用来引用 @SequenceGenerator 或 @TableGenerator 声明的生成器名字。",
+      "mainstream": "MySQL 项目主流用 GenerationType.IDENTITY 配合自增列；Oracle/PostgreSQL 常用 SEQUENCE，AUTO 在不同数据库间行为不一致，生产上较少依赖。",
       "keyPoints": [
         "IDENTITY 依赖数据库自增，批量插入时性能一般。",
         "SEQUENCE 可以先取号再批量插入，适合高并发写入。",
@@ -411,6 +418,7 @@
       "level": "入门",
       "tagline": "把字段的列名、长度、是否可空对上",
       "plain": "字段名和列名不一致，或者要限制长度和非空时用它。name 改列名，nullable = false 生成 not null，length 管字符串列长度，precision 和 scale 管小数位数，columnDefinition 直接写死列类型。insertable 或 updatable 设为 false 后，这一列会在插入或更新时被跳过，常用来保护创建时间。这些信息主要服务于自动建表，已有表以数据库实际结构为准。",
+      "mainstream": "字段名与列名不一致、需要长度/非空/精度约束时才写 @Column；主流用驼峰转下划线的命名策略，把 DDL 约束交给迁移脚本而不是注解。",
       "keyPoints": [
         "name 不写时按命名策略把驼峰转下划线。",
         "length 默认 255，只对字符串列生效。",
@@ -502,6 +510,7 @@
       "level": "入门",
       "tagline": "这个字段不要存进数据库",
       "plain": "实体里有些字段只是临时算出来的，比如拼接后的全名、页面上的选中状态，不想让它们变成表的一列，就加 @Transient。JPA 会跳过它，既不建列，也不参与查询赋值。注意它和 Java 的 transient 关键字不是一回事，后者只管序列化，JPA 只认这个注解。",
+      "mainstream": "主流用 @Transient 排除不落库的派生字段或临时状态；如果字段本就不该出现在实体里，更推荐拆到 DTO，避免实体承担展示逻辑。",
       "keyPoints": [
         "标了就不会建列，也不会读写数据库。",
         "可以放在字段上，也可以放在 getter 上。",
@@ -543,6 +552,7 @@
       "level": "入门",
       "tagline": "枚举字段存名字还是存序号",
       "plain": "实体里放枚举字段时，JPA 默认按 ordinal 存整数，也就是枚举的下标 0、1、2。以后在枚举中间插一个值，旧数据的含义全乱，所以生产上建议一律写 @Enumerated(EnumType.STRING)，直接存枚举名。代价是占空间稍大、需要留够列长度，并且重命名枚举常量等于改数据。",
+      "mainstream": "枚举字段主流用 @Enumerated(EnumType.STRING)，数据库存枚举名，重排或插入枚举值不会破坏旧数据；ORDINAL 存序号，只在极少数历史表里保留。",
       "keyPoints": [
         "不写 @Enumerated 时默认是 ORDINAL，存的是下标。",
         "STRING 存枚举名，可读性好，插入新值也安全。",
@@ -594,6 +604,7 @@
       "level": "入门",
       "tagline": "多个本表行对应一条外部记录",
       "plain": "比如订单属于一个用户，就在 Order 里放一个 User 字段并加 @ManyToOne，数据库会多出一个 user_id 外键列。它的 fetch 默认是 EAGER，查订单会把用户一起查出来，列表查询时容易拖慢性能，通常改成 LAZY。optional = false 表示这个关联不能为空，建表时会生成 not null。外键列名默认按“字段名加主键名”的规则生成。",
+      "mainstream": "多对一主流写成 @ManyToOne(fetch = FetchType.LAZY) 并配 @JoinColumn 指定外键，避免默认 EAGER 带来的额外查询；序列化时用 DTO 断开双向引用。",
       "keyPoints": [
         "默认 EAGER，列表查询容易引发大量额外 SQL，建议显式改 LAZY。",
         "LAZY 之后要在事务内访问关联对象，否则可能抛 LazyInitializationException。",
@@ -654,6 +665,7 @@
       "level": "入门",
       "tagline": "一条记录对应多行子表数据",
       "plain": "用户有多个订单，就在 User 里放一个 List<Order> 并加 @OneToMany。双向关联时一定要用 mappedBy 指向多方的那个字段，否则 Hibernate 会以为这是两个独立关联，多建一张中间表。fetch 默认 LAZY，orphanRemoval = true 时把子对象从集合里移除，数据库里那行也会被删掉。删除父对象时子对象是否跟着删，由 cascade 和 orphanRemoval 一起决定。",
+      "mainstream": "一对多主流由多的一方维护外键，这边用 mappedBy 声明被维护端，并按聚合边界配置 cascade 与 orphanRemoval；不要两边都加 @JoinColumn。",
       "keyPoints": [
         "双向关联必须写 mappedBy，指向 @ManyToOne 那一端的字段名。",
         "默认 LAZY，遍历集合要在事务内完成。",
@@ -720,6 +732,7 @@
       "level": "入门",
       "tagline": "指定外键列的名字和约束",
       "plain": "它写在关联字段旁边，用来控制外键列：name 是子表里的列名，referencedColumnName 是父表被引用的列，nullable 和 unique 决定外键是否可空、是否唯一。不写 @JoinColumn 也能跑，但列名会按默认策略生成，和 DBA 约定不一致时就很难对上。即使数据库里没有物理外键，它仍然决定 SQL 关联条件用哪一列。",
+      "mainstream": "外键列名与默认不一致时用 @JoinColumn 指定；关系的主流写法是由「多」的一方持有外键并维护关联，另一端用 mappedBy 只读映射。",
       "keyPoints": [
         "name 指定外键列名，不写时按默认命名策略生成。",
         "referencedColumnName 指向父表列，默认是父表主键。",
@@ -799,6 +812,7 @@
       "level": "进阶",
       "tagline": "乐观锁：改之前先核对版本号",
       "plain": "在实体里加一个 @Version 字段，每次更新 JPA 都会自动加一，并在 where 条件里带上旧版本号。两个请求同时改同一行时，后提交的那个影响行数是 0，Hibernate 抛 OptimisticLockException，你就能提示“数据已被别人修改”。适合读多写少、冲突不频繁的场景，比数据库行锁轻量。",
+      "mainstream": "并发更新主流用 Long/Integer 的 @Version 字段做乐观锁，更新时带上版本条件，冲突抛 OptimisticLockException；高冲突场景再评估悲观锁。",
       "keyPoints": [
         "一个实体只能有一个 @Version 字段，类型用 int/long 或对应包装类。",
         "更新时自动带 WHERE version = 旧值，冲突时抛 OptimisticLockException。",
@@ -844,6 +858,7 @@
       "level": "入门",
       "tagline": "自己写 JPQL 或原生 SQL 查询",
       "plain": "方法名查询表达不了复杂条件时，用 @Query 直接把 JPQL 写在方法上，比如多表关联、or 条件、子查询。默认按 JPQL 解析，写的是实体名和属性名；要写数据库方言的 SQL 就加 nativeQuery = true。分页查询可以再给一个 countQuery，让 Spring Data 用你写的语句算总数。写 JPQL 时把表名当实体名用，是新手最容易出错的地方。",
+      "mainstream": "复杂查询主流用 JPQL 写 @Query，只有数据库特有语法才开 nativeQuery = true；能派生查询表达的简单条件优先用方法名，少写 SQL。",
       "keyPoints": [
         "默认 JPQL，写实体名和属性名，不写表名和列名。",
         "nativeQuery = true 才按原生 SQL 解析，返回类型要自己对上。",
@@ -886,7 +901,7 @@
       "exampleTitle": "按状态查询与原生 SQL 查询",
       "example": "import java.util.List;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.data.jpa.repository.Query;\nimport org.springframework.data.repository.query.Param;\n\npublic interface UserRepository extends JpaRepository<User, Long> {\n\n    // 默认 JPQL：写实体名和属性名，不是表名\n    @Query(\"select u from User u where u.status = :status\")\n    List<User> findByStatus(@Param(\"status\") String status);\n\n    // 原生 SQL 必须显式声明 nativeQuery = true\n    @Query(value = \"select * from t_user where age > :age\", nativeQuery = true)\n    List<User> findOlderThan(@Param(\"age\") int age);\n}",
       "notes": [
-        "JPQL 里写表名不会报错，但查不到数据，这是新手最常踩的坑。",
+        "JPQL 里写表名（如 from t_task）不是查不到数据，而是启动校验阶段直接报错（IllegalArgumentException: Validation failed for query）；实体名写错同理，启动即失败。",
         "原生 SQL 分页时 countQuery 也要用原生 SQL，否则语法对不上。"
       ],
       "related": [
@@ -894,16 +909,16 @@
         "@Modifying",
         "@EnableJpaRepositories"
       ],
-      "since": "Spring Data JPA 1.0",
+      "since": "Spring Data JPA 1.6",
       "versionNote": null,
       "docs": [
         {
-          "label": "Spring Data JPA 官方：@Query 与查询方法",
-          "url": "https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html"
+          "label": "Spring Data JPA 3.5 API：@Query",
+          "url": "https://docs.spring.io/spring-data/jpa/docs/3.5.x/api/org/springframework/data/jpa/repository/Query.html"
         },
         {
-          "label": "Spring Data JPA 3.5 API：@Query 属性说明",
-          "url": "https://docs.spring.io/spring-data/jpa/docs/3.5.13/api/org/springframework/data/jpa/repository/Query.html"
+          "label": "Spring Data JPA 官方：@Query 与查询方法",
+          "url": "https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html"
         }
       ],
       "tags": [
@@ -921,6 +936,7 @@
       "level": "进阶",
       "tagline": "让 @Query 能执行 update 和 delete",
       "plain": "@Query 默认只当查询用，写 update 或 delete 会报错，必须加上 @Modifying。加上后返回值用 int 表示影响行数。它不会自动开事务，通常再给 Repository 方法加 @Transactional。flushAutomatically 会先刷掉待提交的改动，clearAutomatically 会清一级缓存，避免读到旧对象；方法里还操作了别的持久化对象时，执行后最好再清一次。",
+      "mainstream": "update/delete 的 @Query 必须配 @Modifying，主流还会按需加 flushAutomatically = true 或 clearAutomatically = true，并确保调用方在事务内。",
       "keyPoints": [
         "只用于 update 和 delete，select 不需要。",
         "返回值建议用 int 接收影响行数。",
@@ -957,11 +973,11 @@
       "versionNote": null,
       "docs": [
         {
-          "label": "Spring Data JPA 3.5 API：@Modifying 与两个 boolean 属性",
-          "url": "https://docs.spring.io/spring-data/jpa/docs/3.5.13/api/org/springframework/data/jpa/repository/Modifying.html"
+          "label": "Spring Data JPA 3.5 API：@Modifying",
+          "url": "https://docs.spring.io/spring-data/jpa/docs/3.5.x/api/org/springframework/data/jpa/repository/Modifying.html"
         },
         {
-          "label": "Spring Data JPA 官方：修改型查询",
+          "label": "Spring Data JPA 官方：修改查询与 clearAutomatically",
           "url": "https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html"
         }
       ],
@@ -980,6 +996,7 @@
       "level": "入门",
       "tagline": "给 Spring Data 的查询参数起名",
       "plain": "这是 Spring Data 的注解，全限定名是 org.springframework.data.repository.query.Param，用来把方法参数绑定到 JPQL 或原生 SQL 里的 :name 占位符。方法只有一个参数时可以省略，多个参数就建议都加，否则只能用 :param1、:param2 这种按位置的名字，改参数顺序就全乱。注意它和 MyBatis 的 @Param 完全不是一个包。",
+      "mainstream": "Spring Data 的 @Query 使用命名参数时才需要 @Param；主流写法是 @Query(\"... where id = :id\") 配 @Param(\"id\")，派生查询不需要。",
       "keyPoints": [
         "全限定名是 org.springframework.data.repository.query.Param。",
         "绑定 JPQL 或原生 SQL 里的 :name 占位符。",
@@ -1008,12 +1025,12 @@
       "versionNote": null,
       "docs": [
         {
-          "label": "Spring Data Commons 3.5 API：@Param 定义",
-          "url": "https://docs.spring.io/spring-data/commons/docs/3.5.13/api/org/springframework/data/repository/query/Param.html"
+          "label": "Spring Data Commons 3.5 API：@Param",
+          "url": "https://docs.spring.io/spring-data/commons/docs/3.5.x/api/org/springframework/data/repository/query/Param.html"
         },
         {
-          "label": "Spring Data JPA 官方：查询方法参数绑定",
-          "url": "https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html"
+          "label": "Spring Data Commons 官方：查询方法的参数绑定",
+          "url": "https://docs.spring.io/spring-data/commons/reference/repositories/query-methods-details.html"
         }
       ],
       "tags": [
@@ -1031,6 +1048,7 @@
       "level": "进阶",
       "tagline": "手动指定 JPA 仓库的扫描范围",
       "plain": "Spring Boot 自动配置默认扫描主类所在包及子包下的 Repository 接口。接口放在别的包，或要接多数据源、多套 JPA 工厂时，就得自己加 @EnableJpaRepositories。basePackages 指定包路径，entityManagerFactoryRef 和 transactionManagerRef 指定用哪套工厂和事务管理器。写了它，Boot 的自动配置就退让，每个数据源各配一套。",
+      "mainstream": "Spring Boot 会自动扫描主应用包下的 Repository，主流不用显式声明；多数据源或仓库在扫描包外时，才用 @EnableJpaRepositories 指定 basePackages。",
       "keyPoints": [
         "默认扫描主类同包及子包，放在外面的 Repository 不会被注册。",
         "多数据源时每个数据源配一个 @EnableJpaRepositories，各用各的工厂和事务管理器。",
@@ -1086,12 +1104,16 @@
         "@Transactional",
         "@Query"
       ],
-      "since": "Spring Data JPA 1.0",
+      "since": "Spring Data JPA 1.9",
       "versionNote": null,
       "docs": [
         {
-          "label": "Spring Data JPA 3.5 API：@EnableJpaRepositories 全部属性",
-          "url": "https://docs.spring.io/spring-data/jpa/docs/3.5.13/api/org/springframework/data/jpa/repository/config/EnableJpaRepositories.html"
+          "label": "Spring Data JPA 3.5 API：@EnableJpaRepositories",
+          "url": "https://docs.spring.io/spring-data/jpa/docs/3.5.x/api/org/springframework/data/jpa/repository/config/EnableJpaRepositories.html"
+        },
+        {
+          "label": "Spring Data JPA 官方：JPA 仓库的启用与配置",
+          "url": "https://docs.spring.io/spring-data/jpa/reference/jpa/getting-started.html"
         }
       ],
       "tags": [
@@ -1109,6 +1131,7 @@
       "level": "入门",
       "tagline": "标记 MyBatis 的 Mapper 接口",
       "plain": "在接口上加 @Mapper，MyBatis 启动时就会为它生成代理实现，你只写接口和 SQL，不用写实现类。Spring Boot 的 mybatis starter 会自动扫描主类包下的 @Mapper 接口；如果接口不在这个范围，就在配置类上用 @MapperScan 批量指定包。它本身没有属性，纯粹是个标记。调用接口方法时，代理会找到对应的 SQL 并通过 SqlSession 执行。",
+      "mainstream": "MyBatis 项目主流在 Mapper 接口上写 @Mapper，或改用 @MapperScan 批量扫描；接口不需要实现类，SQL 可放注解、XML 或 Provider。",
       "keyPoints": [
         "只标在接口上，MyBatis 负责生成动态代理实现。",
         "Boot 默认扫描主类同包及子包的 @Mapper 接口。",
@@ -1120,7 +1143,8 @@
       "example": "import java.util.List;\nimport org.apache.ibatis.annotations.Mapper;\nimport org.apache.ibatis.annotations.Select;\n\n// Boot 的 mybatis starter 会自动扫描 @Mapper 接口\n@Mapper\npublic interface UserMapper {\n\n    @Select(\"select id, username from t_user where id = #{id}\")\n    User findById(Long id);\n\n    @Select(\"select id, username from t_user\")\n    List<User> findAll();\n\n    @Select(\"select count(*) from t_user\")\n    long count();\n}",
       "notes": [
         "XML 映射文件默认和接口同包同名，放在 resources 下对应目录即可。",
-        "一个接口已经加了 @Mapper，@MapperScan 再扫到它也不会重复注册。"
+        "一个接口已经加了 @Mapper，@MapperScan 再扫到它也不会重复注册。",
+        "Mapper 接口没被 @Mapper 或 @MapperScan 扫到时，注入处启动报 NoSuchBeanDefinitionException。"
       ],
       "related": [
         "@MapperScan",
@@ -1154,6 +1178,7 @@
       "level": "进阶",
       "tagline": "一次扫描整个包下的 Mapper",
       "plain": "写在配置类上，指定一个或多个包，包下所有接口都会被注册成 MyBatis 的 Mapper Bean，省得每个接口都加 @Mapper。它是 mybatis-spring 提供的，不在 MyBatis 核心包里。多数据源时每个数据源配一个 @MapperScan，用 sqlSessionFactoryRef 指明用哪个。属性里还有 nameGenerator、factoryBean 等高级选项，一般项目用不上。",
+      "mainstream": "主流在启动类或配置类上写 @MapperScan(\"com.example.mapper\") 一次扫描全部 Mapper，省去逐接口 @Mapper；多数据源时按包分别配置。",
       "keyPoints": [
         "包名用 basePackages 或 value 指定，可以写多个。",
         "扫描的是包下所有接口，注意别把非 Mapper 接口扫进去。",
@@ -1248,6 +1273,7 @@
       "level": "入门",
       "tagline": "注解里直接写查询 SQL",
       "plain": "直接在 Mapper 方法上写 select 语句，省掉 XML。value 是字符串数组，写多段时 MyBatis 会用空格拼起来，所以可以按行拆开提高可读性。参数用 #{} 占位，它会被编译成 PreparedStatement 的 ?，能防 SQL 注入；${} 是字符串直接拼接，只适合表名、排序字段这种可控内容。",
+      "mainstream": "简单查询主流用 @Select 注解直接写 SQL；带动态条件、复杂关联的查询更常用 XML 或 Provider，避免注解里拼超长字符串。",
       "keyPoints": [
         "数组形式会被空格拼接，适合把长 SQL 拆成多行。",
         "#{} 走预编译参数，安全；${} 直接拼接，有注入风险。",
@@ -1312,6 +1338,7 @@
       "level": "入门",
       "tagline": "注解里直接写插入语句",
       "plain": "把 insert 语句写在 Mapper 方法上。方法返回值建议用 int 接收影响行数，而不是主键。如果表是自增主键、又想把生成的主键回填到入参对象上，需要再加 @Options(useGeneratedKeys = true, keyProperty = \"id\")。参数是对象时，#{属性名} 会直接取对应 getter，参数是单个简单类型时随便写个名字也能取到值。",
+      "mainstream": "简单插入主流用 @Insert，需要回填自增主键时加 @Options(useGeneratedKeys = true, keyProperty = \"id\")；批量插入通常交给 XML 的 foreach。",
       "keyPoints": [
         "返回值是影响行数，不是自增主键。",
         "回填自增主键要配 @Options(useGeneratedKeys = true, keyProperty = \"id\")。",
@@ -1347,6 +1374,10 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "MyBatis 3 API：@Insert",
+          "url": "https://mybatis.org/mybatis-3/apidocs/org/apache/ibatis/annotations/Insert.html"
+        },
+        {
           "label": "MyBatis 官方：@Insert 注解式插入",
           "url": "https://mybatis.org/mybatis-3/java-api.html"
         }
@@ -1366,6 +1397,7 @@
       "level": "入门",
       "tagline": "注解里直接写更新语句",
       "plain": "把 update 语句写在 Mapper 方法上，返回影响行数。返回 0 不一定代表失败：可能 id 不存在，也可能新值和旧值一样，MySQL 默认认为没有变化。Mapper 方法本身不会替你组合多条语句，多条更新要一起成功时，得在 Service 层加 @Transactional。语句里的 #{now} 这类占位符，名字要和 @Param 起的名字对得上。",
+      "mainstream": "单条更新主流用 @Update 写明确列；带条件的批量更新或动态 SQL 通常放 XML，避免注解字符串难维护。",
       "keyPoints": [
         "返回影响行数，0 表示没匹配到或者值没变化。",
         "多参数必须用 @Param 起名，否则只能写 param1、param2。",
@@ -1401,6 +1433,10 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "MyBatis 3 API：@Update",
+          "url": "https://mybatis.org/mybatis-3/apidocs/org/apache/ibatis/annotations/Update.html"
+        },
+        {
           "label": "MyBatis 官方：@Update 注解式更新",
           "url": "https://mybatis.org/mybatis-3/java-api.html"
         }
@@ -1420,6 +1456,7 @@
       "level": "入门",
       "tagline": "注解里直接写删除语句",
       "plain": "把 delete 语句写在 Mapper 方法上，返回被删掉的行数。业务系统里更常见的是逻辑删除：不真的 delete，而是 update 一个 deleted 字段，查询时统一带上过滤条件。真删除时注意外键约束，有子表引用会直接报错；数据量大时别一次删太多，分批删更稳。",
+      "mainstream": "物理删除主流用 @Delete；业务上更常见的是软删除，用 @Update 改状态列，查询时统一过滤，而不是真的删行。",
       "keyPoints": [
         "返回影响行数，可以用它判断是否真的删到了数据。",
         "逻辑删除比物理删除更安全，便于恢复和审计。",
@@ -1455,6 +1492,10 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "MyBatis 3 API：@Delete",
+          "url": "https://mybatis.org/mybatis-3/apidocs/org/apache/ibatis/annotations/Delete.html"
+        },
+        {
           "label": "MyBatis 官方：@Delete 注解式删除",
           "url": "https://mybatis.org/mybatis-3/java-api.html"
         }
@@ -1474,6 +1515,7 @@
       "level": "入门",
       "tagline": "给 MyBatis 的 Mapper 参数命名",
       "plain": "MyBatis 的 @Param 全限定名是 org.apache.ibatis.annotations.Param，给方法参数起名，SQL 里就能用 #{名字} 引用。不写的话，多个参数只能按 param1、param2 或 arg0、arg1 访问，可读性差，改顺序还容易错。参数是单个对象时可以不写，直接取对象属性；单个简单类型也可以不写。它只是给参数贴个名字，让 SQL 能按名字取值，不改变参数类型。",
+      "mainstream": "MyBatis 方法有多个参数时主流给每个参数加 @Param 起名，SQL 里用 #{name} 引用；单参数且类型简单时可省略，但显式命名更稳。",
       "keyPoints": [
         "全限定名是 org.apache.ibatis.annotations.Param，和 Spring Data 的同名注解不同包。",
         "多参数必须用 @Param 起名，否则只能用 param1、param2。",
@@ -1525,6 +1567,7 @@
       "level": "进阶",
       "tagline": "手工指定结果集到对象的映射",
       "plain": "数据库列名和属性名对不上、又没开驼峰映射时，用 @Results 手写映射规则：@Result(column = \"user_name\", property = \"userName\")。给它一个 id，其他方法就能用 @ResultMap(\"id\") 复用这套规则。字段少时手写不麻烦，字段多建议开 mapUnderscoreToCamelCase 自动搞定，省得逐个去写，比在查询里一个个起别名省事。",
+      "mainstream": "列名与属性名不一致时可用 @Results 手工映射；主流更倾向开启 mapUnderscoreToCamelCase 让驼峰自动对应，减少逐字段配置。",
       "keyPoints": [
         "用 @Result 逐个声明列名到属性名的对应关系。",
         "id = true 标出主键列，MyBatis 靠它合并结果。",
@@ -1583,6 +1626,7 @@
       "level": "入门",
       "tagline": "打开 Spring 的注解式缓存",
       "plain": "加在配置类上，Spring 才会处理 @Cacheable、@CachePut、@CacheEvict 这些注解，并为 Bean 创建缓存代理。它需要一个 CacheManager，Boot 会自动配一个，你也可以换成 Redis、Caffeine 等实现。不配 CacheManager 又没加这个注解时，缓存注解完全不起作用，也不会报错，很容易误以为缓存生效了。它只负责开启，缓存存在哪、多久过期由具体实现决定。",
+      "mainstream": "主流在配置类加 @EnableCaching，并引入 spring-boot-starter-cache 让 Boot 自动配置 CacheManager；生产再按需换成 Redis 等实现。",
       "keyPoints": [
         "没有它，@Cacheable 之类的注解不会被处理。",
         "需要一个 CacheManager Bean，Boot 会按依赖自动选择实现。",
@@ -1648,6 +1692,7 @@
       "level": "入门",
       "tagline": "先查缓存，命中就不执行方法",
       "plain": "调用方法前先按 key 查缓存，命中就直接返回缓存值，方法根本不执行；没命中才执行方法，并把返回值按 key 写进缓存。key 用 SpEL 写，比如 #id 取参数、#user.id 取对象属性。condition 在方法执行前判断，不满足就不走缓存；unless 在方法执行后判断，满足就不缓存结果。",
+      "mainstream": "查询方法主流用 @Cacheable(cacheNames = \"...\", key = \"#id\")；高并发下加 sync = true 防止缓存击穿，注意别把多参数方法键写错。",
       "keyPoints": [
         "命中缓存时方法不执行，方法里的日志也不会打印。",
         "key 不写时用默认生成器，单参数就是参数本身。",
@@ -1744,6 +1789,7 @@
       "level": "进阶",
       "tagline": "方法一定执行，结果写回缓存",
       "plain": "和 @Cacheable 相反，@CachePut 每次都会真正执行方法，然后把返回值按 key 写进缓存。典型用法是更新数据后同步缓存：先改数据库，再把新对象放进缓存，保证下一次读能命中新值。key 要和查询时用的 key 一致，否则会写进另一个位置，读的时候照样不命中。",
+      "mainstream": "更新方法主流用 @CachePut 刷新缓存，它一定执行方法体并写回结果；不要和 @Cacheable 标在同一方法上，否则语义冲突。",
       "keyPoints": [
         "永远执行方法，不会因为缓存命中而跳过。",
         "用返回值覆盖缓存，适合更新之后回写。",
@@ -1838,6 +1884,7 @@
       "level": "进阶",
       "tagline": "方法执行后清掉缓存",
       "plain": "用来删缓存：方法执行完（默认）后，按 key 删除对应缓存项；allEntries = true 则清空整个 cache，适合列表缓存这种没法精确定位 key 的场景。beforeInvocation = true 改成方法执行前删，方法抛异常也照样删。缓存删除和数据库写入不在一个事务里，极端情况下会有短暂不一致。",
+      "mainstream": "删除/更新方法主流用 @CacheEvict 清缓存，列表类缓存常用 allEntries = true；默认在方法成功后清除，事务提交后再清才需要额外处理。",
       "keyPoints": [
         "默认方法成功返回后才删除，抛异常就不删。",
         "allEntries = true 清空整个 cache，慎用于大缓存。",
@@ -1933,6 +1980,7 @@
       "level": "入门",
       "tagline": "类级共享缓存配置",
       "plain": "一个 Service 里十几个方法都用同一个 cache，每个注解都写 cacheNames 很啰嗦。在类上加 @CacheConfig(cacheNames = \"users\")，类里所有缓存注解默认就用它，方法上写了就以方法为准。它还能统一指定 keyGenerator、cacheManager、cacheResolver。只对当前类生效，不会影响别的类，也不会真的创建缓存。",
+      "mainstream": "类级公共配置主流用 @CacheConfig(cacheNames = \"users\") 统一缓存名，方法上只写 key；跨类复用缓存时再抽到配置类。",
       "keyPoints": [
         "类级默认值：cacheNames、keyGenerator、cacheManager、cacheResolver。",
         "方法上的注解优先，可以覆盖类级配置。",
@@ -2009,6 +2057,7 @@
       "level": "入门",
       "tagline": "打开 @Async 异步执行能力",
       "plain": "加在配置类上，Spring 才会识别 @Async 并为 Bean 创建异步代理，把方法丢到线程池里执行。默认用 Boot 自动配置的 applicationTaskExecutor；想要独立线程池，就定义 Executor Bean，再在 @Async 里写 qualifier 指定。没有这个注解，@Async 只是个普通注解，方法照样同步执行。它只负责开启，用哪个线程池由 @Async 的参数或默认执行器决定。",
+      "mainstream": "主流在配置类加 @EnableAsync，并声明自定义 TaskExecutor 控制线程池；Boot 会自动配置 applicationTaskExecutor，但异步注解仍需显式开启。",
       "keyPoints": [
         "没有它，@Async 不生效，方法同步执行。",
         "默认执行器来自 Boot 的 applicationTaskExecutor。",
@@ -2079,6 +2128,7 @@
       "level": "进阶",
       "tagline": "把这个方法丢到线程池里跑",
       "plain": "标在方法上，调用方立刻返回，方法体在另一个线程执行。返回值只能是 void 或 Future、CompletableFuture：void 拿不到结果也拿不到异常；用 CompletableFuture 可以等结果、处理异常。它靠代理生效，同类里直接调用不会异步；方法也不能是 private，否则代理拦不到。",
+      "mainstream": "异步方法主流放在独立 Bean 的 public 方法上，返回 void 或 CompletableFuture，由另一个 Bean 调用；同类自调用不经过代理，注解会失效。",
       "keyPoints": [
         "返回值只能是 void、Future 或 CompletableFuture。",
         "同类自调用不经过代理，异步会失效。",
@@ -2131,7 +2181,8 @@
       "package": "org.springframework.scheduling.annotation.EnableScheduling",
       "level": "入门",
       "tagline": "打开定时任务的支持",
-      "plain": "加在配置类上，Spring 才会扫描 @Scheduled 方法并按 cron 或固定间隔调度。默认调度器只有一个线程，一个任务跑久了会把后面的任务全堵住，所以多任务场景要自己配 TaskScheduler 线程池。它只负责开启，任务的具体时间写在 @Scheduled 上，配错了不会报错但不会按预期执行。",
+      "plain": "加在配置类上，Spring 才会扫描 @Scheduled 方法并按 cron 或固定间隔调度。默认调度器只有一个线程，一个任务跑久了会把后面的任务全堵住，所以多任务场景要自己配 TaskScheduler 线程池。它只负责开启，任务的具体时间写在 @Scheduled 上；cron 语法错误会在启动时报错，而时区、重叠这类语义写偏则只表现为执行时间不符合预期。",
+      "mainstream": "定时任务主流在配置类加 @EnableScheduling 开启，再给方法标 @Scheduled；Boot 不会自动开启调度，忘了这个注解任务不会执行。",
       "keyPoints": [
         "没有它，@Scheduled 方法不会被调度。",
         "默认单线程，任务会排队，多任务要配线程池。",
@@ -2142,7 +2193,7 @@
       "exampleTitle": "开启定时任务并配 4 个调度线程",
       "example": "import org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\nimport org.springframework.scheduling.annotation.EnableScheduling;\nimport org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;\n\n@Configuration\n@EnableScheduling\npublic class SchedulingConfig {\n\n    // 默认调度器是单线程，多个任务会互相排队\n    @Bean\n    public ThreadPoolTaskScheduler taskScheduler() {\n        ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();\n        scheduler.setPoolSize(4);\n        scheduler.setThreadNamePrefix(\"sched-\");\n        scheduler.initialize();\n        return scheduler;\n    }\n}",
       "notes": [
-        "定时任务抛异常不会影响下一次调度，但异常会被吞掉，记得自己记录日志。",
+        "定时任务抛异常不会影响下一次调度，但异常不会抛回调用方，调度器只会把它记进 error 日志；需要告警或补偿要自己处理。",
         "默认关机不会等待任务跑完（waitForTasksToCompleteOnShutdown 默认 false）；要优雅停机就设 setWaitForTasksToCompleteOnShutdown(true)，再配 setAwaitTerminationSeconds 给等待上限。"
       ],
       "related": [
@@ -2176,9 +2227,10 @@
       "package": "org.springframework.scheduling.annotation.Scheduled",
       "level": "入门",
       "tagline": "按 cron 或固定间隔跑方法",
-      "plain": "标在方法上，Spring 按 cron 表达式或固定间隔调用它。方法必须无参、返回 void，否则启动时报错。cron 是六段，依次是秒、分、时、日、月、周，比 Linux 的五段多一个秒；fixedRate 按固定频率跑，fixedDelay 是上次跑完再等多久，任务耗时超过间隔时 fixedRate 会追着补跑。",
+      "plain": "标在方法上，Spring 按 cron 表达式或固定间隔调用它。方法必须无参（否则启动时报错），官方要求返回 void，非 void 的返回值会被忽略。cron 是六段，依次是秒、分、时、日、月、周，比 Linux 的五段多一个秒；fixedRate 按固定频率跑，fixedDelay 是上次跑完再等多久，任务耗时超过间隔时 fixedRate 会追着补跑。",
+      "mainstream": "固定间隔主流用 fixedDelay（上次结束后再计时）避免任务堆叠，cron 表达式配 zone；默认调度线程只有一个，多任务要自定义 TaskScheduler 线程池。",
       "keyPoints": [
-        "方法必须返回 void 且不能有参数，否则启动失败。",
+        "方法必须无参，否则启动失败；官方要求返回 void，非 void 返回值会被忽略。",
         "cron 是六段，支持 zone 指定时区。",
         "fixedRate 按开始时间算间隔，fixedDelay 按结束时间算。",
         "initialDelay 控制首次延迟，配合 fixedRate 或 fixedDelay 用。",

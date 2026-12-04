@@ -172,13 +172,13 @@ spring:
 
 - **IoC 和 DI 是一回事吗？** 不是。IoC 是设计原则，DI 是它的实现手段；Spring 用 DI 完成 IoC，所以容器负责 new 和装配，业务代码只声明依赖。
 - **为什么推荐构造器注入？** 依赖在构造时一次性到位，字段能做 final，对象创建完就是可用状态；单测直接 new 加假实现，不依赖容器。字段注入写起来省事，但藏依赖、难单测。
-- **@Autowired 按什么规则找 Bean？** 先按类型找候选，多个候选时再按字段名或参数名匹配，最后用 `@Qualifier` 或 `@Primary` 收敛；`required=false` 找不到时留空不报错。
+- **@Autowired 按什么规则找 Bean？** 先按类型找候选；有多个候选时先按 `@Qualifier` 收窄，再看 `@Primary`，仍然多个且字段名或参数名与 Bean 名称恰好匹配时按名称兜底，最后仍收敛不到一个就抛 NoUniqueBeanDefinitionException；`required=false` 时单值依赖找不到会注入 null，集合类型则得到空集合。
 - **BeanFactory 和 ApplicationContext 怎么选？** 业务代码用 ApplicationContext；只有写框架、做极简容器或需要延迟加载 Bean 的场景才会直接面向 BeanFactory。
 - **@Component 和 @Bean 怎么选？** 自己写的类用 `@Component` 省事；第三方类改不了源码，用 `@Bean` 在配置类里手工构造，初始化逻辑也能写在方法里。
 
 ## 别踩的坑
 
-- **启动报 NoUniqueBeanDefinitionException**：现象是注入同一接口时启动失败，提示 expected single matching bean。原因是接口有两个实现且都没标 `@Primary`；修法是给默认实现加 `@Primary`，或在注入点用 `@Qualifier` 指定 Bean 名称。
+- **启动报 NoUniqueBeanDefinitionException**：现象是注入同一接口时启动失败，消息形如 `No qualifying bean of type '...' available: expected single matching bean but found 2: a,b`。原因是接口有两个实现且都没标 `@Primary`；修法是给默认实现加 `@Primary`，或在注入点用 `@Qualifier` 指定 Bean 名称。
 - **改包后注入不到**：现象是启动报 NoSuchBeanDefinitionException。原因是 `@ComponentScan` 的根包没覆盖新包，或者 Bean 名称按类名首字母小写生成后对不上；修法是调整扫描根包，注入点尽量按类型而不是按名称。
 - **同名 Bean 被静默覆盖**：现象是两个配置类定义了同名 `@Bean`，启动直接失败。原因是 Boot 2.1 起 `spring.main.allow-bean-definition-overriding` 默认 false；修法是改 Bean 名称避免冲突，而不是顺手把覆盖开关打开。
 - **构造器注入循环依赖启动失败**：现象是两个 Service 互相构造器注入时抛 BeanCurrentlyInCreationException。原因是构造对象前必须拿到对方，没有提前暴露的缝；修法是把其中一个依赖改成 `@Lazy` 延迟解析或重构职责，详见循环依赖篇。

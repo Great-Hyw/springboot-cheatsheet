@@ -11,6 +11,7 @@
       "level": "入门",
       "tagline": "把普通类交给 Spring 托管",
       "plain": "在类上写 @Component，等于告诉 Spring：组件扫描扫到这个类时，就 new 一个实例放进容器，之后谁需要它，Spring 负责递过去。它只解决「对象从哪来」，不解决「依赖怎么给」。业务代码里更常用 @Service、@Repository、@Controller 这几个语义更明确的马甲。",
+      "mainstream": "业务代码几乎不直接在类上写 @Component，而是用 @Service、@Repository、@Controller 等派生注解表达分层职责；只有无法归类的通用组件才直接用 @Component。",
       "keyPoints": [
         "只能标在类上（@Target 为 TYPE），并且必须被 @ComponentScan 或 @SpringBootApplication 扫到才会注册。",
         "默认 Bean 名是类名首字母小写，如 userService；写 @Component(\"myBean\") 可以显式指定。",
@@ -42,8 +43,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@Component",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/stereotype/Component.html"
+        },
+        {
           "label": "Spring 官方：Classpath Scanning and Managed Components",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/classpath-scanning.html#beans-stereotype-annotations"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/classpath-scanning.html#beans-stereotype-annotations"
         }
       ],
       "tags": [
@@ -62,6 +67,7 @@
       "level": "入门",
       "tagline": "标记业务层组件，本质就是 @Component",
       "plain": "@Service 是 @Component 的语义化版本：它告诉读代码的人和工具「这一层是业务逻辑」。功能上二者完全等价，都会被组件扫描注册成 Bean。分层清楚的项目里用它比用 @Component 更容易一眼看出职责边界。",
+      "mainstream": "主流项目在业务实现类上标 @Service，配合接口与实现类分层；小项目也常直接用一个类。它只表达语义，注册行为与 @Component 完全相同。",
       "keyPoints": [
         "它是 @Component 的派生注解（元注解组合），扫描规则、Bean 命名规则一模一样。",
         "业务逻辑与事务边界通常落在这一层，所以它经常和 @Transactional 一起出现。",
@@ -90,8 +96,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@Service",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/stereotype/Service.html"
+        },
+        {
           "label": "Spring 官方：@Component 与各 stereotype 注解的关系",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/classpath-scanning.html#beans-stereotype-annotations"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/classpath-scanning.html#beans-stereotype-annotations"
         }
       ],
       "tags": [
@@ -110,6 +120,7 @@
       "level": "入门",
       "tagline": "数据访问层组件，还会翻译数据库异常",
       "plain": "@Repository 除了让类被扫描成 Bean，还多一层作用：Spring 会把它抛出的数据库异常翻译成统一的 DataAccessException 体系，调用方不用逐个 catch 各家驱动的异常类型。写 DAO、仓储类时用它，比 @Component 更表意，也顺手拿到异常翻译。",
+      "mainstream": "用 Spring Data 时很少自己写实现类，声明接口继承 JpaRepository 即可；@Repository 多出现在手写 DAO 或 JdbcTemplate 仓储类上，用于异常翻译。",
       "keyPoints": [
         "它同样是 @Component 的派生注解，Bean 注册行为和 @Service 相同。",
         "异常翻译是它的额外价值：把 SQLException 等转成 DataAccessException，前提是异常确实从持久化技术抛出。",
@@ -140,8 +151,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@Repository",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/stereotype/Repository.html"
+        },
+        {
           "label": "Spring 官方：@Repository 与异常翻译",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/classpath-scanning.html#beans-stereotype-annotations"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/classpath-scanning.html#beans-stereotype-annotations"
         }
       ],
       "tags": [
@@ -160,6 +175,7 @@
       "level": "入门",
       "tagline": "标记 Web 控制器，接收 HTTP 请求",
       "plain": "@Controller 告诉 Spring 这个类是 Web 层的入口：组件扫描把它注册成 Bean，Spring MVC 再据此把它当作处理器，方法上的 @GetMapping、@PostMapping 才会被映射成接口。它默认把返回值当视图名；想直接返回 JSON 或文本，就加 @ResponseBody。",
+      "mainstream": "写 REST 接口主流用 @RestController（等于 @Controller + @ResponseBody），省去逐方法标注；只有返回视图的传统 MVC 才直接用 @Controller。",
       "keyPoints": [
         "它是 @Component 的派生注解，注册成 Bean 后由 DispatcherServlet 识别为控制器。",
         "返回值默认按视图名解析，需要模板引擎；要直接写响应体用 @ResponseBody 或改用 @RestController。",
@@ -190,8 +206,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@Controller",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/stereotype/Controller.html"
+        },
+        {
           "label": "Spring 官方：Annotated Controllers",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/web/webmvc/mvc-controller.html"
+          "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller.html"
         }
       ],
       "tags": [
@@ -210,6 +230,7 @@
       "level": "入门",
       "tagline": "声明配置类，集中定义 Bean",
       "plain": "@Configuration 把类声明成配置类：里面用 @Bean 方法定义对象，容器启动时调用这些方法把对象注册进去。默认情况下配置类会被 CGLIB 代理，所以 @Bean 方法之间互相调用拿到的仍是容器里的同一个单例，而不是又 new 一个。",
+      "mainstream": "Spring Boot 应用里配置类常写 @Configuration(proxyBeanMethods = false)，@Bean 方法之间不互相调用，可跳过 CGLIB 代理、启动更轻；需要方法间直接调用保持单例时才用默认 true。",
       "keyPoints": [
         "默认 proxyBeanMethods = true，配置类被 CGLIB 子类化，方法间调用走容器，保证单例语义。",
         "设 proxyBeanMethods = false 可跳过代理、启动更快，但 @Bean 方法互调会真的创建新对象。",
@@ -252,8 +273,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@Configuration",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Configuration.html"
+        },
+        {
           "label": "Spring 官方：Using the @Configuration annotation",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/java/configuration-annotation.html"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/java/configuration-annotation.html"
         }
       ],
       "tags": [
@@ -272,6 +297,7 @@
       "level": "入门",
       "tagline": "在配置类里手动注册一个对象",
       "plain": "@Bean 写在方法上，方法返回什么，Spring 就把什么注册成 Bean。它专治「类改不了、注解加不上」的场景，比如第三方库的 DataSource、线程池。方法参数会自动按类型注入依赖，方法名默认就是 Bean 名，方法体里你自己负责 new。",
+      "mainstream": "第三方类（数据源、线程池、ObjectMapper 等）无法加注解，主流做法是在 @Configuration 类里用 @Bean 方法注册；自己的业务类则优先直接标 @Service 等，不必再包 @Bean。",
       "keyPoints": [
         "方法所在类本身必须是 Bean（@Configuration 或 @Component），否则 @Bean 方法不会被执行。",
         "Bean 名默认取方法名；用 @Bean(\"name\") 改名，或 @Bean(name = {\"a\", \"b\"}) 加别名。",
@@ -334,8 +360,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@Bean",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Bean.html"
+        },
+        {
           "label": "Spring 官方：Using the @Bean annotation",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/java/bean-annotation.html"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/java/bean-annotation.html"
         }
       ],
       "tags": [
@@ -354,6 +384,7 @@
       "level": "入门",
       "tagline": "指定 Spring 去哪些包找组件",
       "plain": "Spring 不会自动认识你的类，得有人告诉它去哪儿找。@ComponentScan 就是这份搜索范围：指定包名后，Spring 递归扫描包下的 @Component 及其派生注解，把类注册成 Bean。Spring Boot 的 @SpringBootApplication 已内置它，多数项目不用手写。",
+      "mainstream": "Spring Boot 项目几乎不手写 @ComponentScan，@SpringBootApplication 已包含它；只有要扫启动类所在包之外的组件，或额外排除某些类时，才显式配置 basePackages、excludeFilters。",
       "keyPoints": [
         "不写参数时以标注类所在包为根；basePackages 或 basePackageClasses 可以改搜索范围。",
         "useDefaultFilters 默认 true，会自动识别 @Component 及派生注解；设为 false 就得自己配 includeFilters。",
@@ -420,8 +451,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@ComponentScan",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/ComponentScan.html"
+        },
+        {
           "label": "Spring 官方：Classpath Scanning and Managed Components",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/classpath-scanning.html"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/classpath-scanning.html"
         }
       ],
       "tags": [
@@ -440,6 +475,7 @@
       "level": "进阶",
       "tagline": "把别的配置类顺带装进容器",
       "plain": "@Import 写在配置类上，作用是「顺带把另一个配置类也装上」。被导入类里的 @Bean 定义会一起注册，常用于拼装模块配置或引入框架自带配置。被导入的类不需要在组件扫描范围内，这是它和 @Component 的关键区别。",
+      "mainstream": "主流用法是在自定义 @EnableXxx 注解里 @Import 配置类或 ImportSelector，把一组 Bean 打包启用；业务配置类之间直接 @Import 较少，更多借助自动配置。",
       "keyPoints": [
         "value 是 Class 数组且没有默认值，必须显式写明要导入哪些类。",
         "导入 @Configuration 类会展开它的 @Bean 定义；导入普通类则把这个类本身注册成 Bean。",
@@ -470,8 +506,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@Import",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Import.html"
+        },
+        {
           "label": "Spring 官方：Composing Java-based Configurations（@Import）",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/java/composing-configuration-classes.html#beans-java-using-import"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/java/composing-configuration-classes.html#beans-java-using-import"
         }
       ],
       "tags": [
@@ -490,6 +530,7 @@
       "level": "进阶",
       "tagline": "把 XML 配置里的 Bean 导入容器",
       "plain": "@ImportResource 用来加载老的 XML 配置文件：写 @ImportResource(\"classpath:beans.xml\")，Spring 会把 XML 里定义的 Bean 一并注册进容器。迁移老项目、或不得不复用现成 XML 时用它；新项目更推荐 Java 配置，可读性和编译期检查都更好。",
+      "mainstream": "新项目基本不用；只在迁移遗留 XML 配置、或第三方只提供 XML 时临时使用。主流方向是把 XML 逐步改写为 @Configuration + @Bean。",
       "keyPoints": [
         "locations 或 value 写资源路径，支持 classpath: 前缀，多个文件用数组。",
         "XML 里的 <bean> 和注解注册的 Bean 在同一个容器里，可以互相注入。",
@@ -525,8 +566,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@ImportResource",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/ImportResource.html"
+        },
+        {
           "label": "Spring 官方：XML-centric 与 Java 配置组合（@ImportResource）",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/java/composing-configuration-classes.html#beans-java-combining-xml-centric"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/java/composing-configuration-classes.html#beans-java-combining-xml-centric"
         }
       ],
       "tags": [
@@ -545,6 +590,7 @@
       "level": "入门",
       "tagline": "把 properties 文件读进 Environment",
       "plain": "@PropertySource 把外部 .properties 文件读进 Spring 的 Environment，之后就能用 @Value(\"${key}\") 或 environment.getProperty(\"key\") 取值。它适合少量固定的配置文件；Spring Boot 项目通常由 application.properties 自动加载，不必手写。",
+      "mainstream": "Spring Boot 项目通常不写 @PropertySource，直接用 application.properties/yml 与 @ConfigurationProperties；只有要额外加载独立 properties 文件时才用它，且它不支持 YAML。",
       "keyPoints": [
         "value 是资源路径数组且必须写，如 classpath:app.properties。",
         "同名 key 谁优先由 PropertySources 的顺序决定；系统属性和环境变量默认排在最前，优先级更高。",
@@ -592,8 +638,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@PropertySource",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/PropertySource.html"
+        },
+        {
           "label": "Spring 官方：Using @PropertySource",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/environment.html#beans-using-propertysource"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/environment.html#beans-using-propertysource"
         }
       ],
       "tags": [
@@ -612,6 +662,7 @@
       "level": "入门",
       "tagline": "把配置值注入字段或参数",
       "plain": "@Value 用来把配置值塞进字段、方法参数或构造器参数。最常见是占位符写法 @Value(\"${app.name}\")，从 properties、环境变量、命令行参数里取值；也支持 SpEL 表达式 #{}。适合零散的一两个配置，成组的配置项用 @ConfigurationProperties 绑定更省事。",
+      "mainstream": "主流是零散配置用 @Value(\"${...}\")，成组配置改用 @ConfigurationProperties 绑定到类；构造器注入时把 @Value 写在参数上，字段注入已不推荐。",
       "keyPoints": [
         "占位符 ${key} 从 Environment 取值，没配又没写默认值，启动直接失败。",
         "可以带默认值：@Value(\"${app.port:8080}\")，冒号后面就是兜底值。",
@@ -642,8 +693,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@Value",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/beans/factory/annotation/Value.html"
+        },
+        {
           "label": "Spring 官方：Using @Value",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/annotation-config/value-annotations.html"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/annotation-config/value-annotations.html"
         }
       ],
       "tags": [
@@ -662,6 +717,7 @@
       "level": "入门",
       "tagline": "让 Spring 自动把依赖注进来",
       "plain": "@Autowired 让 Spring 自动找依赖：按类型在容器里匹配 Bean，注进构造器、setter、字段或方法参数。现代写法优先构造器注入，依赖一眼看清、方便测试，字段还能用 final。类里只有一个构造器时，Spring 会自动用它注入，注解其实可以省略。",
+      "mainstream": "主流已改为构造器注入：依赖声明为 final，单构造器时省略 @Autowired；字段注入多出现在小示例或测试里。构造器注入便于单测、能尽早暴露循环依赖，也是官方推荐方式。",
       "keyPoints": [
         "默认 required = true，找不到匹配 Bean 启动就失败；设 false 允许 null，但容易埋雷。",
         "按类型匹配；同类型多个候选时按参数名兜底，再不行用 @Qualifier 或 @Primary。",
@@ -692,8 +748,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@Autowired",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/beans/factory/annotation/Autowired.html"
+        },
+        {
           "label": "Spring 官方：Autowiring Collaborators",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/annotation-config/autowired.html"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/annotation-config/autowired.html"
         }
       ],
       "tags": [
@@ -712,6 +772,7 @@
       "level": "入门",
       "tagline": "同类型多个 Bean 时点名要哪个",
       "plain": "同类型有好几个 Bean 时，@Autowired 按类型挑不出来，@Qualifier(\"名字\") 就是点名要哪个：value 通常写 Bean 名。它也可以标在候选类上打标签，注入时按标签筛选。Bean 名本身就是默认限定符，所以按名字点名往往直接命中。",
+      "mainstream": "主流是在构造器参数上配合 @Qualifier(\"beanName\") 点名，或给候选 Bean 打标签后按标签注入；多数据源、多 ObjectMapper 等自动配置场景全靠它区分。",
       "keyPoints": [
         "value 是限定符，最常见写 Bean 名，必须和注册时完全一致，区分大小写。",
         "标在字段/参数上按限定符挑；标在候选类上则参与匹配，不改 Bean 名。",
@@ -742,8 +803,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@Qualifier",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/beans/factory/annotation/Qualifier.html"
+        },
+        {
           "label": "Spring 官方：Fine-tuning Autowiring with Qualifiers",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/annotation-config/autowired-qualifiers.html"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/annotation-config/autowired-qualifiers.html"
         }
       ],
       "tags": [
@@ -762,6 +827,7 @@
       "level": "入门",
       "tagline": "多个候选里指定默认那个",
       "plain": "同类型有多个 Bean、注入点又没点名时，Spring 不知道给谁。给其中一个候选标 @Primary，它就是默认答案，所有没写 @Qualifier 的注入都用它。适合有明确主实现的场景，比如主数据源、主时钟、主序列化器；显式点名优先于它。",
+      "mainstream": "多数据源、多 ObjectMapper 这类场景主流用 @Primary 指定默认实现，其余候选再用 @Qualifier 点名；这样大多数注入点不用逐处标注。",
       "keyPoints": [
         "只能标在类或 @Bean 方法上，标在字段、参数上不生效。",
         "多个 @Primary 同时存在等于没标，注入照样因候选不唯一而失败。",
@@ -784,8 +850,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@Primary",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Primary.html"
+        },
+        {
           "label": "Spring 官方：Fine-tuning Autowiring with @Primary",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/annotation-config/autowired-primary.html"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/annotation-config/autowired-primary.html"
         }
       ],
       "tags": [
@@ -804,6 +874,7 @@
       "level": "进阶",
       "tagline": "控制 Bean 是单例还是每次新建",
       "plain": "默认所有 Bean 都是单例：容器里只有一个实例，谁注入都是它。@Scope 用来改规则，最常用 prototype，每次获取都新建一个；Web 场景还有 request、session 等作用域。跨作用域注入要配合代理，否则单例里会一直攥着最早的那个实例。",
+      "mainstream": "绝大多数 Bean 保持默认单例；需要每次新实例时用 prototype，Web 请求级状态用 request/session。短作用域 Bean 注入单例时要配 proxyMode 代理，否则会一直拿着旧实例。",
       "keyPoints": [
         "value 写作用域名：singleton、prototype、request、session、application、websocket。",
         "prototype Bean 容器只负责创建，不负责销毁，@PreDestroy 不会执行。",
@@ -845,8 +916,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@Scope",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Scope.html"
+        },
+        {
           "label": "Spring 官方：Bean Scopes",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/factory-scopes.html"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html"
         }
       ],
       "tags": [
@@ -865,6 +940,7 @@
       "level": "进阶",
       "tagline": "第一次用到时才创建 Bean",
       "plain": "@Lazy 让 Bean 别在启动时创建，等第一次被用到再初始化。启动慢、Bean 又重（连数据库、加载大文件）时能省时间；标在注入点上则注入一个代理，真正调用方法时才去容器取目标对象，也常用来打断循环依赖。",
+      "mainstream": "主流用法是给启动慢的重量级 Bean 标 @Lazy，或本地开发时全局开 spring.main.lazy-initialization 提速；生产环境通常保持即时初始化，以便启动时暴露配置错误。",
       "keyPoints": [
         "value 默认 true；写 @Lazy(false) 可显式关掉，例如覆盖全局懒加载。",
         "可以标在类、@Bean 方法、构造器、字段、参数上，注入点上的 @Lazy 生成代理。",
@@ -894,8 +970,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@Lazy",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Lazy.html"
+        },
+        {
           "label": "Spring 官方：Lazy-initialized Beans",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/dependencies/factory-lazy-init.html#lazy"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-lazy-init.html#lazy"
         }
       ],
       "tags": [
@@ -914,6 +994,7 @@
       "level": "进阶",
       "tagline": "按环境决定 Bean 是否注册",
       "plain": "@Profile 给 Bean 打环境标签：只有激活了对应 profile，它才会注册。比如 @Profile(\"dev\") 的测试数据源只在开发环境生效。激活方式有 spring.profiles.active、命令行参数，测试里用 @ActiveProfiles。没激活任何 profile 时，带 @Profile(\"default\") 的才生效。",
+      "mainstream": "主流按环境拆分：@Profile(\"dev\")、@Profile(\"prod\") 标注环境相关 Bean，用 spring.profiles.active 激活，测试用 @ActiveProfiles；配置也常按 application-{profile}.yml 拆分。",
       "keyPoints": [
         "value 是字符串数组，写多个时任意一个激活就注册（或的关系）。",
         "支持表达式：! 取反、& 与、| 或，例如 @Profile(\"prod & !canary\")。",
@@ -943,8 +1024,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@Profile",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/Profile.html"
+        },
+        {
           "label": "Spring 官方：Bean Definition Profiles",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/environment.html#beans-definition-profiles"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/environment.html#beans-definition-profiles"
         }
       ],
       "tags": [
@@ -963,6 +1048,7 @@
       "level": "进阶",
       "tagline": "强制先创建指定 Bean",
       "plain": "大多数先后关系靠构造器注入就能表达，但有些只是「必须先生效」，并不持有引用，比如先建表再预热缓存。@DependsOn 就是显式声明：创建我这个 Bean 之前，先把指定名字的 Bean 创建好。它只影响初始化顺序，不建立注入关系。",
+      "mainstream": "主流只在确实需要先初始化、又不持有引用的场景使用，比如先建表再启动缓存预热；能用构造器注入表达的依赖，不要用 @DependsOn。",
       "keyPoints": [
         "value 写 Bean 名数组，容器保证这些 Bean 先初始化。",
         "只能标在类或 @Bean 方法上，写的是名字不是类型，改名后要同步改。",
@@ -992,8 +1078,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@DependsOn",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/annotation/DependsOn.html"
+        },
+        {
           "label": "Spring 官方：Using depends-on",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/dependencies/factory-dependson.html"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-dependson.html"
         }
       ],
       "tags": [
@@ -1012,6 +1102,7 @@
       "level": "进阶",
       "tagline": "给同一组组件排先后顺序",
       "plain": "@Order 用来排序：注入 List 或数组时决定元素顺序，也用于多个切面、过滤器、监听器的执行先后。值越小优先级越高，默认是最低优先级。注意它不控制单例的启动顺序，启动先后由依赖关系和 @DependsOn 决定。",
+      "mainstream": "主流用于切面顺序（标在 @Aspect 上）、过滤器/拦截器与 ApplicationRunner 排序，注入 List 时按值从小到大排列。不要靠它控制 Bean 的初始化顺序。",
       "keyPoints": [
         "value 是 int，越小越靠前；默认 2147483647，即 Ordered.LOWEST_PRECEDENCE。",
         "注入 List<T> 或 T[] 时按它排序；注入 Map 不受影响。",
@@ -1042,7 +1133,7 @@
       "docs": [
         {
           "label": "Spring 官方：Ordering of Autowired Dependencies",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/annotation-config/autowired.html#beans-factory-ordered"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/annotation-config/autowired.html#beans-factory-ordered"
         },
         {
           "label": "Spring API：@Order",
@@ -1064,6 +1155,7 @@
       "level": "入门",
       "tagline": "依赖注入完成后做初始化",
       "plain": "@PostConstruct 标在方法上，容器把依赖都注入完之后调用一次，适合做初始化：校验配置、预热缓存、准备连接。它来自 Jakarta Annotation 规范，Boot 3 起包名是 jakarta.annotation，老项目的 javax 要换掉。构造器里依赖还没注入，所以这类事放这里做。",
+      "mainstream": "主流仍用它做依赖注入后的初始化，比如缓存预热、连接校验；这类逻辑依赖其他 Bean，放构造器太早，@PostConstruct 正合适。Jakarta 项目中注意使用 jakarta.annotation 包。",
       "keyPoints": [
         "执行时机在依赖注入之后、Bean 对外可用之前，此时注入的依赖都已就绪。",
         "方法要无参、非 static、返回 void；一个类里保持一个初始化点，别写多个。",
@@ -1087,7 +1179,7 @@
       "docs": [
         {
           "label": "Spring 官方：Using @PostConstruct and @PreDestroy",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/annotation-config/postconstruct-and-predestroy-annotations.html"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/annotation-config/postconstruct-and-predestroy-annotations.html"
         },
         {
           "label": "Jakarta API：@PostConstruct",
@@ -1109,6 +1201,7 @@
       "level": "入门",
       "tagline": "容器销毁 Bean 前做清理",
       "plain": "@PreDestroy 标在方法上，容器关闭、销毁这个 Bean 之前调用一次，用来收尾：关线程池、注销监听、释放文件句柄。它和 @PostConstruct 是一对，都来自 Jakarta 规范。注意 prototype Bean 容器不负责销毁，这个方法不会自动执行。",
+      "mainstream": "主流用于关闭线程池、注销注册中心、释放连接等收尾动作，容器关闭时执行，常与 @PostConstruct 成对出现。prototype Bean 需要自己管理销毁，不能指望它。",
       "keyPoints": [
         "只在容器正常关闭时触发；kill -9 或进程崩溃不会执行。",
         "方法要无参、非 static、返回 void，一个类里保持一个清理点。",
@@ -1132,7 +1225,7 @@
       "docs": [
         {
           "label": "Spring 官方：Using @PostConstruct and @PreDestroy",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/annotation-config/postconstruct-and-predestroy-annotations.html"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/annotation-config/postconstruct-and-predestroy-annotations.html"
         },
         {
           "label": "Jakarta API：@PreDestroy",
@@ -1155,12 +1248,13 @@
       "level": "进阶",
       "tagline": "收到应用事件时执行方法",
       "plain": "@EventListener 标在 Bean 的方法上，容器发事件时会调用它。方法参数就是事件类型，容器按类型把事件送过来；要监听多个类型就用 classes 指定。事件用 ApplicationEventPublisher.publishEvent 发布，适合解耦「下了单之后还要做几件事」这类流程，不用互相写死依赖。",
+      "mainstream": "主流用它在同一应用内解耦：下单后发事件，监听器分别处理积分、通知、审计；需要异步时再叠加 @Async。跨进程、跨服务则用消息队列而不是它。",
       "keyPoints": [
         "方法参数即事件类型；写 Object 参数会收到所有事件，慎用。",
         "要监听多个事件或不带参数时，用 @EventListener({A.class, B.class}) 指定类型。",
         "默认同步执行：在发布线程里直接调用，监听逻辑慢会拖住发布方。",
         "condition 可以用 SpEL 过滤，如 condition = \"#event.content == 'x'\"。",
-        "被 @Lazy 标记的 Bean 不会被注册为监听器，事件会静默丢失。"
+        "被 @Lazy 标记的 Bean 在首次实例化前不会注册监听器，期间发布的事件会静默丢失。"
       ],
       "attributes": [
         {
@@ -1197,8 +1291,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@EventListener",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/context/event/EventListener.html"
+        },
+        {
           "label": "Spring 官方：Annotation-based Event Listeners",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/context-introduction.html#context-functionality-events-annotation"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/context-introduction.html#context-functionality-events-annotation"
         }
       ],
       "tags": [
@@ -1217,6 +1315,7 @@
       "level": "进阶",
       "tagline": "事务提交后才处理事件",
       "plain": "@TransactionalEventListener 是事务版的事件监听器：默认等发布事件的事务提交成功后才执行，事务回滚就不执行。适合「订单入库成功后发通知」这类必须跟事务同生共死的动作。用 phase 可以改成提交前、回滚后或完成时执行。",
+      "mainstream": "主流用在事务成功后再做副作用的场景，如提交后发通知、写审计、投递消息；回滚时自动跳过。需要提交前执行时把 phase 设为 BEFORE_COMMIT。",
       "keyPoints": [
         "默认 phase = AFTER_COMMIT：事务提交后才调用；回滚则不调用。",
         "phase 可选 BEFORE_COMMIT、AFTER_COMMIT、AFTER_ROLLBACK、AFTER_COMPLETION。",
@@ -1258,8 +1357,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Spring 6.2 API：@TransactionalEventListener",
+          "url": "https://docs.spring.io/spring-framework/docs/6.2.x/javadoc-api/org/springframework/transaction/event/TransactionalEventListener.html"
+        },
+        {
           "label": "Spring 官方：Transaction-bound Events",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/data-access/transaction/event.html"
+          "url": "https://docs.spring.io/spring-framework/reference/data-access/transaction/event.html"
         }
       ],
       "tags": [
@@ -1278,6 +1381,7 @@
       "level": "进阶",
       "tagline": "满足条件才注册这个 Bean",
       "plain": "@Conditional 是条件装配的底层开关：只有指定的 Condition 全部匹配，这个 Bean 或配置类才注册。Spring Boot 的 @ConditionalOnClass、@ConditionalOnProperty 都是它派生出来的。自定义时实现 Condition 接口，在 matches 里看环境、类路径或配置再决定要不要。",
+      "mainstream": "业务代码几乎不直接写 @Conditional，主流是使用 Boot 的派生注解 @ConditionalOnClass、@ConditionalOnMissingBean、@ConditionalOnProperty 编写自动配置；自定义 Condition 多在框架或 Starter 层。",
       "keyPoints": [
         "value 是 Condition 实现类数组，全部匹配才注册（AND 语义）。",
         "可标在类、@Bean 方法上，也能当元注解组合出新的条件注解。",
@@ -1297,7 +1401,8 @@
       "notes": [
         "多个 @Conditional 注解之间是 AND；要「或」得自己组合条件类，Boot 里可用 AnyNestedCondition。",
         "条件在 Bean 定义阶段评估，此时别的 Bean 可能还没创建，别在 matches 里依赖容器中的实例。",
-        "日常优先用 Boot 现成的 @ConditionalOnProperty、@ConditionalOnClass，少写自定义 Condition。"
+        "日常优先用 Boot 现成的 @ConditionalOnProperty、@ConditionalOnClass，少写自定义 Condition。",
+        "条件不满足时 Bean 会静默不注册，启动不报错；排查用 --debug 启动，看 CONDITIONS EVALUATION REPORT 里哪个条件没匹配。"
       ],
       "related": [
         "@Profile",
@@ -1326,6 +1431,7 @@
       "level": "入门",
       "tagline": "按名字注入 Bean",
       "plain": "@Resource 是 Jakarta 规范的注入注解，Spring 支持它。默认按名字找 Bean：不写 name 时用字段名或 setter 对应的属性名；名字找不到再退回按类型匹配，此时和 @Autowired 接近。它来自 Java EE 时代，迁移老项目时很常见。",
+      "mainstream": "老项目与 Java EE 迁移代码里常见；新 Spring 代码主流用构造器注入加 @Autowired（或直接省略），@Resource 多用于遗留的按名字注入场景。",
       "keyPoints": [
         "默认按名字注入：name 不写时取字段名或 setter 对应的属性名。",
         "名字匹配不到时回退按类型注入，有多个候选则仍可能失败。",
@@ -1374,11 +1480,11 @@
       "docs": [
         {
           "label": "Spring 官方：Injection with @Resource",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/annotation-config/resource.html"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/annotation-config/resource.html"
         },
         {
           "label": "Jakarta API：@Resource",
-          "url": "https://jakarta.ee/specifications/annotations/3.0/apidocs/jakarta.annotation/jakarta/annotation/Resource.html"
+          "url": "https://jakarta.ee/specifications/annotations/2.1/apidocs/jakarta.annotation/jakarta/annotation/Resource.html"
         }
       ],
       "tags": [
@@ -1396,11 +1502,12 @@
       "level": "入门",
       "tagline": "标准版的自动注入注解",
       "plain": "@Inject 是 JSR-330 标准的注入注解，Spring 支持它，效果基本等同 @Autowired，但没有 required 属性：找不到依赖就失败。它按类型匹配，配合 @Named 指定名字。写公共库时用它，代码不直接绑定 Spring，换成别的 DI 容器也能跑。",
+      "mainstream": "主流只在编写不绑定 Spring 的公共库或框架代码时使用，配合 @Named 指定 Bean；应用业务代码一般直接用 @Autowired 或构造器注入，不必引入 JSR-330。",
       "keyPoints": [
         "按类型注入，等同于 @Autowired 的默认行为，没有 required 开关。",
         "可以标在构造器、方法、字段上，支持 Optional 和 @Nullable 表达可选依赖。",
         "配合 @Named(\"beanName\") 按名字选 Bean，作用类似 @Qualifier。",
-        "需要 jakarta.inject-api 依赖，Boot 3 项目里通常由 web starter 带进来。"
+        "需要显式引入 jakarta.inject-api，Boot 3 的 starter 不会自动带。"
       ],
       "attributes": [],
       "exampleTitle": "标准注解风格的构造器注入",
@@ -1418,8 +1525,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Jakarta Dependency Injection 2.0 API：@Inject",
+          "url": "https://jakarta.ee/specifications/dependency-injection/2.0/apidocs/jakarta/inject/Inject.html"
+        },
+        {
           "label": "Spring 官方：Using JSR 330 Standard Annotations",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/standard-annotations.html"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/standard-annotations.html"
         }
       ],
       "tags": [
@@ -1437,6 +1548,7 @@
       "level": "入门",
       "tagline": "给 Bean 起名或按名挑选",
       "plain": "@Named 来自 JSR-330，有两个用途：标在类上相当于用 @Component 并指定名字；标在注入点上则配合 @Inject 按名字选 Bean。它常和 @Inject 搭配，让代码保持标准注解风格。注意 JSR-330 没有组合模型，它不能像 @Component 那样被当作元注解再组合。",
+      "mainstream": "主流与 @Inject 搭配出现在 JSR-330 风格的库代码里；Spring 应用更常用 @Component 加 @Qualifier，业务代码基本不会单独用 @Named。",
       "keyPoints": [
         "标在类上：注册时用这个名字，写法等价于 @Component(\"name\")。",
         "标在注入点上：配合 @Inject 按名字取 Bean，作用类似 @Qualifier。",
@@ -1466,8 +1578,12 @@
       "versionNote": null,
       "docs": [
         {
+          "label": "Jakarta Dependency Injection 2.0 API：@Named",
+          "url": "https://jakarta.ee/specifications/dependency-injection/2.0/apidocs/jakarta/inject/Named.html"
+        },
+        {
           "label": "Spring 官方：Using JSR 330 Standard Annotations",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/beans/standard-annotations.html"
+          "url": "https://docs.spring.io/spring-framework/reference/core/beans/standard-annotations.html"
         }
       ],
       "tags": [
@@ -1486,6 +1602,7 @@
       "level": "进阶",
       "tagline": "让注解属性互为别名",
       "plain": "@AliasFor 是给注解作者用的元注解：让一个注解里的两个属性互为别名，或者在组合注解里把属性转发给被组合的注解。比如自定义 @MyService 时，把它的 value 转发到 @Component 的 value 上。写业务代码一般用不到，封装注解时才需要。",
+      "mainstream": "主流只出现在自定义组合注解或框架扩展里，比如把自定义注解的属性转发给 @Cacheable；业务代码不直接使用。",
       "keyPoints": [
         "同一个注解内声明别名：成对标注，两个属性返回值相同、默认值也相同。",
         "组合注解里转发属性：写 annotation = 目标注解.class 和 attribute = \"目标属性\"。",
@@ -1539,6 +1656,7 @@
       "level": "入门",
       "tagline": "声明一个切面类",
       "plain": "@Aspect 标在类上，声明这是一个切面：里面放切点方法和通知方法。它本身不注册 Bean，还要配合 @Component 或 @Bean 才会被容器管理，并且要开启 @EnableAspectJAutoProxy 才生效。切面用来装横切逻辑，比如日志、权限、耗时统计。",
+      "mainstream": "主流写法是 @Aspect 加 @Component 标在切面类上，Boot 项目无需再加 @EnableAspectJAutoProxy；切面多用于日志、权限、监控等横切逻辑，业务逻辑不要放进切面。",
       "keyPoints": [
         "标了 @Aspect 不等于注册 Bean，要配合 @Component 或 @Bean。",
         "需要 @EnableAspectJAutoProxy 开启代理，Spring Boot 自动配置已默认开启。",
@@ -1569,7 +1687,7 @@
       "docs": [
         {
           "label": "Spring 官方：Declaring an Aspect",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/aop/ataspectj/at-aspectj.html"
+          "url": "https://docs.spring.io/spring-framework/reference/core/aop/ataspectj/at-aspectj.html"
         }
       ],
       "tags": [
@@ -1587,6 +1705,7 @@
       "level": "入门",
       "tagline": "抽出可复用的切点表达式",
       "plain": "@Pointcut 用来抽公共切点：把 execution(...) 这类表达式写成一个空方法，再在通知注解里按方法名引用，避免每个通知重复抄表达式。方法返回 void、方法体为空。复杂切点可以用 &&、||、! 组合，也能引用其他切面里的切点。",
+      "mainstream": "主流把切点集中定义在一个 @Pointcut 方法里，供多个通知复用；简单切面也可以把表达式直接写在通知注解上，不必单独抽。",
       "keyPoints": [
         "方法返回 void、方法体为空，方法名就是切点名。",
         "通知里用方法名引用，如 @Before(\"serviceMethods()\")；跨类用全限定名。",
@@ -1623,7 +1742,7 @@
       "docs": [
         {
           "label": "Spring 官方：Declaring a Pointcut",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/aop/ataspectj/pointcuts.html#aop-pointcuts-designators"
+          "url": "https://docs.spring.io/spring-framework/reference/core/aop/ataspectj/pointcuts.html#aop-pointcuts-designators"
         }
       ],
       "tags": [
@@ -1641,6 +1760,7 @@
       "level": "入门",
       "tagline": "方法执行前先跑一段",
       "plain": "@Before 是前置通知：匹配到切点的方法执行之前先跑一段逻辑。常用来做参数校验、打日志、设置上下文。它拿不到目标方法的返回值，但可以通过 JoinPoint 拿到方法名、参数和目标对象，比如 JoinPoint.getArgs()。",
+      "mainstream": "主流用于前置校验、日志和上下文设置（如 MDC、租户 ID）；能用 HandlerInterceptor 或 Filter 解决时，不一定需要上 AOP。",
       "keyPoints": [
         "value 写切点表达式，必填；也可以引用 @Pointcut 方法名。",
         "方法可以声明 JoinPoint 参数，用来读方法名、参数、目标对象。",
@@ -1677,7 +1797,7 @@
       "docs": [
         {
           "label": "Spring 官方：Before Advice",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/aop/ataspectj/advice.html#aop-advice-before"
+          "url": "https://docs.spring.io/spring-framework/reference/core/aop/ataspectj/advice.html#aop-advice-before"
         }
       ],
       "tags": [
@@ -1695,6 +1815,7 @@
       "level": "入门",
       "tagline": "方法结束后一定执行",
       "plain": "@After 是最终通知：不管目标方法正常返回还是抛异常，只要执行过就会跑，类似 finally。适合释放资源、清理 ThreadLocal、还原上下文。它拿不到返回值；要拿返回值用 @AfterReturning，要处理异常用 @AfterThrowing。",
+      "mainstream": "主流用于释放资源、清理 ThreadLocal、还原上下文这类 finally 式收尾；需要返回值或异常时改用 @AfterReturning、@AfterThrowing。",
       "keyPoints": [
         "value 写切点表达式，必填，也可以引用 @Pointcut 方法。",
         "正常返回和抛异常都会执行，相当于 finally 的时机。",
@@ -1731,7 +1852,7 @@
       "docs": [
         {
           "label": "Spring 官方：After (Finally) Advice",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/aop/ataspectj/advice.html#aop-advice-after-finally"
+          "url": "https://docs.spring.io/spring-framework/reference/core/aop/ataspectj/advice.html#aop-advice-after-finally"
         }
       ],
       "tags": [
@@ -1749,6 +1870,7 @@
       "level": "进阶",
       "tagline": "正常返回后处理结果",
       "plain": "@AfterReturning 在目标方法正常返回后执行，能拿到返回值，适合做结果审计、日志记录、数据加工。如果方法抛异常，它不执行。返回值默认是只读的：换掉引用不影响调用方拿到的值，但改返回对象内部状态会真的改掉。",
+      "mainstream": "主流用于结果审计、缓存回填、日志记录；需要改写返回值应改用 @Around，@AfterReturning 只能读取或修改返回对象内部状态。",
       "keyPoints": [
         "只有正常返回才执行；抛异常走 @AfterThrowing。",
         "returning 指定一个参数名来接收返回值，类型不匹配就不触发。",
@@ -1797,7 +1919,7 @@
       "docs": [
         {
           "label": "Spring 官方：After Returning Advice",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/aop/ataspectj/advice.html#aop-advice-after-returning"
+          "url": "https://docs.spring.io/spring-framework/reference/core/aop/ataspectj/advice.html#aop-advice-after-returning"
         }
       ],
       "tags": [
@@ -1815,6 +1937,7 @@
       "level": "进阶",
       "tagline": "抛异常后做记录或告警",
       "plain": "@AfterThrowing 在目标方法抛异常后执行，能拿到异常对象，适合统一记异常日志、发告警、做失败统计。它不能把异常变成正常返回：异常会继续抛给调用方，除非你在通知里显式处理掉。throwing 指定参数名接收异常。",
+      "mainstream": "主流用于统一异常日志、告警和失败统计；它不能吞掉异常，需要恢复逻辑时应用 @Around 捕获后决定是否继续抛出。",
       "keyPoints": [
         "只有抛异常才执行；正常返回不触发。",
         "throwing 指定接收异常的参数名，参数类型决定匹配哪类异常。",
@@ -1863,7 +1986,7 @@
       "docs": [
         {
           "label": "Spring 官方：After Throwing Advice",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/aop/ataspectj/advice.html#aop-advice-after-throwing"
+          "url": "https://docs.spring.io/spring-framework/reference/core/aop/ataspectj/advice.html#aop-advice-after-throwing"
         }
       ],
       "tags": [
@@ -1881,6 +2004,7 @@
       "level": "进阶",
       "tagline": "包住目标方法，控制执行",
       "plain": "@Around 是最强的通知：把目标方法整个包起来，用 ProceedingJoinPoint.proceed() 决定什么时候执行、执行几次、要不要执行。适合耗时统计、重试、缓存这类需要控制流程的逻辑。它也最容易用错，比如忘了调 proceed() 导致目标方法根本不执行。",
+      "mainstream": "主流用于耗时统计、重试、缓存、幂等控制等需要包裹目标方法的场景；务必调用 proceed()，并正确处理异常与返回值。",
       "keyPoints": [
         "方法第一个参数必须是 ProceedingJoinPoint，返回类型写 Object。",
         "必须调用 proceed() 目标方法才会执行，不调就是直接拦死。",
@@ -1917,7 +2041,7 @@
       "docs": [
         {
           "label": "Spring 官方：Around Advice",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/aop/ataspectj/advice.html#aop-ataspectj-around-advice"
+          "url": "https://docs.spring.io/spring-framework/reference/core/aop/ataspectj/advice.html#aop-ataspectj-around-advice"
         }
       ],
       "tags": [
@@ -1936,6 +2060,7 @@
       "level": "进阶",
       "tagline": "开启 @AspectJ 切面支持",
       "plain": "@EnableAspectJAutoProxy 开启 @AspectJ 风格的切面支持：让容器识别 @Aspect，并给目标 Bean 生成代理。Spring Boot 的自动配置已经默认开启，纯 Spring 项目才需要手写。proxyTargetClass 可强制 CGLIB 代理，exposeProxy 把当前代理暴露出来。",
+      "mainstream": "Spring Boot 自动配置已开启 AOP，主流项目不写这个注解；只在纯 Spring（非 Boot）项目或需要 proxyTargetClass、exposeProxy 特殊配置时才显式声明。",
       "keyPoints": [
         "标在配置类上，等同于 XML 的 <aop:aspectj-autoproxy/>。",
         "Spring Boot 由 AopAutoConfiguration 自动开启，不用手写；纯 Spring 项目才需要。",
@@ -1972,7 +2097,7 @@
       "docs": [
         {
           "label": "Spring 官方：Enabling @AspectJ Support",
-          "url": "https://docs.spring.io/spring-framework/reference/6.2/core/aop/ataspectj/aspectj-support.html"
+          "url": "https://docs.spring.io/spring-framework/reference/core/aop/ataspectj/aspectj-support.html"
         },
         {
           "label": "Spring API：@EnableAspectJAutoProxy",

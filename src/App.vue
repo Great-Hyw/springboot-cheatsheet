@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppHeader from './components/AppHeader.vue'
 import AppSidebar from './components/AppSidebar.vue'
@@ -10,12 +10,33 @@ import { useSearch } from './composables/useSearch'
 const route = useRoute()
 const sidebarOpen = ref(false)
 const showTop = ref(false)
-const { openSearch } = useSearch()
+const { openSearch, open: searchOpen } = useSearch()
 
-// 抽屉打开时锁住背景滚动，关闭 / 切路由时恢复。
-watch(sidebarOpen, (open) => {
-  document.body.style.overflow = open ? 'hidden' : ''
+// 抽屉打开时，让键盘与读屏停留在抽屉内。
+watch([sidebarOpen, searchOpen], ([drawer, search]) => {
+  document.body.style.overflow = drawer || search ? 'hidden' : ''
 })
+
+watch(sidebarOpen, async (open) => {
+  if (!open) return
+  await nextTick()
+  if (!sidebarOpen.value) return
+  const close = document.querySelector('.sidebar-close')
+  if (close) {
+    // 抽屉开场动画中也可以聚焦，避免把页面移到侧面。
+    close.focus({ preventScroll: true })
+  }
+})
+
+async function closeSidebar(navigate = false) {
+  if (!sidebarOpen.value) return
+  sidebarOpen.value = false
+  await nextTick()
+  if (!sidebarOpen.value) {
+    const target = navigate ? '#main' : '.menu-btn'
+    document.querySelector(target)?.focus({ preventScroll: true })
+  }
+}
 
 let navMq = null
 function onNavMq(event) {
@@ -25,7 +46,7 @@ function onNavMq(event) {
 watch(
   () => route.fullPath,
   () => {
-    sidebarOpen.value = false
+    closeSidebar(true)
   },
 )
 
@@ -36,8 +57,21 @@ function isTyping(el) {
 }
 
 function onKeydown(e) {
-  if (e.key === 'Escape' && sidebarOpen.value) {
-    sidebarOpen.value = false
+  if (sidebarOpen.value) {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      closeSidebar()
+    } else if (e.key === 'Tab') {
+      const links = [...document.querySelectorAll('#site-sidebar :is(button, a[href])')]
+      const first = links[0]
+      const last = links.at(-1)
+      if (!first) return
+      const active = document.activeElement
+      if (!links.includes(active) || active === (e.shiftKey ? first : last)) {
+        e.preventDefault()
+        ;(e.shiftKey ? last : first)?.focus()
+      }
+    }
     return
   }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -83,26 +117,20 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <a class="skip-link" href="#main" @click.prevent="skipToMain">跳到正文</a>
+  <a class="skip-link" href="#main" :inert="sidebarOpen || searchOpen" @click.prevent="skipToMain">跳到正文</a>
   <div class="app-shell">
-    <AppHeader :sidebar-open="sidebarOpen" @toggle-sidebar="sidebarOpen = !sidebarOpen" />
+    <AppHeader :inert="sidebarOpen || searchOpen" :sidebar-open="sidebarOpen" @toggle-sidebar="sidebarOpen = true" />
     <div class="app-body">
-      <AppSidebar :open="sidebarOpen" @close="sidebarOpen = false" />
-      <button
-        v-if="sidebarOpen"
-        class="sidebar-overlay"
-        type="button"
-        aria-label="关闭导航菜单"
-        @click="sidebarOpen = false"
-      ></button>
-      <main id="main" class="app-main" tabindex="-1">
+      <AppSidebar :open="sidebarOpen" @close="closeSidebar" />
+      <div v-if="sidebarOpen" class="sidebar-overlay" aria-hidden="true" @click="closeSidebar()"></div>
+      <main id="main" class="app-main" tabindex="-1" :inert="sidebarOpen || searchOpen">
         <RouterView />
       </main>
     </div>
-    <SiteFooter />
+    <SiteFooter :inert="sidebarOpen || searchOpen" />
     <SearchDialog />
     <button
-      v-show="showTop"
+      v-show="showTop && !sidebarOpen && !searchOpen"
       class="to-top show"
       type="button"
       aria-label="回到顶部"
