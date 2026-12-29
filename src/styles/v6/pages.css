@@ -183,6 +183,7 @@
 .page .ann-card__cat .dot { background: var(--entry-tone); }
 .page .ann-card__foot { gap: 6px 10px; margin-top: 4px; font-size: 13px; }
 .page .ann-card__foot code { font-size: 12px; padding: 2px 6px; border-radius: 6px; }
+.page .ann-card .list__desc { display: block; overflow: visible; -webkit-line-clamp: unset; }
 .page .cmd-card__syntax { margin-top: 4px; padding: 7px 9px; border-radius: 8px; background: color-mix(in srgb, var(--page-soft) 65%, transparent); }
 .page .ref-group { margin-top: 34px; }
 .page .ref-group__head { gap: 8px 12px; margin-bottom: 16px; }
