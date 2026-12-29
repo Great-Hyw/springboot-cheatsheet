@@ -220,8 +220,8 @@
 .page :is(.ref-detail, .doc-body) {
   min-width: 0;
   width: 100%;
-  max-width: 860px;
-  padding: clamp(24px, 4vw, 48px);
+  max-width: none;
+  padding: clamp(20px, 2vw, 32px);
   border: 1px solid var(--line);
   border-radius: 26px;
   background: var(--page-reading);
@@ -262,14 +262,16 @@
 .page .ref-points li { padding: 15px 2px; font-size: 15px; line-height: 1.9; }
 .page .ref-points__num { color: var(--page-tone); }
 .page :is(.ref-methods li, .ref-methods__item) { padding: 18px 2px; }
-.page .ref-table-wrap { border-radius: 14px; }
+.page .ref-table-wrap { width: 100%; min-width: 0; border-radius: 14px; }
+.page .ref-table { width: 100%; }
+.page .ref-table :is(th, td, code) { white-space: normal; overflow-wrap: anywhere; }
 .page .ref-table th,
 .page .ref-table td { padding: 13px 16px; }
 .page .ref-table thead { background: var(--page-soft); }
 .page .ref-table thead th { color: var(--ink-2); font-size: 13px; }
-.page .prose table { border: 1px solid var(--line); border-radius: 12px; }
+.page .prose table { display: table; width: 100%; border: 1px solid var(--line); border-radius: 12px; }
 .page .prose th { background: var(--page-soft); }
-.page .prose :is(th, td) { padding: 12px 16px; }
+.page .prose :is(th, td) { padding: 12px 16px; white-space: normal; overflow-wrap: anywhere; }
 .page .prose :not(pre) > code { border-radius: 6px; }
 .page :is(.code-block, .prose pre) { border-radius: 14px; box-shadow: 0 8px 22px -20px color-mix(in srgb, var(--ink) 35%, transparent); }
 .page .code-block__head { min-height: 46px; padding-inline: 16px; }
@@ -331,17 +333,22 @@
 .page .not-found { margin-inline: auto; max-width: 760px; padding: clamp(30px, 6vw, 64px); border: 1px solid var(--line); border-radius: 28px; background: var(--page-glass); }
 
 @media (min-width: 1280px) {
-  .page .doc-layout { grid-template-columns: minmax(0, 860px) minmax(190px, 230px); gap: 28px; }
+  .page .doc-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .page .doc-layout > .doc-body { grid-column: 1; grid-row: 2; }
+  .page .doc-toc { position: static; grid-column: 1; grid-row: 1; max-height: none; overflow: visible; }
+  .page .doc-toc__summary { display: flex; }
   .page .doc-toc > .doc-toc__nav { padding-top: 0; }
 }
 @media (min-width: 1360px) {
-  .page .annotation-layout { grid-template-columns: minmax(0, 860px) minmax(180px, 230px); gap: 28px; }
+  .page .annotation-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .page .annotation-rail__nav { position: static; max-height: none; overflow: visible; }
 }
 @media (max-width: 1023px) {
   .page .path { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .page .list--cols { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
+  .page .prose table { display: block; overflow-x: auto; }
   .page .page-head { padding: 24px; border-radius: 22px; }
   .page .page-head::before { margin-bottom: 18px; }
   .page .page-head :is(.lede, .deck) { font-size: 17.5px; line-height: 1.85; }
